@@ -595,7 +595,7 @@ NOBODY.themes.arena = (function () {
     }
     acts.appendChild(btn('remix', '', function () { ctx.remix(info.slug); }));
     acts.appendChild(btn('take it home', '', function (e, b) { NOBODY.st.take(info.slug, b); }));
-    acts.appendChild(btn('copy link', '', function () { const u = location.origin + location.pathname + info.permalink; if (navigator.clipboard) navigator.clipboard.writeText(u).then(function () { ctx.print('copied: ' + u); }, function () { ctx.print('here it is: ' + u, 'amber'); }); }));
+    acts.appendChild(btn('copy link', '', function () { const u = info.permalink; /* already absolute (station.js permalink()): prefixing the site address doubled it, #275 */ if (navigator.clipboard) navigator.clipboard.writeText(u).then(function () { ctx.print('copied: ' + u); }, function () { ctx.print('here it is: ' + u, 'amber'); }); }));
     d.appendChild(acts);
     if (DR.opts.open === false) return;
     const tabs = mk('div', 'ar-tabs'); tabs.setAttribute('role', 'tablist');
