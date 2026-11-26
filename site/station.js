@@ -63,7 +63,8 @@
     'catalogue', 'sortLabel', 'shuffleLabel', 'findBtn', 'catHead', 'catRows', 'catEmpty', 'page', 'terminal', 'log', 'cmd', 'cmdCursor', 'promptRow', 'hints',
     'visitorInline', 'wireTag', 'footer', 'odometer', 'countTag', 'help', 'helpTitle', 'helpBody', 'helpClose', 'stationName', 'stationName2', 'transmitter',
     'themeBtn', 'themes', 'themeList', 'themesClose', 'failRow', 'failRetry', 'failNext',
-    'car', 'carTapBtn', 'carState', 'carTitle', 'carAlbum', 'carViz', 'carCover', 'carUp', 'carPrompt', 'carFill', 'carTime', 'carPrev', 'carPlay', 'carNext', 'carKeep', 'carDrive', 'carMore', 'mineLine', 'carMine']
+    'car', 'carTapBtn', 'carState', 'carTitle', 'carAlbum', 'carViz', 'carCover', 'carUp', 'carPrompt', 'carFill', 'carTime', 'carPrev', 'carPlay', 'carNext', 'carKeep', 'carDrive', 'carMore', 'mineLine', 'carMine',
+    'carSongs', 'carLib', 'carLibBack', 'carLibBox', 'carLibQ', 'carLibCount', 'carLibAz', 'carLibKb', 'carLibList', 'carLibPad']
     .forEach(function (id) { el[id] = $(id); });
 
   const BANNER = [
@@ -2722,7 +2723,7 @@
     const on = want == null ? !CAR.drive : !!want;
     if (on === CAR.drive) return;
     CAR.drive = on;
-    if (on) st.carMore(false);
+    if (on) { st.carMore(false); if (LIB.open) st.carSongs(false); }
     if (on) document.documentElement.dataset.drive = '1'; else delete document.documentElement.dataset.drive;
     // what a theme started with element.animate() (phosphor's afterglow under a tap) is out of the CSS's reach: held, then let go
     if (on) CAR.held = document.getAnimations().filter(function (a) { return a.playState === 'running'; }).map(function (a) { a.pause(); return a; });
@@ -2735,14 +2736,160 @@
     const on = want == null ? !CAR.more : !!want;
     if (on === CAR.more) return;
     CAR.more = on;
-    if (on) { if (CAR.drive) st.drive(false); document.documentElement.dataset.carmore = '1'; relayout(); } else delete document.documentElement.dataset.carmore;
+    if (on) { if (CAR.drive) st.drive(false); if (LIB.open) st.carSongs(false); document.documentElement.dataset.carmore = '1'; relayout(); } else delete document.documentElement.dataset.carmore;
     carSync();
   };
   st.carState = function () { return { on: CAR.on, drive: CAR.drive, more: CAR.more, parked: parked.size, after: CAR.after, cover: CAR.coverSrc.slice(0, 60), snap: !!CAR.snap }; };
   // a touch wakes the timer; no touch for CAR.after while on air and the view falls into drive
   function carWake() {
     clearTimeout(CAR.idle);
-    if (CAR.on && !CAR.drive && S.onAir) CAR.idle = setTimeout(function () { st.drive(true); }, CAR.after);
+    if (CAR.on && !CAR.drive && S.onAir && !LIB.open) CAR.idle = setTimeout(function () { st.drive(true); }, CAR.after);
+  }
+  /* ---------------- [ songs ] (issue #277): the head unit's song finder ---------------- */
+  // the whole catalogue in title order (B-sides too: a song he names is a song he wants), with a letter heading for each letter.
+  // A-Z: a grid of 27 big letters (# for a title that starts with a digit) jumps the list to that letter; a letter with no song is
+  // drawn dim and does nothing. TYPE: a keyboard drawn by the page (no input element, so the car's own small keyboard never opens),
+  // the list filters on every key: each word typed must start a word of the title, the album or the slug, titles that start with
+  // what was typed first. one tap on a song plays it (picked, the way a catalogue row does) and goes back to the player.
+  const LIB = { open: false, mode: 'az', q: '', digits: false, rows: null };
+  const KB_ROWS = [['QWERTYUIOP', 'ASDFGHJKL', 'ZXCVBNM'], ['1234567890', "-'&.,!?:/", '()+#@$%']];
+  function libNorm(x) { return String(x || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim(); }
+  function libLetter(title) { const c = libNorm(title).charAt(0).toUpperCase(); return c >= 'A' && c <= 'Z' ? c : '#'; }
+  function libIndex() {
+    if (LIB.rows && LIB.rows.n === S.tracks.length) return LIB.rows;
+    const list = S.tracks.map(function (t) {
+      const a = albumOf(t), title = t.title || t.slug;
+      return { slug: t.slug, title: title, key: libNorm(title), letter: libLetter(title), sub: a ? albumTitle(a) + '  ' + trackNo(t.slug) + '/' + a.tracks.length : (t.project || 'a single'),
+        words: (libNorm(title) + ' ' + libNorm(a ? albumTitle(a) : '') + ' ' + libNorm(t.slug)).split(' ').filter(Boolean) };
+    });
+    list.sort(function (x, y) { return (x.letter === '#') - (y.letter === '#') || x.key.localeCompare(y.key) || x.slug.localeCompare(y.slug); });
+    LIB.rows = list; LIB.rows.n = S.tracks.length;
+    return list;
+  }
+  function libMatch(q) {
+    const qs2 = libNorm(q), words = qs2.split(' ').filter(Boolean), all = libIndex();
+    if (!words.length) return all;
+    const hits = [];
+    all.forEach(function (r) {
+      if (!words.every(function (w) { return r.words.some(function (x) { return x.indexOf(w) === 0; }); })) return;
+      const rank = r.key.indexOf(qs2) === 0 ? 0 : (' ' + r.key).indexOf(' ' + words[0]) >= 0 ? 1 : 2;
+      hits.push({ r: r, rank: rank });
+    });
+    hits.sort(function (x, y) { return x.rank - y.rank || x.r.key.localeCompare(y.r.key); });
+    return hits.map(function (h) { return h.r; });
+  }
+  function libDrawList() {
+    const list = libMatch(LIB.q), frag = document.createDocumentFragment(), heads = LIB.q ? null : {};
+    list.forEach(function (r) {
+      if (heads && !heads[r.letter]) { heads[r.letter] = true; const h = span(r.letter, 'car-lib-letter'); h.id = 'carLibAt-' + (r.letter === '#' ? 'num' : r.letter); frag.appendChild(h); }
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'car-lib-row' + (r.slug === S.current ? ' on' : ''); b.dataset.slug = r.slug; b.setAttribute('role', 'listitem');
+      b.appendChild(span(r.title, 'car-lib-t')); b.appendChild(span(r.slug === S.current ? 'NOW PLAYING  ·  ' + r.sub : r.sub, 'car-lib-s'));
+      frag.appendChild(b);
+    });
+    if (!list.length) frag.appendChild(span(S.tracks.length ? 'no song matches "' + LIB.q.trim() + '"' : 'the catalogue is still loading', 'car-lib-none'));
+    el.carLibList.textContent = ''; el.carLibList.appendChild(frag); el.carLibList.scrollTop = 0;
+    el.carLibQ.textContent = LIB.q;
+    el.carLibCount.textContent = LIB.q ? list.length + (list.length === 1 ? ' song' : ' songs') : list.length + ' songs';
+    if (LIB.mode === 'az') libDrawPad();
+  }
+  function libKey(label, cls, act, flex) {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'car-lib-key' + (cls ? ' ' + cls : ''); b.textContent = label; b.dataset.act = act;
+    if (flex) b.style.flexGrow = flex;
+    return b;
+  }
+  function libDrawPad() {
+    const pad = el.carLibPad; pad.textContent = ''; pad.className = 'car-lib-pad ' + LIB.mode;
+    if (LIB.mode === 'az') {
+      const have = {}; libIndex().forEach(function (r) { have[r.letter] = true; });
+      '#ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('').forEach(function (c) {
+        const k = libKey(c, have[c] ? '' : 'dim', 'at:' + c);
+        if (!have[c]) k.disabled = true;
+        pad.appendChild(k);
+      });
+      return;
+    }
+    const rows = KB_ROWS[LIB.digits ? 1 : 0];
+    rows.forEach(function (keys, i) {
+      const row = document.createElement('div'); row.className = 'car-lib-krow';
+      if (i === 1 && !LIB.digits) row.appendChild(libKey('', 'gap', '', 0.5));
+      if (i === 2) row.appendChild(libKey('', 'gap', '', LIB.digits ? 1.5 : 0.5));
+      keys.split('').forEach(function (c) { row.appendChild(libKey(c, '', 'ch:' + c)); });
+      if (i === 1 && !LIB.digits) row.appendChild(libKey('', 'gap', '', 0.5));
+      if (i === 1 && LIB.digits) row.appendChild(libKey('', 'gap', '', 1));
+      if (i === 2) { const bk = libKey('⌫', 'wide', 'del', LIB.digits ? 1.5 : 2.5); bk.setAttribute('aria-label', 'delete'); row.appendChild(bk); }
+      pad.appendChild(row);
+    });
+    const last = document.createElement('div'); last.className = 'car-lib-krow';
+    last.appendChild(libKey(LIB.digits ? 'ABC' : '123', 'wide', 'digits', 2));
+    last.appendChild(libKey('SPACE', 'wide', 'ch: ', 5));
+    last.appendChild(libKey('CLEAR', 'wide', 'clear', 3));
+    pad.appendChild(last);
+  }
+  function libMode(m) {
+    LIB.mode = m;
+    el.carLibAz.setAttribute('aria-pressed', m === 'az' ? 'true' : 'false');
+    el.carLibKb.setAttribute('aria-pressed', m === 'kb' ? 'true' : 'false');
+    el.carLib.dataset.mode = m;
+    libDrawPad();
+  }
+  function libType(ch) {
+    if (ch === 'del') LIB.q = LIB.q.slice(0, -1);
+    else if (ch === 'clear') LIB.q = '';
+    else if (ch === ' ' && (!LIB.q || / $/.test(LIB.q))) return;
+    else if (LIB.q.length < 40) LIB.q += ch.toLowerCase();
+    libDrawList();
+  }
+  st.carSongs = function (want, mode) {
+    if (!CAR.on) return;
+    const on = want == null ? !LIB.open : !!want;
+    if (on && !S.onAir) return;
+    if (on) { if (CAR.drive) st.drive(false); st.carMore(false); }
+    LIB.open = on;
+    el.carLib.hidden = !on;
+    if (on) { document.documentElement.dataset.carlib = '1'; LIB.rows = null; libMode(mode || (LIB.q ? 'kb' : LIB.mode)); libDrawList(); }
+    else delete document.documentElement.dataset.carlib;
+    el.carSongs.setAttribute('aria-pressed', on ? 'true' : 'false');
+    carWake();
+  };
+  st.carLibState = function () { return { open: LIB.open, mode: LIB.mode, q: LIB.q, digits: LIB.digits, shown: libMatch(LIB.q).length, all: libIndex().length }; };
+  function libWire() {
+    el.carSongs.addEventListener('click', function () { st.carSongs(); });
+    el.carLibBack.addEventListener('click', function () { st.carSongs(false); });
+    el.carLibAz.addEventListener('click', function () { libMode('az'); });
+    el.carLibKb.addEventListener('click', function () { libMode('kb'); });
+    el.carLibBox.addEventListener('click', function () { libMode('kb'); });
+    el.carLibList.addEventListener('click', function (e) {
+      const b = e.target.closest && e.target.closest('.car-lib-row');
+      if (!b || !S.bySlug[b.dataset.slug]) return;
+      st.carSongs(false);
+      playNow(b.dataset.slug);
+    });
+    el.carLibPad.addEventListener('click', function (e) {
+      const b = e.target.closest && e.target.closest('.car-lib-key');
+      if (!b || b.disabled || !b.dataset.act) return;
+      const act = b.dataset.act;
+      if (act.indexOf('at:') === 0) {
+        if (LIB.q) { LIB.q = ''; libDrawList(); }
+        const h = document.getElementById('carLibAt-' + (act.slice(3) === '#' ? 'num' : act.slice(3)));
+        if (h) el.carLibList.scrollTop = h.offsetTop;
+        el.carLibPad.querySelectorAll('.car-lib-key.at').forEach(function (k) { k.classList.remove('at'); });
+        b.classList.add('at');
+        return;
+      }
+      if (act === 'digits') { LIB.digits = !LIB.digits; libDrawPad(); return; }
+      libType(act.indexOf('ch:') === 0 ? act.slice(3) : act);
+    });
+    // a keyboard plugged in (or the desk's own) types into the search too while the finder is open
+    window.addEventListener('keydown', function (e) {
+      if (!LIB.open || e.ctrlKey || e.metaKey || e.altKey) return;
+      if (e.key === 'Escape') { st.carSongs(false); }
+      else if (e.key === 'Backspace') { if (LIB.mode !== 'kb') libMode('kb'); libType('del'); }
+      else if (e.key.length === 1 && /[\w\s'&.,!?:\/()+#@$%-]/.test(e.key)) { if (LIB.mode !== 'kb') libMode('kb'); libType(e.key); }
+      else return;
+      e.preventDefault(); e.stopPropagation();
+    }, true);
   }
   function carWire() {
     if (!CAR.on) return;
@@ -2753,6 +2900,7 @@
     el.carKeep.addEventListener('click', function () { if (S.current) { st.repeatOnce(); carSync(); } });
     el.carDrive.addEventListener('click', function () { st.drive(); });
     el.carMore.addEventListener('click', function () { st.carMore(); });
+    libWire();
     ['pointerdown', 'keydown'].forEach(function (ev) { document.addEventListener(ev, carWake, { capture: true, passive: true }); });
     decks.forEach(function (d) { ['play', 'pause'].forEach(function (ev) { d.addEventListener(ev, function () { if (d === deck) carSync(); }); }); });
     if (qs.get('drive') === '1') st.drive(true);
