@@ -3,6 +3,81 @@ window.NOBODY_INDEX = {
   "written": "2026-12-16T21:22:24-05:00",
   "tracks": [
     {
+      "slug": "press-three-for-a-person",
+      "title": "Press Three for a Person",
+      "project": "ace-music",
+      "idea": "art-punk, post-punk, lo-fi, 152 bpm, female vocal, robotic customer-service voice, garage bass, angular guitar, strings, nervous, funny",
+      "request": "The owner heard the ACE Music Flash take of \"Your Call Is Important\" (THE DAMP ARCHIVE's song from the Wet Pockets sketch show) on the model bench and kept it as its own track with its own name",
+      "mood": "",
+      "bpm": 152,
+      "key": "B minor",
+      "seed": 5,
+      "model": "flash",
+      "duration": 177.32,
+      "date": "2026-12-15",
+      "rendered_at": "2026-12-16T19:49:00-05:00",
+      "voice": true,
+      "prompt": "a nervous, catchy lo-fi art-punk song by a strange four-piece band playing live on a cheap 1990s TV sketch show stage: jerky, wiry, twitchy post-punk energy, a tight mechanical drum beat that sounds like a photocopier and a fax machine turned into a drum kit (clunks, beeps and paper whooshes on the beat) plus a real snare, a real garage bass guitar playing a three-note hook over and over, a cheap scratchy clean electric guitar playing choppy angular chords, a small string section playing a sweet, cheesy telephone hold-music melody between the lines, a lead singer who is a pleasant, polite automated female customer-service voice, calm and clear at first, getting tenser and finally shouting the chorus, deadpan, slightly robotic, every word clear, the band crashes in on the chorus, a bridge that drops to bass and photocopier with spoken glitching words, live room sound, raw, weird, funny and good enough to stand on its own, no rap, no autotune pop, no EDM, no ballad, not polished",
+      "lyrics": "[Intro - fax handshake screech, photocopier rhythm, bass enters]\n\n[Verse 1 - pleasant automated female voice, calm, polite, deadpan]\nThank you for waiting, you are number nine\nYour call has been placed in a beautiful line\nI saved you a seat in the hum of the wire\nSince nineteen ninety-seven, I never retire\n\n[Pre-Chorus - voice tighter]\nPress one if you miss me\nPress two if you don't\nPress three for a person\n(a person, a person)\n\n[Chorus - full band crashes in, voice shouts]\nYour call is important to us\nYour call is important to us\nYou hung up in ninety-seven\nI am still on hold for you\n\n[Verse 2 - pleasant voice, strained, too bright]\nI learned every tune that they play while you wait\nFour bars of strings on a worn-out tape\nI counted the rings and I counted the beeps\nI'm the voice in the dark that the switchboard keeps\n\n[Pre-Chorus - voice tighter]\nPress one if you miss me\nPress two if you don't\nPress three for a person\n(a person, a person)\n\n[Chorus - full band, voice shouts]\nYour call is important to us\nYour call is important to us\nYou hung up in ninety-seven\nI am still on hold for you\n\n[Bridge - band drops to bass and photocopier, voice spoken, glitching]\nPlease stay on the line\nPlease stay on the line\nYour estimated wait time is\n(for-for-forever)\n\n[Final Chorus - voice losing it, shouting over the band]\nYour call is important to me\nYour call is important to me\nYou hung up in ninety-seven\nI am still on hold, on hold for you\n\n[Outro - band stops, one dial tone, voice calm again]\nGoodbye\nYour call is important",
+      "why": "The owner heard the ACE Music Flash take of \"Your Call Is Important\" (THE DAMP ARCHIVE's song from the Wet Pockets sketch show) on the model bench and kept it as its own track with its own name. The brief: a nervous, catchy lo-fi art-punk song by a strange four-piece band playing live on a cheap 1990s TV sketch show stage: jerky, wiry, twitchy post-punk energy, a tight mechanical drum beat that sounds like a photocopier and a fax machine turned into a drum kit (clunks, beeps and paper whooshes on the beat) plus a real snare, a real garage bass guitar playing a three-note hook over and over, a cheap  Rendered on ACE Music V1 Flash, seed 5; a listening check (a model, nobody here can hear) gave it 8/10 and a pass. Made with ACE Music (acemusic.ai).",
+      "rejected": [],
+      "takes": [
+        5
+      ],
+      "numbers": {
+        "tempo_bpm": 83.0,
+        "lufs": -16.37,
+        "lufs_target": -16.0,
+        "peak_dbfs": -2.09,
+        "silence_s": 1.55,
+        "brightness_pct": 2.03,
+        "boominess_pct": 6.8,
+        "onsets_per_s": 4.12,
+        "seam_db": -16.0
+      },
+      "checks": {
+        "tempo": false,
+        "loudness": true,
+        "peak": true,
+        "silence": false,
+        "brightness": true,
+        "boominess": true,
+        "onsets": true,
+        "seam": false,
+        "words": null
+      },
+      "segments": {
+        "album": "flip sides",
+        "submitter": null,
+        "tags": [],
+        "track_no": 3
+      },
+      "lineage": null,
+      "licence": "Made with ACE Music (acemusic.ai). Generated locally from a text prompt, no samples or reference audio.",
+      "credit": "Made with ACE Music (acemusic.ai)",
+      "files": {
+        "mp3": "press-three-for-a-person/press-three-for-a-person.mp3",
+        "notes": "press-three-for-a-person/notes.md",
+        "recipe": "press-three-for-a-person/recipe.json"
+      },
+      "extra": {
+        "tier_model": "ACE Music V1 Flash (ACE-Music/ACE-Music-V1-Flash@24af681c6be5, LM int8)",
+        "profile": "mellow",
+        "seam_step_x": 0.06,
+        "decoded_lufs": -16.37,
+        "failed": [
+          "tempo",
+          "silence",
+          "seam"
+        ],
+        "listen_score": 8.0,
+        "bench_take": "your-call-is-important__acemusic__s5",
+        "take_files": [
+          "press-three-for-a-person/press-three-for-a-person.mp3"
+        ]
+      }
+    },
+    {
       "slug": "frontier-harness-ace-5",
       "title": "Frontier Harness 5: Slower In G",
       "project": "frontier-harness-ace",
@@ -48274,6 +48349,32 @@ window.NOBODY_INDEX = {
         }
       ],
       "licence": "music generated locally from text prompts, no samples or reference audio, no third-party rights claimed"
+    },
+    {
+      "slug": "flip-sides",
+      "title": "flip sides",
+      "project": "ace-music",
+      "cover_400": null,
+      "cover_1400": null,
+      "tracks": [
+        "press-three-for-a-person"
+      ],
+      "description": "ACE Music Flash takes on three songs, kept by the owner as tracks of their own; the originals stay as they are. Made with ACE Music (acemusic.ai).",
+      "credits": [
+        {
+          "role": "asked by",
+          "name": "the owner"
+        },
+        {
+          "role": "made by",
+          "name": "nobody fm: one machine rendering locally"
+        },
+        {
+          "role": "model",
+          "name": "ACE Music (acemusic.ai)"
+        }
+      ],
+      "licence": "Made with ACE Music (acemusic.ai). Music generated locally from text prompts, no samples or reference audio."
     }
   ]
 };

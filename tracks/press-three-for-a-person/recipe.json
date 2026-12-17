@@ -1,0 +1,27 @@
+{
+  "format": "musiquenonstop-recipe/1",
+  "reproducible": false,
+  "reproducible_why": "rendered with ACE Music V1 Flash, not the station's ACE-Step pipeline: recipe_render.py cannot run it",
+  "slug": "press-three-for-a-person",
+  "title": "Press Three for a Person",
+  "date": "2026-12-15",
+  "rendered_at": "2026-12-16T19:49:00-05:00",
+  "model": {
+    "name": "ACE Music V1 Flash",
+    "weights": "ACE-Music/ACE-Music-V1-Flash@24af681c6be5 lm-int8",
+    "credit": "Made with ACE Music (acemusic.ai)"
+  },
+  "caption": "a nervous, catchy lo-fi art-punk song by a strange four-piece band playing live on a cheap 1990s TV sketch show stage: jerky, wiry, twitchy post-punk energy, a tight mechanical drum beat that sounds like a photocopier and a fax machine turned into a drum kit (clunks, beeps and paper whooshes on the beat) plus a real snare, a real garage bass guitar playing a three-note hook over and over, a cheap scratchy clean electric guitar playing choppy angular chords, a small string section playing a sweet, cheesy telephone hold-music melody between the lines, a lead singer who is a pleasant, polite automated female customer-service voice, calm and clear at first, getting tenser and finally shouting the chorus, deadpan, slightly robotic, every word clear, the band crashes in on the chorus, a bridge that drops to bass and photocopier with spoken glitching words, live room sound, raw, weird, funny and good enough to stand on its own, no rap, no autotune pop, no EDM, no ballad, not polished",
+  "lyrics": "[Intro - fax handshake screech, photocopier rhythm, bass enters]\n\n[Verse 1 - pleasant automated female voice, calm, polite, deadpan]\nThank you for waiting, you are number nine\nYour call has been placed in a beautiful line\nI saved you a seat in the hum of the wire\nSince nineteen ninety-seven, I never retire\n\n[Pre-Chorus - voice tighter]\nPress one if you miss me\nPress two if you don't\nPress three for a person\n(a person, a person)\n\n[Chorus - full band crashes in, voice shouts]\nYour call is important to us\nYour call is important to us\nYou hung up in ninety-seven\nI am still on hold for you\n\n[Verse 2 - pleasant voice, strained, too bright]\nI learned every tune that they play while you wait\nFour bars of strings on a worn-out tape\nI counted the rings and I counted the beeps\nI'm the voice in the dark that the switchboard keeps\n\n[Pre-Chorus - voice tighter]\nPress one if you miss me\nPress two if you don't\nPress three for a person\n(a person, a person)\n\n[Chorus - full band, voice shouts]\nYour call is important to us\nYour call is important to us\nYou hung up in ninety-seven\nI am still on hold for you\n\n[Bridge - band drops to bass and photocopier, voice spoken, glitching]\nPlease stay on the line\nPlease stay on the line\nYour estimated wait time is\n(for-for-forever)\n\n[Final Chorus - voice losing it, shouting over the band]\nYour call is important to me\nYour call is important to me\nYou hung up in ninety-seven\nI am still on hold, on hold for you\n\n[Outro - band stops, one dial tone, voice calm again]\nGoodbye\nYour call is important",
+  "instrumental": false,
+  "bpm": 152,
+  "keyscale": "B minor",
+  "duration": 178,
+  "seed": 5,
+  "expected": {
+    "duration_s": 177.32,
+    "peak_dbfs": -2.09,
+    "lufs": -16.37
+  },
+  "licence": "Made with ACE Music (acemusic.ai). Generated locally from a text prompt, no samples or reference audio."
+}
