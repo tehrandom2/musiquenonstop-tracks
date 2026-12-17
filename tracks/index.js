@@ -3,6 +3,82 @@ window.NOBODY_INDEX = {
   "written": "2026-12-17T01:19:48-05:00",
   "tracks": [
     {
+      "slug": "mirage-signal",
+      "title": "Mirage Signal",
+      "project": "ace-music",
+      "idea": "experimental, dub techno, motorik, desert guitar, tremolo, chiptune, wobble bass breakdown, hypnotic, strange, instrumental",
+      "request": "Made on the model bench (one brief, four models); the owner picked the ACE Music Flash take, his keeper from the bench: \"the bass lines on the ace music flash version is one of my favorite things to come out of this whole batch",
+      "mood": "",
+      "bpm": 118,
+      "key": "E minor",
+      "seed": 1,
+      "model": "flash",
+      "duration": 178.69,
+      "date": "2026-12-15",
+      "rendered_at": "2026-12-16T21:08:00-05:00",
+      "voice": false,
+      "prompt": "A weird instrumental hybrid: a desert-western tremolo guitar twanging over a deep dub-techno pulse with chord stabs in long tape delay, a motorik drum machine that never stops, little chiptune bleeps answering the guitar like ghosts in an empty arcade, halfway through it drops into a slow heavy half-time wobble bass breakdown before the pulse returns, hypnotic, warm, strange and cinematic, instrumental, no vocals",
+      "lyrics": null,
+      "why": "Made on the model bench (one brief, four models); the owner picked the ACE Music Flash take, his keeper from the bench: \"the bass lines on the ace music flash version is one of my favorite things to come out of this whole batch. like the guitar on top too with the menacing sounds behind it\". The brief: A weird instrumental hybrid: a desert-western tremolo guitar twanging over a deep dub-techno pulse with chord stabs in long tape delay, a motorik drum machine that never stops, little chiptune bleeps answering the guitar like ghosts in an empty arcade, halfway through it drops into a slow heavy half-time wobble bass breakdown before the pulse returns, hypnotic, warm, strange and cinematic, instrumental, no vocals Rendered on ACE Music V1 Flash, seed 1; a listening check (a model, nobody here can hear) gave it 8/10 and a pass. Made with ACE Music (acemusic.ai).",
+      "rejected": [],
+      "takes": [
+        1
+      ],
+      "numbers": {
+        "tempo_bpm": 98.5,
+        "lufs": -16.38,
+        "lufs_target": -16.0,
+        "peak_dbfs": -1.69,
+        "silence_s": 0.1,
+        "brightness_pct": 0.83,
+        "boominess_pct": 20.37,
+        "onsets_per_s": 3.34,
+        "seam_db": -37.8
+      },
+      "checks": {
+        "tempo": false,
+        "loudness": true,
+        "peak": true,
+        "silence": true,
+        "brightness": true,
+        "boominess": false,
+        "onsets": true,
+        "seam": false,
+        "words": null
+      },
+      "segments": {
+        "album": "ace music flash",
+        "submitter": null,
+        "tags": [],
+        "track_no": 10
+      },
+      "lineage": null,
+      "licence": "Made with ACE Music (acemusic.ai). Generated locally from a text prompt, no samples or reference audio.",
+      "credit": "Made with ACE Music (acemusic.ai)",
+      "files": {
+        "mp3": "mirage-signal/mirage-signal.mp3",
+        "notes": "mirage-signal/notes.md",
+        "recipe": "mirage-signal/recipe.json"
+      },
+      "extra": {
+        "tier_model": "ACE Music V1 Flash (ACE-Music/ACE-Music-V1-Flash@24af681c6be5, LM int8)",
+        "profile": "mellow",
+        "seam_step_x": 0.06,
+        "decoded_lufs": -16.38,
+        "failed": [
+          "tempo",
+          "boominess",
+          "seam"
+        ],
+        "listen_score": 8.0,
+        "bench_take": "weird-pick__acemusic__s1",
+        "take_files": [
+          "mirage-signal/mirage-signal.mp3"
+        ]
+      },
+      "audition": true
+    },
+    {
       "slug": "hard-reset",
       "title": "Hard Reset",
       "project": "ace-music",
@@ -49280,6 +49356,7 @@ window.NOBODY_INDEX = {
         "cactus-wub",
         "bassface",
         "low-orbit",
+        "mirage-signal",
         "hard-reset"
       ],
       "description": "Tracks the owner kept from ACE Music V1 Flash in December 2026: nine of ten made for his taste, and two more he picked on the model bench. Wubs and drops, odd hybrids, night-drive electronics and songs with a hook. Made with ACE Music (acemusic.ai).",

@@ -1,0 +1,27 @@
+{
+  "format": "musiquenonstop-recipe/1",
+  "reproducible": false,
+  "reproducible_why": "rendered with ACE Music V1 Flash, not the station's ACE-Step pipeline: recipe_render.py cannot run it",
+  "slug": "mirage-signal",
+  "title": "Mirage Signal",
+  "date": "2026-12-15",
+  "rendered_at": "2026-12-16T21:08:00-05:00",
+  "model": {
+    "name": "ACE Music V1 Flash",
+    "weights": "ACE-Music/ACE-Music-V1-Flash@24af681c6be5 lm-int8",
+    "credit": "Made with ACE Music (acemusic.ai)"
+  },
+  "caption": "A weird instrumental hybrid: a desert-western tremolo guitar twanging over a deep dub-techno pulse with chord stabs in long tape delay, a motorik drum machine that never stops, little chiptune bleeps answering the guitar like ghosts in an empty arcade, halfway through it drops into a slow heavy half-time wobble bass breakdown before the pulse returns, hypnotic, warm, strange and cinematic, instrumental, no vocals",
+  "lyrics": "[Intro - Dub Techno Pulse, Delay Stabs]\n\n[Verse - Tremolo Desert Guitar over Motorik Beat]\n\n[Interlude - Chiptune Bleeps Answer the Guitar]\n\n[Breakdown - Slow Half-Time Wobble Bass Drop]\n\n[Verse - The Pulse Returns, Guitar and Bleeps Together]\n\n[Outro - Delay Tails]",
+  "instrumental": true,
+  "bpm": 118,
+  "keyscale": "E minor",
+  "duration": 180,
+  "seed": 1,
+  "expected": {
+    "duration_s": 178.69,
+    "peak_dbfs": -1.69,
+    "lufs": -16.38
+  },
+  "licence": "Made with ACE Music (acemusic.ai). Generated locally from a text prompt, no samples or reference audio."
+}
