@@ -31,8 +31,8 @@
      written here, after the skeleton and before any paint, so the first frame is already the theme's. -->
 <script>
 (function () {
-  var names = ['phosphor', 'city', 'tapedeck', 'arena', 'campfire', 'apparition'];
-  var dark = { phosphor: '#050705', city: '#020309', tapedeck: '#120d0a', arena: '#06060b', campfire: '#05070f', apparition: '#030407' };
+  var names = ['phosphor', 'city', 'tapedeck', 'arena', 'campfire', 'apparition', 'blackwater'];
+  var dark = { phosphor: '#050705', city: '#020309', tapedeck: '#120d0a', arena: '#06060b', campfire: '#05070f', apparition: '#030407', blackwater: '#060a10' };
   var params = new URLSearchParams(location.search), q = params.get('theme'), saved = null;
   // the car view (issue #220): a Tesla's browser says Tesla in its user agent; ?view=car turns it on anywhere, ?view=desk off
   var view = params.get('view');
@@ -69,6 +69,10 @@
 <script src="themes/apparition/scene.js" defer></script>
 <script src="themes/apparition/library.js" defer></script>
 <script src="themes/apparition/theme.js" defer></script>
+<script src="vis/blackwater-core.js" defer></script>
+<script src="themes/blackwater/ocean.js" defer></script>
+<script src="themes/blackwater/collection.js" defer></script>
+<script src="themes/blackwater/theme.js" defer></script>
 <script src="station.js" defer></script>
 </head>
 <body>

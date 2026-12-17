@@ -6,6 +6,7 @@
     { "id": "tapedeck", "title": "tape deck", "module": "tapedeck.js" },
     { "id": "arena", "title": "arena", "module": "arena.js" },
     { "id": "campfire", "title": "campfire", "module": "campfire.js" },
-    { "id": "apparition", "title": "apparition", "module": "apparition.js" }
+    { "id": "apparition", "title": "apparition", "module": "apparition.js" },
+    { "id": "blackwater", "title": "blackwater", "module": "blackwater.js" }
   ]
 }
