@@ -3,6 +3,82 @@
   "written": "2026-12-16T21:22:24-05:00",
   "tracks": [
     {
+      "slug": "cactus-wub",
+      "title": "Cactus Wub",
+      "project": "ace-music",
+      "idea": "experimental, western, riddim, 140 bpm half-time, twang guitar, wobble bass drop, cinematic, instrumental",
+      "request": "One of ten tracks the owner asked for from ACE Music Flash, varied and aimed at his taste; he kept nine of them for the station",
+      "mood": "",
+      "bpm": 140,
+      "key": "D minor",
+      "seed": 2,
+      "model": "flash",
+      "duration": 179.96,
+      "date": "2026-12-15",
+      "rendered_at": "2026-12-16T19:54:00-05:00",
+      "voice": false,
+      "prompt": "A weird instrumental hybrid, 140 bpm half-time: a twangy desert-western baritone guitar riff and whistled-style synth melody over a dusty beat, then a build drops into heavy riddim wobble bass with the guitar answering the wubs, cinematic and grinning, instrumental, no vocals",
+      "lyrics": null,
+      "why": "One of ten tracks the owner asked for from ACE Music Flash, varied and aimed at his taste; he kept nine of them for the station. The brief: A weird instrumental hybrid, 140 bpm half-time: a twangy desert-western baritone guitar riff and whistled-style synth melody over a dusty beat, then a build drops into heavy riddim wobble bass with the guitar answering the wubs, cinematic and grinning, instrumental, no vocals Rendered on ACE Music V1 Flash, seed 2; a listening check (a model, nobody here can hear) gave it 8/10 and a pass. Made with ACE Music (acemusic.ai).",
+      "rejected": [],
+      "takes": [
+        2
+      ],
+      "numbers": {
+        "tempo_bpm": 139.0,
+        "lufs": -16.28,
+        "lufs_target": -16.0,
+        "peak_dbfs": -1.44,
+        "silence_s": 0.6,
+        "brightness_pct": 2.89,
+        "boominess_pct": 45.56,
+        "onsets_per_s": 2.84,
+        "seam_db": -42.4
+      },
+      "checks": {
+        "tempo": true,
+        "loudness": true,
+        "peak": true,
+        "silence": false,
+        "brightness": false,
+        "boominess": false,
+        "onsets": true,
+        "seam": false,
+        "words": null
+      },
+      "segments": {
+        "album": "ace music flash",
+        "submitter": null,
+        "tags": [],
+        "track_no": 7
+      },
+      "lineage": null,
+      "licence": "Made with ACE Music (acemusic.ai). Generated locally from a text prompt, no samples or reference audio.",
+      "credit": "Made with ACE Music (acemusic.ai)",
+      "files": {
+        "mp3": "cactus-wub/cactus-wub.mp3",
+        "notes": "cactus-wub/notes.md",
+        "recipe": "cactus-wub/recipe.json"
+      },
+      "extra": {
+        "tier_model": "ACE Music V1 Flash (ACE-Music/ACE-Music-V1-Flash@24af681c6be5, LM int8)",
+        "profile": "mellow",
+        "seam_step_x": 0.87,
+        "decoded_lufs": -16.28,
+        "failed": [
+          "silence",
+          "brightness",
+          "boominess",
+          "seam"
+        ],
+        "listen_score": 8.0,
+        "bench_take": "ace-07__acemusic__s2",
+        "take_files": [
+          "cactus-wub/cactus-wub.mp3"
+        ]
+      }
+    },
+    {
       "slug": "bassface",
       "title": "Bassface",
       "project": "ace-music",
@@ -48668,6 +48744,7 @@
       "cover_400": null,
       "cover_1400": null,
       "tracks": [
+        "cactus-wub",
         "bassface",
         "low-orbit"
       ],

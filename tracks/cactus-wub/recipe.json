@@ -1,0 +1,27 @@
+{
+  "format": "musiquenonstop-recipe/1",
+  "reproducible": false,
+  "reproducible_why": "rendered with ACE Music V1 Flash, not the station's ACE-Step pipeline: recipe_render.py cannot run it",
+  "slug": "cactus-wub",
+  "title": "Cactus Wub",
+  "date": "2026-12-15",
+  "rendered_at": "2026-12-16T19:54:00-05:00",
+  "model": {
+    "name": "ACE Music V1 Flash",
+    "weights": "ACE-Music/ACE-Music-V1-Flash@24af681c6be5 lm-int8",
+    "credit": "Made with ACE Music (acemusic.ai)"
+  },
+  "caption": "A weird instrumental hybrid, 140 bpm half-time: a twangy desert-western baritone guitar riff and whistled-style synth melody over a dusty beat, then a build drops into heavy riddim wobble bass with the guitar answering the wubs, cinematic and grinning, instrumental, no vocals",
+  "lyrics": "[Intro - Twang Guitar Alone]\n\n[Verse - Dusty Beat, Guitar Riff]\n\n[Build - Snare Roll]\n\n[Drop - Riddim Wobble, Guitar Answers]\n\n[Interlude - Synth Melody Over Sub]\n\n[Drop - Heavier Wobble]\n\n[Outro - Guitar and Wind]",
+  "instrumental": true,
+  "bpm": 140,
+  "keyscale": "D minor",
+  "duration": 180,
+  "seed": 2,
+  "expected": {
+    "duration_s": 179.96,
+    "peak_dbfs": -1.44,
+    "lufs": -16.28
+  },
+  "licence": "Made with ACE Music (acemusic.ai). Generated locally from a text prompt, no samples or reference audio."
+}
