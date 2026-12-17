@@ -1,0 +1,27 @@
+{
+  "format": "musiquenonstop-recipe/1",
+  "reproducible": false,
+  "reproducible_why": "rendered with ACE Music V1 Flash, not the station's ACE-Step pipeline: recipe_render.py cannot run it",
+  "slug": "harbor-delay",
+  "title": "Harbor Delay",
+  "date": "2026-12-15",
+  "rendered_at": "2026-12-16T19:58:00-05:00",
+  "model": {
+    "name": "ACE Music V1 Flash",
+    "weights": "ACE-Music/ACE-Music-V1-Flash@24af681c6be5 lm-int8",
+    "credit": "Made with ACE Music (acemusic.ai)"
+  },
+  "caption": "Deep dub techno instrumental, 118 bpm, a soft four-on-the-floor kick, minor chord stabs swimming in long tape delay, a warm sub bass, slow filter drift, vinyl hiss, a lonely melodica phrase far in the background, hypnotic and spacious, instrumental, no vocals",
+  "lyrics": "[Intro - Hiss and Delay Stabs]\n\n[Groove - Kick and Sub Enter]\n\n[Interlude - Melodica Far Away]\n\n[Groove - Filter Opens]\n\n[Outro - Delay Tails]",
+  "instrumental": true,
+  "bpm": 118,
+  "keyscale": "F minor",
+  "duration": 180,
+  "seed": 2,
+  "expected": {
+    "duration_s": 178.98,
+    "peak_dbfs": -1.91,
+    "lufs": -16.37
+  },
+  "licence": "Made with ACE Music (acemusic.ai). Generated locally from a text prompt, no samples or reference audio."
+}

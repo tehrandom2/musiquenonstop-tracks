@@ -3,6 +3,80 @@
   "written": "2026-12-16T21:22:24-05:00",
   "tracks": [
     {
+      "slug": "harbor-delay",
+      "title": "Harbor Delay",
+      "project": "ace-music",
+      "idea": "dub techno, deep, 118 bpm, chord stabs, tape delay, melodica, hypnotic, instrumental",
+      "request": "One of ten tracks the owner asked for from ACE Music Flash, varied and aimed at his taste; he kept nine of them for the station",
+      "mood": "",
+      "bpm": 118,
+      "key": "F minor",
+      "seed": 2,
+      "model": "flash",
+      "duration": 178.98,
+      "date": "2026-12-15",
+      "rendered_at": "2026-12-16T19:58:00-05:00",
+      "voice": false,
+      "prompt": "Deep dub techno instrumental, 118 bpm, a soft four-on-the-floor kick, minor chord stabs swimming in long tape delay, a warm sub bass, slow filter drift, vinyl hiss, a lonely melodica phrase far in the background, hypnotic and spacious, instrumental, no vocals",
+      "lyrics": null,
+      "why": "One of ten tracks the owner asked for from ACE Music Flash, varied and aimed at his taste; he kept nine of them for the station. The brief: Deep dub techno instrumental, 118 bpm, a soft four-on-the-floor kick, minor chord stabs swimming in long tape delay, a warm sub bass, slow filter drift, vinyl hiss, a lonely melodica phrase far in the background, hypnotic and spacious, instrumental, no vocals Rendered on ACE Music V1 Flash, seed 2; a listening check (a model, nobody here can hear) gave it 9/10 and a pass. Made with ACE Music (acemusic.ai).",
+      "rejected": [],
+      "takes": [
+        2
+      ],
+      "numbers": {
+        "tempo_bpm": 116.5,
+        "lufs": -16.37,
+        "lufs_target": -16.0,
+        "peak_dbfs": -1.91,
+        "silence_s": 0.05,
+        "brightness_pct": 1.16,
+        "boominess_pct": 64.75,
+        "onsets_per_s": 3.74,
+        "seam_db": -43.7
+      },
+      "checks": {
+        "tempo": true,
+        "loudness": true,
+        "peak": true,
+        "silence": true,
+        "brightness": true,
+        "boominess": false,
+        "onsets": true,
+        "seam": false,
+        "words": null
+      },
+      "segments": {
+        "album": "ace music flash",
+        "submitter": null,
+        "tags": [],
+        "track_no": 3
+      },
+      "lineage": null,
+      "licence": "Made with ACE Music (acemusic.ai). Generated locally from a text prompt, no samples or reference audio.",
+      "credit": "Made with ACE Music (acemusic.ai)",
+      "files": {
+        "mp3": "harbor-delay/harbor-delay.mp3",
+        "notes": "harbor-delay/notes.md",
+        "recipe": "harbor-delay/recipe.json"
+      },
+      "extra": {
+        "tier_model": "ACE Music V1 Flash (ACE-Music/ACE-Music-V1-Flash@24af681c6be5, LM int8)",
+        "profile": "mellow",
+        "seam_step_x": 4.68,
+        "decoded_lufs": -16.37,
+        "failed": [
+          "boominess",
+          "seam"
+        ],
+        "listen_score": 9.0,
+        "bench_take": "ace-03__acemusic__s2",
+        "take_files": [
+          "harbor-delay/harbor-delay.mp3"
+        ]
+      }
+    },
+    {
       "slug": "neon-laundromat",
       "title": "Neon Laundromat",
       "project": "ace-music",
@@ -48969,6 +49043,7 @@
       "cover_400": null,
       "cover_1400": null,
       "tracks": [
+        "harbor-delay",
         "neon-laundromat",
         "tape-jungle",
         "sandglass",
