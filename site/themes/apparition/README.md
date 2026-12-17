@@ -41,6 +41,12 @@ to 8,000. The Canvas budgets are 18,000 and 8,000. Reduced motion suppresses
 rotation and transitions. The embeddable `vis/apparition.js` uses the software
 projection with the caller's frequency bytes and clock.
 
+The deck clock and track BPM keep the pulse going between kicks. Repeated bass
+and loudness attacks gradually align the beat. Each beat lifts the surface and
+nudges the turn, with a stronger nudge every four beats. The turn builds with
+intensity and settles on pause. Run `node site/tools/check-apparition-pulse.mjs`
+to check timing, silence, seeking and reduced motion without audio.
+
 The station supplies the analyser, cover URLs, queue, playback and Media Session.
 The theme receives a fraction-based seek, a batch queue action, and the optional
 home search shortcut. The existing volume rail supports vertical hit testing.

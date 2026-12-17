@@ -6,7 +6,8 @@ NOBODY_VIS.apparition = (() => {
     tau = 2 * PI;
   const clamp = (x) => min(1, max(0, x));
   const smooth = (x) => ((x = clamp(x)), x * x * (3 - 2 * x));
-  const hash = (str) => Array.from(String(str)).reduce((s, c) => Math.imul(s ^ c.charCodeAt(0), 16777619) >>> 0, 2166136261);
+  const hash = (str) =>
+    Array.from(String(str)).reduce((s, c) => Math.imul(s ^ c.charCodeAt(0), 16777619) >>> 0, 2166136261);
   function random(seed) {
     return () => (seed = (Math.imul(1664525, seed) + 1013904223) >>> 0) / 4294967296;
   }
@@ -76,6 +77,80 @@ NOBODY_VIS.apparition = (() => {
     return points;
   }
 
+  // The deck clock carries the beat through sparse sections. Average attack
+  // phases on a circle so an onset just before the beat agrees with one just
+  // after it. Limit corrections so a syncopation never reverses the turn.
+  function rhythm(track) {
+    const rate = (Number(track.bpm) || Number(track.numbers?.tempo_bpm) || 100) / 60;
+    let seconds = 0,
+      x = 0,
+      y = 0,
+      offset = 0,
+      lastBeat,
+      lastBass = 0,
+      lastLoud = 0;
+    let intensity = 0,
+      accent = 0,
+      supported = false;
+    return (e, dt, playing, bass, loud, position) => {
+      const active = playing && (loud > 0.045 || bass > 0.13);
+      if (!active) {
+        e.wave = min(2, e.wave + dt * 3);
+        e.pulse *= Math.exp(-dt * 13);
+        if (e.pulse < 0.001) e.pulse = 0;
+        e.rotation += dt * rate * 0.024 * e.speed;
+        lastBass = lastLoud = e.hit = 0;
+        if (!playing) return;
+      }
+      const now = Number.isFinite(position) ? position : seconds + dt;
+      const seek = Math.abs(now - seconds - dt) > 0.2;
+      seconds = now;
+      const beat = now * rate;
+      const rise = max(0, bass - lastBass, (loud - lastLoud) * 2);
+      const attack = lastLoud && !seek ? clamp((rise - 0.005) * 17) : 0;
+      lastBass = bass;
+      lastLoud = loud;
+      e.hit = max(attack, e.hit * Math.exp(-dt * 18));
+      const decay = Math.exp((-dt * rate) / 4);
+      x = x * decay + attack * attack * cos(tau * beat);
+      y = y * decay + attack * attack * sin(tau * beat);
+      if (x * x + y * y > 0.16) {
+        const delta = Math.atan2(y, x) / tau - offset;
+        const limit = dt * rate * 0.09;
+        offset += max(-limit, min(limit, delta - Math.round(delta)));
+      }
+      const index = Math.floor(beat - offset);
+      e.phase = beat - offset - index;
+      if (!active) {
+        lastBeat = index;
+        return;
+      }
+      if (index !== lastBeat || seek) {
+        accent = e.hit;
+        supported = false;
+        if (!seek) e.kicks++;
+        lastBeat = index;
+      }
+      if (e.phase < 0.14) {
+        accent = max(accent, e.hit);
+        if (!supported && accent > 0.32) {
+          supported = true;
+          e.attacks++;
+        }
+      }
+      // Short attack, rounded release. Even a predicted beat carries some
+      // weight. An actual kick and the first beat of each four get more.
+      const down = index % 4 === 0;
+      const envelope = smooth(e.phase / 0.115) * (1 - smooth((e.phase - 0.1) / 0.63)) ** 2;
+      e.pulse = envelope * (0.72 + 0.21 * accent + (down ? 0.07 : 0));
+      e.wave = e.phase * 2;
+      intensity += (smooth((loud - 0.2) / 0.45) - intensity) * min(1, dt * 2.5);
+      const push = smooth(e.phase / 0.16) * (1 - smooth((e.phase - 0.16) / 0.53));
+      const turn = 0.025 + 0.024 * intensity + push * (down ? 0.084 : 0.057);
+      e.rotation += dt * rate * turn * e.speed;
+    };
+  }
+
   function engine(n) {
     const rand = random(145),
       data = new Float32Array(n * 4);
@@ -88,6 +163,11 @@ NOBODY_VIS.apparition = (() => {
       bass: 0,
       vocal: 0,
       wave: 2,
+      rotation: 0,
+      phase: 0,
+      pulse: 0,
+      hit: 0,
+      attacks: 0,
       kicks: 0,
       mix: 0,
       change: 0,
@@ -96,7 +176,7 @@ NOBODY_VIS.apparition = (() => {
       palette: [174, 246],
       unfold: 0
     };
-    let prev = 0,
+    let stepBeat,
       fast = 0,
       slow = 0,
       hold = 0,
@@ -107,25 +187,27 @@ NOBODY_VIS.apparition = (() => {
       e.from = e.to || new Float32Array(n * 3);
       e.to = surface(seed, n);
       e.alt = surface(seed + 1, n);
-      e.change = e.mix = e.unfold = fast = slow = hold = prev = 0;
+      e.change = e.mix = e.unfold = fast = slow = hold = 0;
+      stepBeat = rhythm(t);
+      e.kicks = e.attacks = e.pulse = e.phase = e.hit = 0;
+      e.wave = 2;
       cooldown = 4;
       e.duration = e.first ? 2.25 : 1.85;
       e.palette = [seed % 360, (seed + 88) % 360];
     };
-    e.step = (dt, playing, bass, vocal, loud, reduced) => {
+    e.step = (dt, playing, bass, vocal, loud, reduced, position) => {
       e.change = reduced ? 1 : min(1, e.change + dt / e.duration);
       e.speed += ((playing ? 1 : 0) - e.speed) * min(1, dt * 6);
       if (e.speed < 0.002) e.speed = 0;
-      if (reduced) return;
+      if (reduced) {
+        e.pulse = 0;
+        e.wave = 2;
+        return;
+      }
       e.time += dt * e.speed;
       e.bass += ((playing ? bass : 0) - e.bass) * min(1, dt * 11);
       e.vocal += ((playing ? vocal : 0) - e.vocal) * min(1, dt * 8);
-      e.wave = min(2, e.wave + dt * 1.85);
-      if (playing && bass > 0.29 && bass - prev > 0.085 && e.wave > 0.64) {
-        e.wave = 0;
-        e.kicks++;
-      }
-      prev += (bass - prev) * min(1, dt * 10);
+      stepBeat(e, dt, playing, bass, loud, position);
       if (!playing) return;
       fast += (loud - fast) * min(1, dt * 1.6);
       slow += (loud - slow) * min(1, dt * (cooldown > 2 ? 2 : 0.12));
@@ -144,7 +226,7 @@ NOBODY_VIS.apparition = (() => {
     if (!e.to) return;
     const { w, h, y, scale, peel = 0, targets, grab = 0, wheel, ui = 0, count = e.n } = layout;
     const { data, from, to, alt, time, change, mix, vocal, bass, wave, palette } = e;
-    const a = time * 0.14,
+    const a = e.rotation,
       b = 0.48 + 0.45 * sin(time * 0.16),
       ca = cos(a),
       sa = sin(a),
@@ -175,7 +257,9 @@ NOBODY_VIS.apparition = (() => {
       const rim = max(0, 1 - Math.abs(wave - rad) * 12);
       const depth = yy * sb + z * cb;
       const r =
-        (scale * (0.92 + bass * 0.14 + rim * 0.068 + (i % 7 ? 0 : vocal * sin(8 * x + time) * 0.28))) / (1 - depth * 0.21);
+        (scale *
+          (0.89 + bass * 0.17 + e.pulse * 0.115 + rim * 0.034 + (i % 7 ? 0 : vocal * sin(8 * x + time) * 0.28))) /
+        (1 - depth * 0.21);
       let px = (ca * x - sa * (yy * cb - z * sb)) * r,
         py = (sa * x + ca * (yy * cb - z * sb)) * r;
       const bend = scatter * (e.first ? 0.46 : 1.8) * scale;
@@ -194,7 +278,9 @@ NOBODY_VIS.apparition = (() => {
         px += p * (targets[j] - px);
         py += p * (targets[j + 1] - py);
       }
-      g.globalAlpha = clamp((0.25 + 0.55 * l + 0.35 * depth + rim) * (1 - peel * (p ? 0.14 : 0.92)));
+      g.globalAlpha = clamp(
+        (0.25 + 0.55 * l + 0.35 * depth + rim * 0.5 + e.pulse * 0.22) * (1 - peel * (p ? 0.14 : 0.92))
+      );
       g.fillStyle = l > 0.945 ? '#fff' : colors[Math.floor(clamp(0.5 + yy * 0.5) * 23)];
       const size = 1 + (l > 0.95 ? 1 : 0) + (scale > 260 ? 0.6 : 0);
       g.fillRect(px, py, size, size);

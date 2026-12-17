@@ -36,7 +36,7 @@ Apparition.scene = function (ctx, host, wheel, timeline) {
     uniform vec3 wheel;
     uniform vec4 waveBox, art, deckBox;
     uniform float cy, radius, alpha, unfold, intro, time, bass, vocal, shock, pixel, gain;
-    uniform float peel, grab, dissolve;
+    uniform float peel, grab, dissolve, pulse, rotation;
     uniform vec3 previousA, previousB, colorA, colorB;
     varying vec3 light;
     mat2 turn(float a) { float c=cos(a), s=sin(a); return mat2(c,s,-s,c); }
@@ -49,10 +49,10 @@ Apparition.scene = function (ctx, host, wheel, timeline) {
       float rim=1.-smoothstep(.0,.1,distanceToFront);
       float thread=step(.83,s)*sin(pos.x*9.+pos.z*4.+time*1.8);
       float fabric=sin(8.*pos.y+time)*.018;
-      pos*=.92+.15*bass+.075*rim+vocal*.28*thread+fabric;
+      pos*=.89+.17*bass+.115*pulse+.034*rim+vocal*.28*thread+fabric;
       pos.yz=turn(.48+.45*sin(time*.16))*pos.yz;
       pos.xz=turn(.54*sin(time*.113))*pos.xz;
-      pos.xy=turn(time*.14)*pos.xy;
+      pos.xy=turn(rotation)*pos.xy;
       float spread=4.*f*(1.-f);
       pos.xy=turn(spread*(1.7+u))*pos.xy + (noise.xy-.5)*spread*mix(3.7,.82,intro);
       float depth=1./(1.-pos.z*.21);
@@ -91,8 +91,9 @@ Apparition.scene = function (ctx, host, wheel, timeline) {
       vec3 col=mix(mix(previousA,previousB,band),mix(colorA,colorB,band),f);
       float core=pow(v,7.);
       col=mix(col,vec3(1.),.36*core+rim*.33);
-      float power=(.23+.52*core+.48*l)*(.68+pos.z*.56)*(.94+rim*1.9+abs(thread)*vocal);
+      float power=(.23+.52*core+.48*l)*(.68+pos.z*.56)*(.94+rim*.64+abs(thread)*vocal);
       power*=mix(1.,.48,fog)*(1.-.28*spread);
+      power*=1.+.42*pulse*(1.-peel)*(1.-fog)*(1.-m)*(1.-jog);
       col=mix(col,tint*1.8,flight);
       light=col*gain*max(power,.09)*mix(1.,.045+.95*flight,peel)*(1.-.7*m);
       light=mix(light,col*(1.55-shock)*.48,ring);
@@ -254,7 +255,17 @@ Apparition.scene = function (ctx, host, wheel, timeline) {
     let vocal = 0;
     for (let i = 24; i <= 44; i++) vocal += A.v64[i] / 21;
     e.duration = duration;
-    e.step(dt, playing, A.bass, vocal, A.loud, reduced.matches);
+    // A genuinely silent analyser can switch to the station's synthetic bars.
+    const silent = !A.live && (A.zeroFrames > 0 || A.ghostReason === 'silent graph');
+    e.step(
+      dt,
+      playing,
+      silent ? 0 : A.bass,
+      silent ? 0 : vocal,
+      silent ? 0 : A.loud,
+      reduced.matches,
+      ctx.deck.currentTime
+    );
     const step = (p, yes, rate) => (reduced.matches ? +!!yes : clamp(p + dt * rate * (yes ? 1 : -1)));
     peel = step(peel, state.gallery, 1.25);
     grab = step(grab, state.jog, 3.4);
@@ -301,6 +312,8 @@ Apparition.scene = function (ctx, host, wheel, timeline) {
       bass: e.bass,
       vocal: e.vocal,
       shock: e.wave,
+      pulse: e.pulse,
+      rotation: e.rotation,
       gain: Math.min(2.25, Math.sqrt(100000 / count)) * (w < 700 ? 0.48 : 1),
       pixel: pixel * Math.min(1.45, (100000 / count) ** 0.16),
       peel,
@@ -348,6 +361,10 @@ Apparition.scene = function (ctx, host, wheel, timeline) {
       grab,
       ui,
       kicks: e.kicks,
+      attacks: e.attacks,
+      rotation: e.rotation,
+      pulse: e.pulse,
+      phase: e.phase,
       bass: e.bass,
       vocal: e.vocal,
       mix: e.mix,
