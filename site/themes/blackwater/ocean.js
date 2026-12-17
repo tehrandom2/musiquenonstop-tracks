@@ -2,7 +2,7 @@
 // camera heights, d is distance below the horizon in screen heights.
 window.Blackwater = {};
 Blackwater.ocean = function (c, host) {
-  const { sea, random, sky, draw2d, sample, horizon } = NOBODY_VIS.blackwater;
+  const { sea, score, random, sky, draw2d, sample, horizon } = NOBODY_VIS.blackwater;
   const s = sea(),
     env = document.createElement('canvas'),
     reduced = matchMedia('(prefers-reduced-motion: reduce)');
@@ -36,7 +36,7 @@ Blackwater.ocean = function (c, host) {
    float surface=height*d*power*smoothstep(0.,.05,d);
    float ridge=sin(u*aspect*14.+t)+.42*sin(u*aspect*37.-1.9*t)+.29*sin(u*aspect*87.+t*3.);
    float raised=lift*crest*(.45+.039*ridge+.032*swell.x);
-   surface+=raised+pull*bell((d-.042)*22.)*.117+crash*crest*(.021*ridge+.08+swell.x*.19);
+   surface+=raised+crash*crest*(.021*ridge+.08+swell.x*.19);
    wave=vec4(p,impact,raised);
    field=vec4(u,d-surface,d,pull);
    gl_Position=vec4(project(field.xy),.95-2.*d,1.);
@@ -61,8 +61,7 @@ Blackwater.ocean = function (c, host) {
    vec2 n=a+.57*b+.29*f+.148*r;
    n.y+=wave.z*.28;
    float pull=field.w;
-   n.y+=pull*.49*sin(95.*length(vec2((u-head)*aspect,1.7*d))-t*6.);
-   float rough=power*chop+crash*.58+pull;
+   float rough=power*chop+crash*.58;
    float amount=rough*smoothstep(.0,.055,d);
 
    // Reflect a vector from the tilted surface into the same environment as the sky.
@@ -80,7 +79,7 @@ Blackwater.ocean = function (c, host) {
    // Narrow, branching submerged light along the ridges.
    float filaments=bell((a.x+b.y*.54+f.y*.12)*46.);
    col+=mix(tint,vec3(.51,.9,1.),.36)*voice*voice*power*filaments*(.12+.54*light);
-   col+=pull*(.44+sin(d*93.+t)*.11)*vec3(.69,.92,1.);
+   col+=pull*.22*bell(d*6.)*vec3(.69,.92,1.);
    if(wave.w>.001){
      // Draw the sleeve in the near-facing slope only. The lip folds
      // forward, streaking its colours down the face as the wave falls.
@@ -108,7 +107,7 @@ Blackwater.ocean = function (c, host) {
    float u=position.x;
    float ridge=sin(u*aspect*14.+clock)+.42*sin(u*aspect*37.-1.9*clock)+.29*sin(u*aspect*87.+clock*3.);
    float top=lift*(.45+.039*ridge);
-   float energy=power*high*high*1.18+lift*.78+crash;
+   float energy=high*high*1.18;
    float d=.034+position.z*.18-top-energy*height*(.11+position.y*.33);
    u+=k*(position.z-.5)*.076;
    opacity=smoothstep(0.,.14,k)*(1.-smoothstep(.66,1.,k))*min(1.,energy*2.1);
@@ -276,18 +275,37 @@ Blackwater.ocean = function (c, host) {
       wind: wx.wind,
       depth: wx.depth,
       chop: wx.chop,
-      gloss: wx.sparkle,
+      gloss: wx.sparkle + s.light * 0.22,
       artwork: cover ? 1 : 0
     };
     for (const k in values) uniforms[k].value = values[k];
     gpu.render(scene, camera);
+  }
+  let request;
+  async function analyse(t) {
+    request?.abort();
+    if (c.fileMode() || navigator.connection?.saveData || !window.OfflineAudioContext) return;
+    const job = (request = new AbortController());
+    try {
+      const res = await fetch(c.src(t.slug), { signal: job.signal });
+      if (!res.ok) return;
+      const data = await res.arrayBuffer();
+      if (job.signal.aborted) return;
+      const audio = await new OfflineAudioContext(1, 1, 12000).decodeAudioData(data);
+      if (!job.signal.aborted && c.current() === t.slug) s.score = score(audio, t);
+    } catch {
+      // Offline, CORS or decode failure leaves the live clock running.
+    }
   }
   setup();
   resize();
   return {
     s,
     resize,
-    release,
+    release() {
+      request?.abort();
+      release();
+    },
     ready() {
       if (!gpu && !lost && c.libs()?.THREE) {
         release();
@@ -297,6 +315,7 @@ Blackwater.ocean = function (c, host) {
     },
     track(t, img) {
       s.track(t);
+      analyse(t);
       cover = null;
       environment();
       img.onload = () => {
@@ -322,10 +341,18 @@ Blackwater.ocean = function (c, host) {
       for (let i = 23; i <= 43; i++) vocal += A.v64[i] / 21;
       for (let i = 48; i <= 60; i++) high += A.v64[i] / 13;
 
-      // The station can supply demonstration bars when a graph goes silent.
-      // A real silent gap is precisely when this surface must become still.
-      const quiet = !A.live && (A.zeroFrames > 0 || A.ghostReason === 'silent graph');
-      s.step(dt, playing, quiet ? 0 : A.bass, quiet ? 0 : vocal, quiet ? 0 : high, quiet ? 0 : A.loud, reduced.matches);
+      // Demonstration bars and tuner noise are not musical events.
+      const live = A.live && !A.tuning;
+      s.step(
+        dt,
+        playing && live && !c.deck.seeking,
+        live ? A.bass : 0,
+        live ? vocal : 0,
+        live ? high : 0,
+        live ? A.loud : 0,
+        reduced.matches,
+        c.deck.currentTime
+      );
       const still = !playing && !s.power && !s.grab;
       // Draw the final flat frame even when a paused seek has just ended.
       if (still && resting) return;
@@ -349,8 +376,13 @@ Blackwater.ocean = function (c, host) {
       scale,
       cover: !!cover,
       hue: s.weather.hue,
+      profile: s.score ? 'decoded' : 'live',
+      build: s.build,
+      light: s.light,
+      pulse: s.pulse,
       kicks: s.kicks,
       drops: s.drops,
+      dropAt: s.dropAt,
       drop: s.drop,
       wall: s.wall,
       crash: s.crash,
