@@ -3,6 +3,82 @@
   "written": "2026-12-16T21:22:24-05:00",
   "tracks": [
     {
+      "slug": "low-orbit",
+      "title": "Low Orbit",
+      "project": "ace-music",
+      "idea": "downtempo, breakbeat, 96 bpm, electric piano, chiptune, wobble swell, dreamy, instrumental",
+      "request": "One of ten tracks the owner asked for from ACE Music Flash, varied and aimed at his taste; he kept nine of them for the station",
+      "mood": "",
+      "bpm": 96,
+      "key": "C minor",
+      "seed": 2,
+      "model": "flash",
+      "duration": 179.96,
+      "date": "2026-12-15",
+      "rendered_at": "2026-12-16T19:52:00-05:00",
+      "voice": false,
+      "prompt": "Downtempo breakbeat instrumental, 96 bpm, a crisp swung breakbeat, warm electric piano chords, chiptune bleeps drifting like satellites, a slow half-time wobble swell in the middle, spacious and dreamy, instrumental, no vocals",
+      "lyrics": null,
+      "why": "One of ten tracks the owner asked for from ACE Music Flash, varied and aimed at his taste; he kept nine of them for the station. The brief: Downtempo breakbeat instrumental, 96 bpm, a crisp swung breakbeat, warm electric piano chords, chiptune bleeps drifting like satellites, a slow half-time wobble swell in the middle, spacious and dreamy, instrumental, no vocals Rendered on ACE Music V1 Flash, seed 2; a listening check (a model, nobody here can hear) gave it 8.5/10 and a pass. Made with ACE Music (acemusic.ai).",
+      "rejected": [],
+      "takes": [
+        2
+      ],
+      "numbers": {
+        "tempo_bpm": 95.0,
+        "lufs": -16.35,
+        "lufs_target": -16.0,
+        "peak_dbfs": -1.35,
+        "silence_s": 0.65,
+        "brightness_pct": 1.05,
+        "boominess_pct": 53.19,
+        "onsets_per_s": 4.91,
+        "seam_db": -40.4
+      },
+      "checks": {
+        "tempo": true,
+        "loudness": true,
+        "peak": true,
+        "silence": false,
+        "brightness": true,
+        "boominess": false,
+        "onsets": false,
+        "seam": false,
+        "words": null
+      },
+      "segments": {
+        "album": "ace music flash",
+        "submitter": null,
+        "tags": [],
+        "track_no": 9
+      },
+      "lineage": null,
+      "licence": "Made with ACE Music (acemusic.ai). Generated locally from a text prompt, no samples or reference audio.",
+      "credit": "Made with ACE Music (acemusic.ai)",
+      "files": {
+        "mp3": "low-orbit/low-orbit.mp3",
+        "notes": "low-orbit/notes.md",
+        "recipe": "low-orbit/recipe.json"
+      },
+      "extra": {
+        "tier_model": "ACE Music V1 Flash (ACE-Music/ACE-Music-V1-Flash@24af681c6be5, LM int8)",
+        "profile": "mellow",
+        "seam_step_x": 0.15,
+        "decoded_lufs": -16.35,
+        "failed": [
+          "silence",
+          "boominess",
+          "onsets",
+          "seam"
+        ],
+        "listen_score": 8.5,
+        "bench_take": "ace-09__acemusic__s2",
+        "take_files": [
+          "low-orbit/low-orbit.mp3"
+        ]
+      }
+    },
+    {
       "slug": "vowel-machine",
       "title": "Vowel Machine",
       "project": "ace-music",
@@ -48510,6 +48586,32 @@
         }
       ],
       "licence": "music generated locally from text prompts, no samples or reference audio, no third-party rights claimed"
+    },
+    {
+      "slug": "ace-music-flash",
+      "title": "ace music flash",
+      "project": "ace-music",
+      "cover_400": null,
+      "cover_1400": null,
+      "tracks": [
+        "low-orbit"
+      ],
+      "description": "Nine tracks the owner kept from ten made on ACE Music V1 Flash in December 2026: wubs and drops, odd hybrids, night-drive electronics and songs with a hook. Made with ACE Music (acemusic.ai).",
+      "credits": [
+        {
+          "role": "asked by",
+          "name": "the owner"
+        },
+        {
+          "role": "made by",
+          "name": "nobody fm: one machine rendering locally"
+        },
+        {
+          "role": "model",
+          "name": "ACE Music (acemusic.ai)"
+        }
+      ],
+      "licence": "Made with ACE Music (acemusic.ai). Music generated locally from text prompts, no samples or reference audio."
     },
     {
       "slug": "flip-sides",

@@ -1,0 +1,27 @@
+{
+  "format": "musiquenonstop-recipe/1",
+  "reproducible": false,
+  "reproducible_why": "rendered with ACE Music V1 Flash, not the station's ACE-Step pipeline: recipe_render.py cannot run it",
+  "slug": "low-orbit",
+  "title": "Low Orbit",
+  "date": "2026-12-15",
+  "rendered_at": "2026-12-16T19:52:00-05:00",
+  "model": {
+    "name": "ACE Music V1 Flash",
+    "weights": "ACE-Music/ACE-Music-V1-Flash@24af681c6be5 lm-int8",
+    "credit": "Made with ACE Music (acemusic.ai)"
+  },
+  "caption": "Downtempo breakbeat instrumental, 96 bpm, a crisp swung breakbeat, warm electric piano chords, chiptune bleeps drifting like satellites, a slow half-time wobble swell in the middle, spacious and dreamy, instrumental, no vocals",
+  "lyrics": "[Intro - Electric Piano and Bleeps]\n\n[Groove - Breakbeat Enters]\n\n[Interlude - Chiptune Satellites]\n\n[Swell - Half-Time Wobble]\n\n[Groove - Breakbeat Returns]\n\n[Outro - Piano Alone]",
+  "instrumental": true,
+  "bpm": 96,
+  "keyscale": "C minor",
+  "duration": 180,
+  "seed": 2,
+  "expected": {
+    "duration_s": 179.96,
+    "peak_dbfs": -1.35,
+    "lufs": -16.35
+  },
+  "licence": "Made with ACE Music (acemusic.ai). Generated locally from a text prompt, no samples or reference audio."
+}
