@@ -5,6 +5,7 @@
     { "id": "city", "title": "city", "module": "city.js" },
     { "id": "tapedeck", "title": "tape deck", "module": "tapedeck.js" },
     { "id": "arena", "title": "arena", "module": "arena.js" },
-    { "id": "campfire", "title": "campfire", "module": "campfire.js" }
+    { "id": "campfire", "title": "campfire", "module": "campfire.js" },
+    { "id": "apparition", "title": "apparition", "module": "apparition.js" }
   ]
 }

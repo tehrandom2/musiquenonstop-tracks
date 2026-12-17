@@ -91,6 +91,14 @@
       libs: function () { return NOBODY.libs || null; }, wantsTower: function () { return S.state === 'dead' || !!S.idle; }, print: T.print,
       // the actions (design 12.0, the interface hooks, issue #53): each is the station's own function, so a theme that owns the
       // browsing paradigm asks for the same things the keys and the commands do, and the log narrates them the same way
+      seek: seekTo,
+      // A stroke across a map can enqueue dozens of tracks. Rebuild the station rows only once.
+      addMany: function (slugs) {
+        const run = Array.from(new Set(slugs)).filter(s => S.bySlug[s] && s !== S.current);
+        if (!run.length) return;
+        arrange(mine().filter(s => !run.includes(s)).concat(run));
+        T.print('queued: ' + run.join(', '));
+      },
       play: function (slug) { if (S.bySlug[slug]) playNow(slug); },
       queue: function (slug) { st.queueAdd(slug); },
       open: function (slug) { if (S.bySlug[slug]) openTrack(slug); },
@@ -2955,7 +2963,10 @@
       case 'i': if (storyTheme()) st.storyKey(hlSlug()); else openTrack(hlSlug() || S.current); break;
       case 'c': if (S.current) copyText(permalink(S.current), permalink(S.current)); break;
       // focus on the next tick so the key that asked for it is never typed into the terminal
-      case '/': setTimeout(function () { T.focus('find '); }, 0); break;
+      case '/':
+        if (S.view === 'home' && TH()?.search && !CAR.on) TH().search();
+        else setTimeout(function () { T.focus('find '); }, 0);
+        break;
       case ':': case 'Tab': setTimeout(function () { T.focus(''); }, 0); break;
       case '?': if (e.altKey) st.helpScroll(); else st.help(true); break;
       case 'g': st.openGuestbook(); break;

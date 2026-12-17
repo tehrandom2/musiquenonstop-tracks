@@ -8,10 +8,11 @@ window.NOBODY = window.NOBODY || {};
 NOBODY.volume = (function () {
   const F = { host: null, rail: null, fill: null, handle: null, read: null, mute: null, deco: null, io: null, v: 7, muted: false, dragging: false, last: -1 };
   const clamp = function (v) { return Math.max(0, Math.min(10, Math.round(v))); };
-  function notchAt(x) {
+  function notchAt(e) {
     const r = F.rail.getBoundingClientRect();
+    if (F.rail.getAttribute('aria-orientation') === 'vertical' && r.height) return clamp((r.bottom - e.clientY) / r.height * 10);
     if (!r.width) return F.v;
-    return clamp((x - r.left) / r.width * 10);
+    return clamp((e.clientX - r.left) / r.width * 10);
   }
   function live(v) { if (v === F.last) return; F.last = v; F.io.set(v, true); }
   function commit(v) { F.last = -1; F.io.set(v, false); }
@@ -27,14 +28,14 @@ NOBODY.volume = (function () {
       e.preventDefault();
       F.dragging = true; host.classList.add('dragging');
       try { F.rail.setPointerCapture(e.pointerId); } catch (err) {}
-      live(notchAt(e.clientX));
+      live(notchAt(e));
     });
-    F.rail.addEventListener('pointermove', function (e) { if (F.dragging) live(notchAt(e.clientX)); });
+    F.rail.addEventListener('pointermove', function (e) { if (F.dragging) live(notchAt(e)); });
     const up = function (e) {
       if (!F.dragging) return;
       F.dragging = false; host.classList.remove('dragging');
       try { F.rail.releasePointerCapture(e.pointerId); } catch (err) {}
-      commit(e.clientX != null ? notchAt(e.clientX) : F.v);
+      commit(e.clientX != null ? notchAt(e) : F.v);
     };
     F.rail.addEventListener('pointerup', up);
     F.rail.addEventListener('pointercancel', up);
