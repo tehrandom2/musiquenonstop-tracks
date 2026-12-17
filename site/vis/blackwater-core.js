@@ -50,227 +50,63 @@ NOBODY_VIS.blackwater = (() => {
     const max = Math.max(...bins);
     return max ? bins.indexOf(max) * 10 : fallback;
   }
-  const tempo = (t) => Math.max(30, Math.min(300, +t.bpm || +t.numbers?.tempo_bpm || 100));
-  // A 12 kHz decode lets us see either side of a downbeat before it plays.
-  // Keep 10 ms envelopes only. Fold to 1 ms blocks for the five low DFT bins.
-  function envelopes(audio) {
-    const left = audio.getChannelData(0),
-      right = audio.getChannelData(audio.numberOfChannels - 1);
-    const size = Math.floor(left.length / 12);
-    const mean = new Float32Array(size),
-      power = new Float32Array(size),
-      edge = new Float32Array(size);
-    let prev = 0;
-    for (let i = 0, j = 0; i < size; i++) {
-      let sum = 0,
-        sq = 0,
-        hi = 0;
-      for (let k = 0; k < 12; k++, j++) {
-        const x = (left[j] + right[j]) * 0.5;
-        sum += x;
-        sq += x * x;
-        hi += (x - prev) ** 2;
-        prev = x;
-      }
-      mean[i] = sum / 12;
-      power[i] = sq / 12;
-      edge[i] = hi / 12;
-    }
-    const n = Math.floor(size / 10);
-
-    const low = new Float32Array(n),
-      level = new Float32Array(n),
-      bright = new Float32Array(n);
-    const win = Float32Array.from({ length: 40 }, (_, i) => 0.5 - 0.5 * Math.cos((2 * Math.PI * (i + 0.5)) / 40));
-    const coeff = [1, 2, 3, 4, 5].map((k) => 2 * Math.cos((k * Math.PI) / 20));
-    for (let i = 2; i < n - 2; i++) {
-      let total = 0,
-        hi = 0,
-        bass = 0;
-      const start = i * 10 - 20;
-      for (let j = 0; j < 40; j++) {
-        total += power[start + j] * win[j] ** 2;
-        hi += edge[start + j] * win[j] ** 2;
-      }
-      for (const c of coeff) {
-        let a = 0,
-          b = 0;
-        for (let j = 0; j < 40; j++) {
-          const z = mean[start + j] * win[j] + c * a - b;
-          b = a;
-          a = z;
-        }
-        bass += a * a + b * b - c * a * b;
-      }
-      low[i] = Math.sqrt(bass / 300);
-      level[i] = Math.sqrt(total / 15);
-      bright[i] = Math.sqrt(hi / 15);
-    }
-    return { low, level, bright };
-  }
-  function score(audio, track) {
-    const { low, level, bright } = envelopes(audio);
-    const n = low.length;
-    if (n < 100) return null;
-    const peak = (a) => Math.max(0.0001, a.slice().sort()[Math.floor(n * 0.95)]);
-    const ref = peak(level),
-      air = peak(bright);
-    // Find the most persistent attack phase, then choose the strongest of
-    // four beat positions. Bright attacks help time a beat but cannot fire it.
-    const period = 6000 / tempo(track);
-    const phases = new Float32Array(48);
-    for (let i = 5; i < n; i++) {
-      const attack =
-        Math.max(0, (level[i] - level[i - 5]) / ref) + 0.65 * Math.max(0, (bright[i] - bright[i - 5]) / air);
-      const phase = Math.round((i / period) * 48) % 48;
-      phases[phase] += Math.min(1, attack) ** 2;
-    }
-    const weights = phases.map((v, i) => v + phases[(i + 47) % 48] + phases[(i + 1) % 48]);
-    const offset = (weights.indexOf(Math.max(...weights)) / 48 - 0.02) * period;
-    const beats = [],
-      meter = [0, 0, 0, 0];
-    for (let i = 0; offset + i * period < n; i++) {
-      const at = offset + i * period;
-      let floor = Infinity,
-        top = 0,
-        hit = 0,
-        energy = 0,
-        sub = 0;
-      for (let j = Math.max(0, Math.round(at - 0.29 * period)); j < Math.min(n, at + period); j++) {
-        if (j < at - 0.045 * period) floor = Math.min(floor, low[j]);
-        else if (j < at + 0.3 * period) {
-          top = Math.max(top, low[j]);
-          hit = Math.max(hit, low[j] - (low[j - 5] || 0));
-        }
-        if (j >= at) {
-          energy += level[j] ** 2;
-          sub += low[j] ** 2;
-        }
-      }
-      // Require both a fast transient and a rise above the pre-beat
-      // floor. This rejects sustained bass and high-only percussion.
-      const kick = at >= 0.3 * period && top > 0.38 * ref && top - floor > 0.24 * ref && hit > 0.12 * ref;
-      beats.push({
-        time: at / 100,
-        kick,
-        energy: Math.sqrt(energy / period) / ref,
-        sub: Math.sqrt(sub / period) / ref
-      });
-      meter[i % 4] += Number(kick) + Math.min(2, hit / ref);
-    }
-    const first = meter.indexOf(Math.max(...meter));
-    const bars = [];
-    for (let i = first; i + 3 < beats.length; i += 4) {
-      const band = (key) => Math.sqrt(beats.slice(i, i + 4).reduce((sum, b) => sum + b[key] ** 2, 0) / 4);
-      bars.push({ time: beats[i].time, kick: beats[i].kick, energy: band('energy'), sub: band('sub') });
-    }
-    // Demand a strong section that lasts into the next bar. A lone loud
-    // hit or a sustained plateau cannot lift the wall.
-    const drops = [];
-    for (let i = 3; i < bars.length - 1; i++) {
-      const b = bars[i],
-        last = bars[i - 1],
-        next = bars[i + 1];
-      if (!b.kick || b.energy < 0.55 || next.energy < 0.55) continue;
-      const jump = b.energy - last.energy,
-        returning = b.sub - last.sub;
-      const rising =
-        last.energy > bars[i - 2].energy &&
-        bars[i - 2].energy > bars[i - 3].energy &&
-        b.energy - bars[i - 3].energy > 0.32 &&
-        jump > 0.08 &&
-        returning > 0.12;
-      if (rising || (jump > 0.24 && returning > 0.21) || (returning > 0.32 && jump > 0.12)) {
-        drops.push(b.time);
-        beats[first + 4 * i].drop = true;
-      }
-    }
-    return { origin: offset / 100, first, beats, drops };
-  }
   function sea() {
-    const s = { time: 0, grab: 0, head: 0.5 };
-    let previous, lastKick, period, hasVoice, bassFloor, low;
-    function settle() {
-      lastKick = -Infinity;
-      s.dropAt = null;
+    let prev = 0,
+      mean = 0,
+      age = 0,
+      cooldown = 0;
+    const s = {
+      weather: weather(),
+      time: 0,
+      power: 0,
+      bass: 0,
+      vocal: 0,
+      high: 0,
+      kick: 3,
+      kicks: 0,
+      drop: 9,
+      wall: 0,
+      crash: 0,
+      drops: 0,
+      grab: 0,
+      head: 0.5
+    };
+    s.track = (t) => {
+      s.weather = weather(t);
+      prev = mean = age = cooldown = s.power = s.wall = s.crash = s.bass = s.vocal = s.high = s.drops = s.kicks = 0;
       s.kick = 3;
       s.drop = 9;
-      s.wall = s.crash = s.build = 0;
-    }
-    // A gesture may begin and end between frames. Invalidate the crossing
-    // even for a tiny seek where the playhead moves by less than a frame.
-    s.scrub = () => {
-      previous = undefined;
-      s.power = s.bass = s.high = s.vocal = s.light = s.pulse = low = 0;
-      settle();
     };
-    s.track = (t = {}) => {
-      s.weather = weather(t);
-      s.score = null;
-      hasVoice = t.voice !== false;
-      period = 60 / tempo(t);
-      s.scrub();
-      bassFloor = s.drops = s.kicks = 0;
-    };
-    s.track();
-    s.step = (dt, on, bass, voice, high, loud, reduced, position) => {
+    s.step = (dt, on, bass, voice, high, loud, reduced) => {
       const follow = (v, x, k) => v + ((on ? x : 0) - v) * Math.min(1, dt * k);
-      const now = Number.isFinite(position) ? position : (previous ?? 0) + (on ? dt : 0);
-      if (s.grab) {
-        s.scrub();
-        return;
-      }
-      const seek = previous == null || now < previous || now - previous > dt + 0.15;
-      const playing = on && !reduced && !seek;
-      const active = playing && loud > 0.045;
-      const map = s.score;
-      const beat = (now - (map?.origin ?? 0)) / period;
-      const index = Math.floor(beat);
-      const phase = beat - index;
-      const barBeat = beat - (map?.first ?? 0);
-      const barPhase = barBeat % 4;
-      s.pulse = active ? 1 - ease(phase / 0.78) : 0;
-      s.light = active && barBeat >= 0 ? 1 - ease(barPhase / 1.65) : 0;
-      s.build = 0;
-      if (!playing) {
-        settle();
-        bassFloor = bass;
-      } else if (map) {
-        // Only forward playback across a scored downbeat starts a wall.
-        // The playhead drives the entire envelope, even across a stalled frame.
-        const cue = map.beats[index];
-        if (cue?.kick && Math.floor((previous - map.origin) / period) < index) {
-          lastKick = cue.time;
-          s.kicks++;
-          if (cue.drop) {
-            s.dropAt = cue.time;
-            s.drops++;
-          }
-        }
-        const next = map.drops.find((time) => time > now);
-        if (next) s.build = ease(1 - (next - now) / (period * 8));
-      } else if (active && phase < 0.18 && bass > 0.38 && bass - bassFloor > 0.1 && now - lastKick > period * 0.6) {
-        // Until the song is decoded we can verify a kick, but not a drop.
-        lastKick = now - phase * period;
-        s.kicks++;
-      }
-      s.kick = Math.min(3, now - lastKick);
-      s.drop = s.dropAt == null ? 9 : Math.min(9, now - s.dropAt);
-      previous = now;
-      bassFloor = follow(bassFloor, bass, 9);
-      low = follow(low, bass, 8);
-      s.bass = low * (0.86 + 0.34 * s.pulse * ease((low - 0.3) / 0.3));
-      // No isolated stems. Gate midrange presence by the catalogue voice
-      // flag and suppress bright, percussive material in that same band.
-      const presence = ease((voice - 0.36) / 0.29) * ease((voice - high * 0.52 - 0.12) / 0.3);
-      s.vocal = follow(s.vocal, hasVoice ? presence : 0, 9);
-      s.high = follow(s.high, ease((high - 0.14) / 0.54), high > s.high ? 28 : 14);
+      if (on) age += dt;
+      s.bass = follow(s.bass, bass, 3.6);
+      s.vocal = follow(s.vocal, voice, 7);
+      s.high = follow(s.high, high, 9);
       s.power = follow(s.power, ease((loud - s.weather.threshold) / 0.29), loud > 0.22 ? 4.5 : 5.6);
       if (s.power < 0.003) s.power = 0;
+      s.kick += dt;
+      s.drop += dt;
+      cooldown -= dt;
+      if (!reduced && on && bass > 0.31 && bass - prev > 0.048 && s.kick > 0.245) {
+        s.kick = 0;
+        s.kicks++;
+        // Require an actual low-end attack above the rolling level. A flat,
+        // continuously loud input must not repeatedly lift the water.
+        if (age > 3 && cooldown < 0 && bass > 0.64 && bass - mean > 0.073 && loud > 0.29) {
+          s.drop = 0;
+          s.drops++;
+          cooldown = 17;
+        }
+      }
+      prev = follow(prev, bass, 8);
+      mean = follow(mean, bass, 1.12);
       if (!reduced) s.time += dt * (0.16 + 0.84 * s.power);
-      s.wall = Math.max(0.32 * s.build, (0.32 + 0.68 * ease(s.drop / 0.14)) * (1 - ease((s.drop - 1.18) / 0.77)));
-      s.crash = ease((s.drop - 1.39) / 0.48) * (1 - ease((s.drop - 1.87) / 1.28));
+      if (!on || reduced) s.drop = 9;
+      s.wall = ease(s.drop / 0.86) * (1 - ease((s.drop - 1.55) / 0.77));
+      s.crash = ease((s.drop - 1.76) / 0.48) * (1 - ease((s.drop - 2.24) / 1.28));
       if (reduced) {
+        s.kick = 3;
         s.power = on ? 0.34 : 0;
         s.bass = 0.2;
         s.high = s.vocal = 0;
@@ -436,8 +272,7 @@ NOBODY_VIS.blackwater = (() => {
         const k = Math.min(y - 1, Math.abs(d * h + amp * v) | 0),
           l = Math.min(w - 1, Math.max(0, (u * w + amp * v * 0.42) | 0));
         const offset = 4 * ((y - 1 - k) * w + l);
-        const gain =
-          (1 + 0.07 * s.light) * (0.98 - d * 0.91) * (1 - a * 0.34 + v * a * 0.36) + a * Math.max(0, 1 - k / 18);
+        const gain = (0.98 - d * 0.91) * (1 - a * 0.34 + v * a * 0.36) + a * Math.max(0, 1 - k / 18);
         buf[j] = src[offset] * gain;
         buf[j + 1] = src[offset + 1] * gain + 2;
         buf[j + 2] = src[offset + 2] * gain + 5;
@@ -472,6 +307,7 @@ NOBODY_VIS.blackwater = (() => {
       g.stroke();
     };
     if (a && s.kick < 0.56) ring(w * wx.sun, s.kick);
+    if (s.grab) for (let j = 0; j < 4; j++) ring(w * s.head, (t + j * 0.25) % 1);
   }
-  return { sea, score, weather, sample, sky, draw2d, clamp, random, horizon };
+  return { sea, weather, sample, sky, draw2d, clamp, random, horizon };
 })();

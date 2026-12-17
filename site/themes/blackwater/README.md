@@ -5,8 +5,7 @@ Choose **THEME → blackwater**, enter `theme blackwater` at the terminal, or op
 
 ## Listen
 
-- Drag along the horizon to seek. The water settles while you drag. Release
-  before a drop to see it again on the same downbeat. Left and
+- Drag along the horizon to seek. The diamond follows the playhead. Left and
   right jump five seconds. Swipe left or right across the water to change tracks.
 - Space toggles playback. N and P step forward and back. Use the dial, wheel,
   or up and down arrows for volume. On desktop the speaker toggles mute.
@@ -36,19 +35,10 @@ of the sleeve sets the hue. Onsets, bass content, brightness and LUFS affect
 surface chop, swells, highlights and the threshold for stillness.
 
 Three.js renders a projected 228 × 144 grid, or 112 × 96 below 700 CSS pixels.
-The grid samples a tile of wave slopes and the sky texture. Bass sets the
-swells, highs lift the spray and sustained vocal-range energy lights veins
-on tracks marked as vocal. Each bar catches more light.
-
-On HTTP, the player decodes the current track at 12 kHz to locate attacks
-against its BPM. A low-frequency attack on a beat sends out a ring. Before
-a strong downbeat that starts a sustained jump in bass and energy, the water
-gathers over two bars. The crest reflects the sleeve and then breaks. Seeking
-skips past events. With data saving enabled or decoding unavailable, the
-live analyser still checks kicks against the tempo. The wall stays down
-until the player can verify a drop from the track.
-
-Loudness fades to a mirror, and reduced motion suppresses
+The grid samples a tile of wave slopes and the sky texture. A bass attack
+above the recent average raises a sheet of water. Its facing slope reflects
+the sleeve before the crest falls. A cooldown keeps sustained bass from
+retriggering it. Loudness fades to a mirror, and reduced motion suppresses
 the waves' travel and the drop. The renderer lowers the drawing buffer
 resolution on slow frames. Canvas 2D reflects the same sky through a smaller
 ripple buffer and also powers the standalone visualizer.
@@ -56,7 +46,6 @@ ripple buffer and also powers the standalone visualizer.
 Fonts use the station’s local Space Grotesk and JetBrains Mono subsets and
 the system serif face. See the [font licences](../../vendor/LICENSES.md).
 
-Run `node site/tools/check-blackwater-sync.mjs` for timing checks without audio.
 With the four-track test fixture and server described in the site README,
 run `node site/tools/shoot.mjs --themes blackwater --only blackwater,picker,vis`
 with the local Chrome path. The picker scenario can also run across all themes.
