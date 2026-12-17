@@ -1,0 +1,27 @@
+{
+  "format": "musiquenonstop-recipe/1",
+  "reproducible": false,
+  "reproducible_why": "rendered with ACE Music V1 Flash, not the station's ACE-Step pipeline: recipe_render.py cannot run it",
+  "slug": "bassface",
+  "title": "Bassface",
+  "date": "2026-12-15",
+  "rendered_at": "2026-12-16T19:53:00-05:00",
+  "model": {
+    "name": "ACE Music V1 Flash",
+    "weights": "ACE-Music/ACE-Music-V1-Flash@24af681c6be5 lm-int8",
+    "credit": "Made with ACE Music (acemusic.ai)"
+  },
+  "caption": "Heavy dubstep anthem, 140 bpm half-time, a chanted male MC hook, a big snare-roll build, a filthy growling wobble drop, punchy sidechained kick, crowd energy, aggressive but fun",
+  "lyrics": "[Intro - Sub Rumble]\n\n[Verse - Male MC Chant]\nPull up, pull up, bass in your chest\nTurn it up louder than all of the rest\nShake the floor, shake the wall\nWhen the bass drops we drop it all\n\n[Build - Snare Roll Rising]\nHere it comes, here it comes\n\n[Drop - Growl Wobble Bass]\nBassface\n\n[Verse - Male MC Chant]\nTwo, three, four, every hand up high\nSpeakers so loud they could rattle the sky\n\n[Build - Snare Roll Rising]\nHere it comes, here it comes\n\n[Drop - Heaviest Growl]\nBassface\n\n[Outro - Sub Fades]",
+  "instrumental": false,
+  "bpm": 140,
+  "keyscale": "F minor",
+  "duration": 170,
+  "seed": 2,
+  "expected": {
+    "duration_s": 168.81,
+    "peak_dbfs": -1.87,
+    "lufs": -16.18
+  },
+  "licence": "Made with ACE Music (acemusic.ai). Generated locally from a text prompt, no samples or reference audio."
+}

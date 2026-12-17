@@ -3,6 +3,80 @@
   "written": "2026-12-16T21:22:24-05:00",
   "tracks": [
     {
+      "slug": "bassface",
+      "title": "Bassface",
+      "project": "ace-music",
+      "idea": "dubstep, 140 bpm half-time, male MC chant, growl bass, wobble drop, aggressive, fun",
+      "request": "One of ten tracks the owner asked for from ACE Music Flash, varied and aimed at his taste; he kept nine of them for the station",
+      "mood": "",
+      "bpm": 140,
+      "key": "F minor",
+      "seed": 2,
+      "model": "flash",
+      "duration": 168.81,
+      "date": "2026-12-15",
+      "rendered_at": "2026-12-16T19:53:00-05:00",
+      "voice": true,
+      "prompt": "Heavy dubstep anthem, 140 bpm half-time, a chanted male MC hook, a big snare-roll build, a filthy growling wobble drop, punchy sidechained kick, crowd energy, aggressive but fun",
+      "lyrics": "[Intro - Sub Rumble]\n\n[Verse - Male MC Chant]\nPull up, pull up, bass in your chest\nTurn it up louder than all of the rest\nShake the floor, shake the wall\nWhen the bass drops we drop it all\n\n[Build - Snare Roll Rising]\nHere it comes, here it comes\n\n[Drop - Growl Wobble Bass]\nBassface\n\n[Verse - Male MC Chant]\nTwo, three, four, every hand up high\nSpeakers so loud they could rattle the sky\n\n[Build - Snare Roll Rising]\nHere it comes, here it comes\n\n[Drop - Heaviest Growl]\nBassface\n\n[Outro - Sub Fades]",
+      "why": "One of ten tracks the owner asked for from ACE Music Flash, varied and aimed at his taste; he kept nine of them for the station. The brief: Heavy dubstep anthem, 140 bpm half-time, a chanted male MC hook, a big snare-roll build, a filthy growling wobble drop, punchy sidechained kick, crowd energy, aggressive but fun Rendered on ACE Music V1 Flash, seed 2; a listening check (a model, nobody here can hear) gave it 8/10 and a pass. Made with ACE Music (acemusic.ai).",
+      "rejected": [],
+      "takes": [
+        2
+      ],
+      "numbers": {
+        "tempo_bpm": 138.0,
+        "lufs": -16.18,
+        "lufs_target": -16.0,
+        "peak_dbfs": -1.87,
+        "silence_s": 0.15,
+        "brightness_pct": 7.8,
+        "boominess_pct": 52.86,
+        "onsets_per_s": 3.31,
+        "seam_db": -2.2
+      },
+      "checks": {
+        "tempo": true,
+        "loudness": true,
+        "peak": true,
+        "silence": true,
+        "brightness": false,
+        "boominess": false,
+        "onsets": true,
+        "seam": true,
+        "words": null
+      },
+      "segments": {
+        "album": "ace music flash",
+        "submitter": null,
+        "tags": [],
+        "track_no": 8
+      },
+      "lineage": null,
+      "licence": "Made with ACE Music (acemusic.ai). Generated locally from a text prompt, no samples or reference audio.",
+      "credit": "Made with ACE Music (acemusic.ai)",
+      "files": {
+        "mp3": "bassface/bassface.mp3",
+        "notes": "bassface/notes.md",
+        "recipe": "bassface/recipe.json"
+      },
+      "extra": {
+        "tier_model": "ACE Music V1 Flash (ACE-Music/ACE-Music-V1-Flash@24af681c6be5, LM int8)",
+        "profile": "mellow",
+        "seam_step_x": 0.98,
+        "decoded_lufs": -16.18,
+        "failed": [
+          "brightness",
+          "boominess"
+        ],
+        "listen_score": 8.0,
+        "bench_take": "ace-08__acemusic__s2",
+        "take_files": [
+          "bassface/bassface.mp3"
+        ]
+      }
+    },
+    {
       "slug": "low-orbit",
       "title": "Low Orbit",
       "project": "ace-music",
@@ -48594,6 +48668,7 @@
       "cover_400": null,
       "cover_1400": null,
       "tracks": [
+        "bassface",
         "low-orbit"
       ],
       "description": "Nine tracks the owner kept from ten made on ACE Music V1 Flash in December 2026: wubs and drops, odd hybrids, night-drive electronics and songs with a hook. Made with ACE Music (acemusic.ai).",
