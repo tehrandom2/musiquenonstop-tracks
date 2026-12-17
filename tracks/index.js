@@ -75,8 +75,7 @@ window.NOBODY_INDEX = {
         "take_files": [
           "mirage-signal/mirage-signal.mp3"
         ]
-      },
-      "audition": true
+      }
     },
     {
       "slug": "hard-reset",
@@ -151,8 +150,7 @@ window.NOBODY_INDEX = {
         "take_files": [
           "hard-reset/hard-reset.mp3"
         ]
-      },
-      "audition": true
+      }
     },
     {
       "slug": "night-freight-signal",
