@@ -3,6 +3,87 @@ window.NOBODY_INDEX = {
   "written": "2026-12-16T21:22:24-05:00",
   "tracks": [
     {
+      "slug": "vowel-machine",
+      "title": "Vowel Machine",
+      "project": "ace-music",
+      "idea": "riddim dubstep, electronic, 140 bpm, half-time, wobble bass, formant growl, sub bass, aggressive, instrumental",
+      "request": "The owner heard the ACE Music Flash take of the station's \"Riddim Protocol\" on the model bench and kept it, not as a replacement: \"Riddim Protocol\" stays as it is, and this is its own track with its own name",
+      "mood": "",
+      "bpm": 140,
+      "key": null,
+      "seed": 5,
+      "model": "flash",
+      "duration": 176.99,
+      "date": "2026-12-15",
+      "rendered_at": "2026-12-16T19:51:00-05:00",
+      "voice": false,
+      "prompt": "Riddim dubstep, 140 bpm, half-time drop every 32 bars, robotic vowel-formant wobble bass, sparse rhythmic stutters, growling sub bass, tight percussive gaps, aggressive but readable arrangement, instrumental, no vocals",
+      "lyrics": null,
+      "why": "The owner heard the ACE Music Flash take of the station's \"Riddim Protocol\" on the model bench and kept it, not as a replacement: \"Riddim Protocol\" stays as it is, and this is its own track with its own name. Same brief: Riddim dubstep, 140 bpm, half-time drop every 32 bars, robotic vowel-formant wobble bass, sparse rhythmic stutters, growling sub bass, tight percussive gaps, aggressive but readable arrangement, instrumental, no vocals Rendered on ACE Music V1 Flash, seed 5; a listening check (a model, nobody here can hear) gave it 8/10 and a pass. Made with ACE Music (acemusic.ai).",
+      "rejected": [],
+      "takes": [
+        5
+      ],
+      "numbers": {
+        "tempo_bpm": 139.0,
+        "lufs": -16.08,
+        "lufs_target": -16.0,
+        "peak_dbfs": -1.21,
+        "silence_s": 0.8,
+        "brightness_pct": 7.5,
+        "boominess_pct": 65.43,
+        "onsets_per_s": 3.41,
+        "seam_db": -44.1
+      },
+      "checks": {
+        "tempo": true,
+        "loudness": true,
+        "peak": true,
+        "silence": false,
+        "brightness": false,
+        "boominess": false,
+        "onsets": true,
+        "seam": false,
+        "words": null
+      },
+      "segments": {
+        "album": "flip sides",
+        "submitter": null,
+        "tags": [],
+        "track_no": 1
+      },
+      "lineage": {
+        "parent": "shoosting-02-riddim-protocol",
+        "request": "ACE Music Flash take of \"Riddim Protocol\"",
+        "seed": 5,
+        "changed": null
+      },
+      "licence": "Made with ACE Music (acemusic.ai). Generated locally from a text prompt, no samples or reference audio.",
+      "credit": "Made with ACE Music (acemusic.ai)",
+      "files": {
+        "mp3": "vowel-machine/vowel-machine.mp3",
+        "notes": "vowel-machine/notes.md",
+        "recipe": "vowel-machine/recipe.json"
+      },
+      "extra": {
+        "tier_model": "ACE Music V1 Flash (ACE-Music/ACE-Music-V1-Flash@24af681c6be5, LM int8)",
+        "profile": "mellow",
+        "seam_step_x": 6.27,
+        "decoded_lufs": -16.08,
+        "failed": [
+          "silence",
+          "brightness",
+          "boominess",
+          "seam"
+        ],
+        "listen_score": 8.0,
+        "bench_take": "riddim-protocol__acemusic__s5",
+        "take_files": [
+          "vowel-machine/vowel-machine.mp3"
+        ]
+      }
+    },
+    {
       "slug": "sugar-sub",
       "title": "Sugar Sub",
       "project": "ace-music",
@@ -48437,6 +48518,7 @@ window.NOBODY_INDEX = {
       "cover_400": null,
       "cover_1400": null,
       "tracks": [
+        "vowel-machine",
         "sugar-sub",
         "press-three-for-a-person"
       ],

@@ -1,0 +1,27 @@
+{
+  "format": "musiquenonstop-recipe/1",
+  "reproducible": false,
+  "reproducible_why": "rendered with ACE Music V1 Flash, not the station's ACE-Step pipeline: recipe_render.py cannot run it",
+  "slug": "vowel-machine",
+  "title": "Vowel Machine",
+  "date": "2026-12-15",
+  "rendered_at": "2026-12-16T19:51:00-05:00",
+  "model": {
+    "name": "ACE Music V1 Flash",
+    "weights": "ACE-Music/ACE-Music-V1-Flash@24af681c6be5 lm-int8",
+    "credit": "Made with ACE Music (acemusic.ai)"
+  },
+  "caption": "Riddim dubstep, 140 bpm, half-time drop every 32 bars, robotic vowel-formant wobble bass, sparse rhythmic stutters, growling sub bass, tight percussive gaps, aggressive but readable arrangement, instrumental, no vocals",
+  "lyrics": "[Intro - Filtered Sub and Stutters]\n\n[Build - Snare Roll Rising]\n\n[Drop - Half-Time Formant Wobble Bass]\n\n[Breakdown - Sparse Stutters and Sub]\n\n[Build - Snare Roll Rising]\n\n[Drop - Robotic Vowel Wobble, Tight Gaps]\n\n[Outro - Sub Fades]",
+  "instrumental": true,
+  "bpm": 140,
+  "keyscale": null,
+  "duration": 178,
+  "seed": 5,
+  "expected": {
+    "duration_s": 176.99,
+    "peak_dbfs": -1.21,
+    "lufs": -16.08
+  },
+  "licence": "Made with ACE Music (acemusic.ai). Generated locally from a text prompt, no samples or reference audio."
+}
