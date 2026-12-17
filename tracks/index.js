@@ -3,6 +3,80 @@ window.NOBODY_INDEX = {
   "written": "2026-12-16T21:22:24-05:00",
   "tracks": [
     {
+      "slug": "sandglass",
+      "title": "Sandglass",
+      "project": "ace-music",
+      "idea": "desert blues, rock, 92 bpm, male baritone vocal, tremolo guitar, hand drums, soulful",
+      "request": "One of ten tracks the owner asked for from ACE Music Flash, varied and aimed at his taste; he kept nine of them for the station",
+      "mood": "",
+      "bpm": 92,
+      "key": "E minor",
+      "seed": 1,
+      "model": "flash",
+      "duration": 189.87,
+      "date": "2026-12-15",
+      "rendered_at": "2026-12-16T19:55:00-05:00",
+      "voice": true,
+      "prompt": "Desert blues rock song, 92 bpm, hypnotic tremolo electric guitar riff, hand drums and a loose kick, a warm low male baritone vocal, call-and-response backing vocals, heat-shimmer reverb, a long guitar solo in the middle, dusty and soulful",
+      "lyrics": "[Intro - Tremolo Guitar Riff]\n\n[Verse 1 - Low Male Baritone]\nSand in the hourglass, sand in my shoes\nI walked to the river with nothing to lose\nThe sun took my shadow, the wind took my name\nThe road keeps on turning but I stay the same\n\n[Chorus - Call and Response]\nTurn it over (turn it over)\nLet it fall (let it fall)\nTime is only sand after all\n\n[Guitar Solo - Long Tremolo Lead]\n\n[Verse 2]\nThe stars on the mesa are older than me\nThey never were lonely, they never were free\n\n[Chorus - Call and Response]\nTurn it over (turn it over)\nLet it fall (let it fall)\nTime is only sand after all\n\n[Outro - Riff Fades in the Heat]",
+      "why": "One of ten tracks the owner asked for from ACE Music Flash, varied and aimed at his taste; he kept nine of them for the station. The brief: Desert blues rock song, 92 bpm, hypnotic tremolo electric guitar riff, hand drums and a loose kick, a warm low male baritone vocal, call-and-response backing vocals, heat-shimmer reverb, a long guitar solo in the middle, dusty and soulful Rendered on ACE Music V1 Flash, seed 1; a listening check (a model, nobody here can hear) gave it 9/10 and a pass. Made with ACE Music (acemusic.ai).",
+      "rejected": [],
+      "takes": [
+        1
+      ],
+      "numbers": {
+        "tempo_bpm": 85.5,
+        "lufs": -16.37,
+        "lufs_target": -16.0,
+        "peak_dbfs": -1.81,
+        "silence_s": 0.9,
+        "brightness_pct": 1.55,
+        "boominess_pct": 7.11,
+        "onsets_per_s": 2.77,
+        "seam_db": -1.7
+      },
+      "checks": {
+        "tempo": false,
+        "loudness": true,
+        "peak": true,
+        "silence": false,
+        "brightness": true,
+        "boominess": true,
+        "onsets": true,
+        "seam": true,
+        "words": null
+      },
+      "segments": {
+        "album": "ace music flash",
+        "submitter": null,
+        "tags": [],
+        "track_no": 6
+      },
+      "lineage": null,
+      "licence": "Made with ACE Music (acemusic.ai). Generated locally from a text prompt, no samples or reference audio.",
+      "credit": "Made with ACE Music (acemusic.ai)",
+      "files": {
+        "mp3": "sandglass/sandglass.mp3",
+        "notes": "sandglass/notes.md",
+        "recipe": "sandglass/recipe.json"
+      },
+      "extra": {
+        "tier_model": "ACE Music V1 Flash (ACE-Music/ACE-Music-V1-Flash@24af681c6be5, LM int8)",
+        "profile": "mellow",
+        "seam_step_x": 0.08,
+        "decoded_lufs": -16.37,
+        "failed": [
+          "tempo",
+          "silence"
+        ],
+        "listen_score": 9.0,
+        "bench_take": "ace-06__acemusic__s1",
+        "take_files": [
+          "sandglass/sandglass.mp3"
+        ]
+      }
+    },
+    {
       "slug": "cactus-wub",
       "title": "Cactus Wub",
       "project": "ace-music",
@@ -48744,6 +48818,7 @@ window.NOBODY_INDEX = {
       "cover_400": null,
       "cover_1400": null,
       "tracks": [
+        "sandglass",
         "cactus-wub",
         "bassface",
         "low-orbit"

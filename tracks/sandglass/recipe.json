@@ -1,0 +1,27 @@
+{
+  "format": "musiquenonstop-recipe/1",
+  "reproducible": false,
+  "reproducible_why": "rendered with ACE Music V1 Flash, not the station's ACE-Step pipeline: recipe_render.py cannot run it",
+  "slug": "sandglass",
+  "title": "Sandglass",
+  "date": "2026-12-15",
+  "rendered_at": "2026-12-16T19:55:00-05:00",
+  "model": {
+    "name": "ACE Music V1 Flash",
+    "weights": "ACE-Music/ACE-Music-V1-Flash@24af681c6be5 lm-int8",
+    "credit": "Made with ACE Music (acemusic.ai)"
+  },
+  "caption": "Desert blues rock song, 92 bpm, hypnotic tremolo electric guitar riff, hand drums and a loose kick, a warm low male baritone vocal, call-and-response backing vocals, heat-shimmer reverb, a long guitar solo in the middle, dusty and soulful",
+  "lyrics": "[Intro - Tremolo Guitar Riff]\n\n[Verse 1 - Low Male Baritone]\nSand in the hourglass, sand in my shoes\nI walked to the river with nothing to lose\nThe sun took my shadow, the wind took my name\nThe road keeps on turning but I stay the same\n\n[Chorus - Call and Response]\nTurn it over (turn it over)\nLet it fall (let it fall)\nTime is only sand after all\n\n[Guitar Solo - Long Tremolo Lead]\n\n[Verse 2]\nThe stars on the mesa are older than me\nThey never were lonely, they never were free\n\n[Chorus - Call and Response]\nTurn it over (turn it over)\nLet it fall (let it fall)\nTime is only sand after all\n\n[Outro - Riff Fades in the Heat]",
+  "instrumental": false,
+  "bpm": 92,
+  "keyscale": "E minor",
+  "duration": 190,
+  "seed": 1,
+  "expected": {
+    "duration_s": 189.87,
+    "peak_dbfs": -1.81,
+    "lufs": -16.37
+  },
+  "licence": "Made with ACE Music (acemusic.ai). Generated locally from a text prompt, no samples or reference audio."
+}
