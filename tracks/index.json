@@ -3,6 +3,81 @@
   "written": "2026-12-16T21:22:24-05:00",
   "tracks": [
     {
+      "slug": "neon-laundromat",
+      "title": "Neon Laundromat",
+      "project": "ace-music",
+      "idea": "trip-hop, downtempo, 88 bpm, female breathy vocal, electric piano, breakbeat, late night",
+      "request": "One of ten tracks the owner asked for from ACE Music Flash, varied and aimed at his taste; he kept nine of them for the station",
+      "mood": "",
+      "bpm": 88,
+      "key": "D minor",
+      "seed": 2,
+      "model": "flash",
+      "duration": 179.96,
+      "date": "2026-12-15",
+      "rendered_at": "2026-12-16T19:57:00-05:00",
+      "voice": true,
+      "prompt": "A late-night downtempo trip-hop song, 88 bpm, a dusty swung breakbeat, deep round bass, warm electric piano, vinyl crackle, a soft breathy female vocal, lonely and warm, city at 3 am",
+      "lyrics": "[Intro - Crackle and Electric Piano]\n\n[Verse 1 - Soft Female Vocal]\nQuarter in the slot and the drum goes round\nOnly sound in the city is a humming sound\nStrangers in the window with their shirts and socks\nNobody looks up at the broken clocks\n\n[Chorus]\nNeon laundromat, keep me warm\nSpin me slow through the end of the storm\nNeon laundromat, open all night\nEverything I own going round in the light\n\n[Verse 2]\nFolded up a letter that I never sent\nLeft it on the dryer where the summer went\n\n[Chorus]\nNeon laundromat, keep me warm\nSpin me slow through the end of the storm\n\n[Outro - Electric Piano Alone]",
+      "why": "One of ten tracks the owner asked for from ACE Music Flash, varied and aimed at his taste; he kept nine of them for the station. The brief: A late-night downtempo trip-hop song, 88 bpm, a dusty swung breakbeat, deep round bass, warm electric piano, vinyl crackle, a soft breathy female vocal, lonely and warm, city at 3 am Rendered on ACE Music V1 Flash, seed 2; a listening check (a model, nobody here can hear) gave it 9/10 and a pass. Made with ACE Music (acemusic.ai).",
+      "rejected": [],
+      "takes": [
+        2
+      ],
+      "numbers": {
+        "tempo_bpm": 90.0,
+        "lufs": -16.43,
+        "lufs_target": -16.0,
+        "peak_dbfs": -1.65,
+        "silence_s": 1.55,
+        "brightness_pct": 0.96,
+        "boominess_pct": 23.21,
+        "onsets_per_s": 3.17,
+        "seam_db": 27.4
+      },
+      "checks": {
+        "tempo": true,
+        "loudness": true,
+        "peak": true,
+        "silence": false,
+        "brightness": true,
+        "boominess": false,
+        "onsets": true,
+        "seam": false,
+        "words": null
+      },
+      "segments": {
+        "album": "ace music flash",
+        "submitter": null,
+        "tags": [],
+        "track_no": 4
+      },
+      "lineage": null,
+      "licence": "Made with ACE Music (acemusic.ai). Generated locally from a text prompt, no samples or reference audio.",
+      "credit": "Made with ACE Music (acemusic.ai)",
+      "files": {
+        "mp3": "neon-laundromat/neon-laundromat.mp3",
+        "notes": "neon-laundromat/notes.md",
+        "recipe": "neon-laundromat/recipe.json"
+      },
+      "extra": {
+        "tier_model": "ACE Music V1 Flash (ACE-Music/ACE-Music-V1-Flash@24af681c6be5, LM int8)",
+        "profile": "mellow",
+        "seam_step_x": 0.5,
+        "decoded_lufs": -16.43,
+        "failed": [
+          "silence",
+          "boominess",
+          "seam"
+        ],
+        "listen_score": 9.0,
+        "bench_take": "ace-04__acemusic__s2",
+        "take_files": [
+          "neon-laundromat/neon-laundromat.mp3"
+        ]
+      }
+    },
+    {
       "slug": "tape-jungle",
       "title": "Tape Jungle",
       "project": "ace-music",
@@ -48894,6 +48969,7 @@
       "cover_400": null,
       "cover_1400": null,
       "tracks": [
+        "neon-laundromat",
         "tape-jungle",
         "sandglass",
         "cactus-wub",

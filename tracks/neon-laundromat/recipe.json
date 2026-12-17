@@ -1,0 +1,27 @@
+{
+  "format": "musiquenonstop-recipe/1",
+  "reproducible": false,
+  "reproducible_why": "rendered with ACE Music V1 Flash, not the station's ACE-Step pipeline: recipe_render.py cannot run it",
+  "slug": "neon-laundromat",
+  "title": "Neon Laundromat",
+  "date": "2026-12-15",
+  "rendered_at": "2026-12-16T19:57:00-05:00",
+  "model": {
+    "name": "ACE Music V1 Flash",
+    "weights": "ACE-Music/ACE-Music-V1-Flash@24af681c6be5 lm-int8",
+    "credit": "Made with ACE Music (acemusic.ai)"
+  },
+  "caption": "A late-night downtempo trip-hop song, 88 bpm, a dusty swung breakbeat, deep round bass, warm electric piano, vinyl crackle, a soft breathy female vocal, lonely and warm, city at 3 am",
+  "lyrics": "[Intro - Crackle and Electric Piano]\n\n[Verse 1 - Soft Female Vocal]\nQuarter in the slot and the drum goes round\nOnly sound in the city is a humming sound\nStrangers in the window with their shirts and socks\nNobody looks up at the broken clocks\n\n[Chorus]\nNeon laundromat, keep me warm\nSpin me slow through the end of the storm\nNeon laundromat, open all night\nEverything I own going round in the light\n\n[Verse 2]\nFolded up a letter that I never sent\nLeft it on the dryer where the summer went\n\n[Chorus]\nNeon laundromat, keep me warm\nSpin me slow through the end of the storm\n\n[Outro - Electric Piano Alone]",
+  "instrumental": false,
+  "bpm": 88,
+  "keyscale": "D minor",
+  "duration": 180,
+  "seed": 2,
+  "expected": {
+    "duration_s": 179.96,
+    "peak_dbfs": -1.65,
+    "lufs": -16.43
+  },
+  "licence": "Made with ACE Music (acemusic.ai). Generated locally from a text prompt, no samples or reference audio."
+}
