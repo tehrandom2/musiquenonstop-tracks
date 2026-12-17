@@ -3,6 +3,82 @@
   "written": "2026-12-16T21:22:24-05:00",
   "tracks": [
     {
+      "slug": "tape-jungle",
+      "title": "Tape Jungle",
+      "project": "ace-music",
+      "idea": "jungle, drum and bass, 172 bpm, chopped breaks, reese bass, tape warble, instrumental",
+      "request": "One of ten tracks the owner asked for from ACE Music Flash, varied and aimed at his taste; he kept nine of them for the station",
+      "mood": "",
+      "bpm": 172,
+      "key": "G minor",
+      "seed": 1,
+      "model": "flash",
+      "duration": 179.8,
+      "date": "2026-12-15",
+      "rendered_at": "2026-12-16T19:56:00-05:00",
+      "voice": false,
+      "prompt": "Instrumental jungle, 172 bpm, chopped breakbeats rolling at full speed, a deep growling reese bass, warbling tape-loop pads with wow and flutter, sudden half-time breakdowns into heavy sub drops, dark and playful, instrumental, no vocals",
+      "lyrics": null,
+      "why": "One of ten tracks the owner asked for from ACE Music Flash, varied and aimed at his taste; he kept nine of them for the station. The brief: Instrumental jungle, 172 bpm, chopped breakbeats rolling at full speed, a deep growling reese bass, warbling tape-loop pads with wow and flutter, sudden half-time breakdowns into heavy sub drops, dark and playful, instrumental, no vocals Rendered on ACE Music V1 Flash, seed 1; a listening check (a model, nobody here can hear) gave it 8/10 and a pass. Made with ACE Music (acemusic.ai).",
+      "rejected": [],
+      "takes": [
+        1
+      ],
+      "numbers": {
+        "tempo_bpm": 84.8,
+        "lufs": -16.19,
+        "lufs_target": -16.0,
+        "peak_dbfs": -1.36,
+        "silence_s": 0.0,
+        "brightness_pct": 10.18,
+        "boominess_pct": 35.38,
+        "onsets_per_s": 5.61,
+        "seam_db": -17.1
+      },
+      "checks": {
+        "tempo": true,
+        "loudness": true,
+        "peak": true,
+        "silence": true,
+        "brightness": false,
+        "boominess": false,
+        "onsets": false,
+        "seam": false,
+        "words": null
+      },
+      "segments": {
+        "album": "ace music flash",
+        "submitter": null,
+        "tags": [],
+        "track_no": 5
+      },
+      "lineage": null,
+      "licence": "Made with ACE Music (acemusic.ai). Generated locally from a text prompt, no samples or reference audio.",
+      "credit": "Made with ACE Music (acemusic.ai)",
+      "files": {
+        "mp3": "tape-jungle/tape-jungle.mp3",
+        "notes": "tape-jungle/notes.md",
+        "recipe": "tape-jungle/recipe.json"
+      },
+      "extra": {
+        "tier_model": "ACE Music V1 Flash (ACE-Music/ACE-Music-V1-Flash@24af681c6be5, LM int8)",
+        "profile": "mellow",
+        "seam_step_x": 0.09,
+        "decoded_lufs": -16.19,
+        "failed": [
+          "brightness",
+          "boominess",
+          "onsets",
+          "seam"
+        ],
+        "listen_score": 8.0,
+        "bench_take": "ace-05__acemusic__s1",
+        "take_files": [
+          "tape-jungle/tape-jungle.mp3"
+        ]
+      }
+    },
+    {
       "slug": "sandglass",
       "title": "Sandglass",
       "project": "ace-music",
@@ -48818,6 +48894,7 @@
       "cover_400": null,
       "cover_1400": null,
       "tracks": [
+        "tape-jungle",
         "sandglass",
         "cactus-wub",
         "bassface",

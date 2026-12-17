@@ -1,0 +1,27 @@
+{
+  "format": "musiquenonstop-recipe/1",
+  "reproducible": false,
+  "reproducible_why": "rendered with ACE Music V1 Flash, not the station's ACE-Step pipeline: recipe_render.py cannot run it",
+  "slug": "tape-jungle",
+  "title": "Tape Jungle",
+  "date": "2026-12-15",
+  "rendered_at": "2026-12-16T19:56:00-05:00",
+  "model": {
+    "name": "ACE Music V1 Flash",
+    "weights": "ACE-Music/ACE-Music-V1-Flash@24af681c6be5 lm-int8",
+    "credit": "Made with ACE Music (acemusic.ai)"
+  },
+  "caption": "Instrumental jungle, 172 bpm, chopped breakbeats rolling at full speed, a deep growling reese bass, warbling tape-loop pads with wow and flutter, sudden half-time breakdowns into heavy sub drops, dark and playful, instrumental, no vocals",
+  "lyrics": "[Intro - Tape Pads Warble]\n\n[Drop - Rolling Breaks and Reese Bass]\n\n[Breakdown - Half-Time Sub Drop]\n\n[Drop - Breaks Chopped Harder]\n\n[Outro - Pads Fade on Tape]",
+  "instrumental": true,
+  "bpm": 172,
+  "keyscale": "G minor",
+  "duration": 180,
+  "seed": 1,
+  "expected": {
+    "duration_s": 179.8,
+    "peak_dbfs": -1.36,
+    "lufs": -16.19
+  },
+  "licence": "Made with ACE Music (acemusic.ai). Generated locally from a text prompt, no samples or reference audio."
+}
