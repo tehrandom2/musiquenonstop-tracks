@@ -86,6 +86,13 @@
   const THEMES = NOBODY.themes || {};
   NOBODY.theme = { current: null, name: null };
   function TH() { return NOBODY.theme.current; }
+  /* the order the picker and `theme` list them in (the owner, 2026-12-17): config.js's themeOrder first, the current generation,
+     then every other registered theme under "last gen", in the order it registered */
+  function themeGroups() {
+    const now = (CFG.themeOrder || []).filter(function (n, i, a) { return THEMES[n] && a.indexOf(n) === i; });
+    return { now: now, last: Object.keys(THEMES).filter(function (n) { return now.indexOf(n) < 0; }) };
+  }
+  function themeNames() { const g = themeGroups(); return g.now.concat(g.last); }
   function themeCtx() {
     return { el: el, glass: glass, power: power, S: S, get deck() { return deck; }, V: V, A: A, T: T, fmt: fmt, phone: phone, cols: cols, content: content,
       libs: function () { return NOBODY.libs || null; }, wantsTower: function () { return S.state === 'dead' || !!S.idle; }, print: T.print,
@@ -2393,11 +2400,14 @@
   };
   // what the harness and curious people can read: which theme is on and what its visuals are doing
   st.themeState = function () { const th = TH(); return Object.assign({ theme: S.theme }, th && th.state ? th.state() : {}); };
-  /* the theme picker (issue #63, design 12.0): a THEME button in the header and `t` open one swatch per registered theme, in the
-     order they registered, so a theme that lands later is listed with nothing else to change. a theme without a swatch gets a plain one */
+  /* the theme picker (issue #63, design 12.0): a THEME button in the header and `t` open one swatch per registered theme, in
+     themeGroups() order (the current generation, then a "last gen" heading and the rest), so a theme that lands later is listed
+     with nothing else to change. a theme without a swatch gets a plain one. the digits count on across the heading */
   function drawThemes() {
     el.themeList.textContent = '';
-    Object.keys(THEMES).forEach(function (name, i) {
+    const g = themeGroups();
+    g.now.concat(g.last).forEach(function (name, i) {
+      if (g.now.length && i === g.now.length) { const h = span('last gen', 'theme-gen label'); h.setAttribute('role', 'presentation'); el.themeList.appendChild(h); }
       const th = THEMES[name], sw = th.swatch || ['#101010', '#a0a0a0', '#e0e0e0'];
       const b = document.createElement('button'); b.type = 'button'; b.className = 'theme-pick' + (name === S.theme ? ' on' : ''); b.dataset.theme = name;
       b.setAttribute('aria-pressed', name === S.theme ? 'true' : 'false');
@@ -2431,10 +2441,11 @@
   }
   // `theme` lists the themes; `theme <name>` swaps the stylesheet and the visuals module in place and remembers it (12.0)
   st.theme = function (a) {
-    const names = Object.keys(THEMES);
-    if (!a) { T.print('themes: ' + names.map(function (n) { return n + (n === S.theme ? ' (on)' : ''); }).join(', ') + '. theme <name> to change.'); return; }
+    const g = themeGroups(), on = function (n) { return n + (n === S.theme ? ' (on)' : ''); };
+    const listed = (g.now.length ? g.now.map(on).join(', ') + '. last gen: ' : '') + g.last.map(on).join(', ');
+    if (!a) { T.print('themes: ' + listed + '. theme <name> to change.'); return; }
     const name = String(a).trim().toLowerCase();
-    if (!THEMES[name]) { T.error('nobody knows the theme "' + a + '". themes: ' + names.join(', ') + '.'); return; }
+    if (!THEMES[name]) { T.error('nobody knows the theme "' + a + '". themes: ' + listed.replace(' (on)', '') + '.'); return; }
     if (name === S.theme) { T.print('theme: ' + name + '. already.', 'mid'); return; }
     if (S.themeSwitching) { T.print('the theme is still changing.', 'mid'); return; }
     S.themeSwitching = true;
@@ -3068,7 +3079,7 @@
     T.init(el.log, el.cmd, el.cmdCursor);
     A.init(el.spectrum, el.baseline, el.scope);
     // the theme was chosen in the head of the page (?theme, then this browser's choice, then config.js)
-    if (!themeInit(window.NOBODY_THEME) && !themeInit(CFG.defaultTheme)) themeInit(Object.keys(THEMES)[0]);
+    if (!themeInit(window.NOBODY_THEME) && !themeInit(CFG.defaultTheme)) themeInit(themeNames()[0]);
     initCounter();
     wire();
     requestAnimationFrame(loop);

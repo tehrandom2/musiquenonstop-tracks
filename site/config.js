@@ -12,6 +12,8 @@
 //              "campfire" (a fire on a small planet, a sky of signals, a scope and marshmallows), "apparition" (a particle
 //              sculpture, a jog wheel and a tempo and key map) or "blackwater" (a chrome ocean, horizon seek, a record collection).
 //              `theme <name>` in the terminal changes it for that browser; ?theme=<name> for one visit.
+// themeOrder: the current generation, listed first in the picker and by `theme`, in this order; every other theme follows
+//              under a "last gen" heading in the order it registered.
 // themeStart: a theme's opening track, by slug. A visit with no track or album link starts there, and that track's album
 //              plays on from it before the rest of the catalogue.
 // crossfade:  seconds the end of one track and the start of the next overlap (issue #87; 4 when unset, 0 is a gapless join).
@@ -24,7 +26,8 @@ window.NOBODY_CONFIG = {
   requestApi: "https://wire.advancedstudios.net",
   requestKey: "station-ylDR7DWlQkIi4dhejPsGMc_s",
   turnstileSiteKey: "0x4AAAAAAFXNXIKKfqo-zOEX",
-  defaultTheme: "apparition",
+  defaultTheme: "blackwater",
+  themeOrder: ["blackwater", "apparition"],
   themeStart: { campfire: "the-long-way-up" },
   crossfade: 4,
   source: "https://github.com/tehrandom2/nobody-fm"
