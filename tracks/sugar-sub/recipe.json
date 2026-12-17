@@ -1,0 +1,27 @@
+{
+  "format": "musiquenonstop-recipe/1",
+  "reproducible": false,
+  "reproducible_why": "rendered with ACE Music V1 Flash, not the station's ACE-Step pipeline: recipe_render.py cannot run it",
+  "slug": "sugar-sub",
+  "title": "Sugar Sub",
+  "date": "2026-12-15",
+  "rendered_at": "2026-12-16T19:50:00-05:00",
+  "model": {
+    "name": "ACE Music V1 Flash",
+    "weights": "ACE-Music/ACE-Music-V1-Flash@24af681c6be5 lm-int8",
+    "credit": "Made with ACE Music (acemusic.ai)"
+  },
+  "caption": "Laid-back dubstep at half energy, 70 bpm half-time feel, warm smooth sub bass wobble, sweet gentle synth melody, affectionate and calm, steady looping groove with no drop, relaxed neon-lit atmosphere, instrumental, no vocals",
+  "lyrics": "[Intro - Warm Pad and Soft Sub]\n\n[Groove - Smooth Wobble, Sweet Synth Melody]\n\n[Interlude - Melody Alone]\n\n[Groove - Smooth Wobble Returns]\n\n[Outro - Pad Fades]",
+  "instrumental": true,
+  "bpm": 70,
+  "keyscale": null,
+  "duration": 174,
+  "seed": 6,
+  "expected": {
+    "duration_s": 171.99,
+    "peak_dbfs": -1.45,
+    "lufs": -16.39
+  },
+  "licence": "Made with ACE Music (acemusic.ai). Generated locally from a text prompt, no samples or reference audio."
+}

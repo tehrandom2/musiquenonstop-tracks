@@ -3,6 +3,86 @@
   "written": "2026-12-16T21:22:24-05:00",
   "tracks": [
     {
+      "slug": "sugar-sub",
+      "title": "Sugar Sub",
+      "project": "ace-music",
+      "idea": "chill dubstep, electronic, 70 bpm half-time, warm sub bass, gentle synth melody, calm, affectionate, neon, instrumental",
+      "request": "The owner heard the ACE Music Flash take of the station's \"Brandee\" on the model bench and kept it, not as a replacement: \"Brandee\" stays as it is, and this is its own track with its own name",
+      "mood": "",
+      "bpm": 70,
+      "key": null,
+      "seed": 6,
+      "model": "flash",
+      "duration": 171.99,
+      "date": "2026-12-15",
+      "rendered_at": "2026-12-16T19:50:00-05:00",
+      "voice": false,
+      "prompt": "Laid-back dubstep at half energy, 70 bpm half-time feel, warm smooth sub bass wobble, sweet gentle synth melody, affectionate and calm, steady looping groove with no drop, relaxed neon-lit atmosphere, instrumental, no vocals",
+      "lyrics": null,
+      "why": "The owner heard the ACE Music Flash take of the station's \"Brandee\" on the model bench and kept it, not as a replacement: \"Brandee\" stays as it is, and this is its own track with its own name. Same brief: Laid-back dubstep at half energy, 70 bpm half-time feel, warm smooth sub bass wobble, sweet gentle synth melody, affectionate and calm, steady looping groove with no drop, relaxed neon-lit atmosphere, instrumental, no vocals Rendered on ACE Music V1 Flash, seed 6; a listening check (a model, nobody here can hear) gave it 9/10 and a pass. Made with ACE Music (acemusic.ai).",
+      "rejected": [],
+      "takes": [
+        6
+      ],
+      "numbers": {
+        "tempo_bpm": 139.0,
+        "lufs": -16.39,
+        "lufs_target": -16.0,
+        "peak_dbfs": -1.45,
+        "silence_s": 1.3,
+        "brightness_pct": 0.3,
+        "boominess_pct": 64.89,
+        "onsets_per_s": 2.22,
+        "seam_db": -51.8
+      },
+      "checks": {
+        "tempo": true,
+        "loudness": true,
+        "peak": true,
+        "silence": false,
+        "brightness": true,
+        "boominess": false,
+        "onsets": true,
+        "seam": false,
+        "words": null
+      },
+      "segments": {
+        "album": "flip sides",
+        "submitter": null,
+        "tags": [],
+        "track_no": 2
+      },
+      "lineage": {
+        "parent": "shoosting-50-brandee",
+        "request": "ACE Music Flash take of \"Brandee\"",
+        "seed": 6,
+        "changed": null
+      },
+      "licence": "Made with ACE Music (acemusic.ai). Generated locally from a text prompt, no samples or reference audio.",
+      "credit": "Made with ACE Music (acemusic.ai)",
+      "files": {
+        "mp3": "sugar-sub/sugar-sub.mp3",
+        "notes": "sugar-sub/notes.md",
+        "recipe": "sugar-sub/recipe.json"
+      },
+      "extra": {
+        "tier_model": "ACE Music V1 Flash (ACE-Music/ACE-Music-V1-Flash@24af681c6be5, LM int8)",
+        "profile": "mellow",
+        "seam_step_x": 2.1,
+        "decoded_lufs": -16.39,
+        "failed": [
+          "silence",
+          "boominess",
+          "seam"
+        ],
+        "listen_score": 9.0,
+        "bench_take": "brandee__acemusic__s6",
+        "take_files": [
+          "sugar-sub/sugar-sub.mp3"
+        ]
+      }
+    },
+    {
       "slug": "press-three-for-a-person",
       "title": "Press Three for a Person",
       "project": "ace-music",
@@ -48357,6 +48437,7 @@
       "cover_400": null,
       "cover_1400": null,
       "tracks": [
+        "sugar-sub",
         "press-three-for-a-person"
       ],
       "description": "ACE Music Flash takes on three songs, kept by the owner as tracks of their own; the originals stay as they are. Made with ACE Music (acemusic.ai).",
