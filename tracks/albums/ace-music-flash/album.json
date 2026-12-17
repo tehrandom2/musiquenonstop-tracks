@@ -2,7 +2,7 @@
   "slug": "ace-music-flash",
   "title": "ace music flash",
   "project": "ace-music",
-  "description": "Nine tracks the owner kept from ten made on ACE Music V1 Flash in December 2026: wubs and drops, odd hybrids, night-drive electronics and songs with a hook. Made with ACE Music (acemusic.ai).",
+  "description": "Tracks the owner kept from ACE Music V1 Flash in December 2026: nine of ten made for his taste, and two more he picked on the model bench. Wubs and drops, odd hybrids, night-drive electronics and songs with a hook. Made with ACE Music (acemusic.ai).",
   "tracks": [
     "night-freight-signal",
     "low-battery",
@@ -12,7 +12,9 @@
     "sandglass",
     "cactus-wub",
     "bassface",
-    "low-orbit"
+    "low-orbit",
+    "mirage-signal",
+    "hard-reset"
   ],
   "cover": null,
   "credits": [
