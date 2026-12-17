@@ -1,0 +1,27 @@
+{
+  "format": "musiquenonstop-recipe/1",
+  "reproducible": false,
+  "reproducible_why": "rendered with ACE Music V1 Flash, not the station's ACE-Step pipeline: recipe_render.py cannot run it",
+  "slug": "night-freight-signal",
+  "title": "Night Freight Signal",
+  "date": "2026-12-15",
+  "rendered_at": "2026-12-16T20:00:00-05:00",
+  "model": {
+    "name": "ACE Music V1 Flash",
+    "weights": "ACE-Music/ACE-Music-V1-Flash@24af681c6be5 lm-int8",
+    "credit": "Made with ACE Music (acemusic.ai)"
+  },
+  "caption": "A driving motorik night-drive instrumental, 126 bpm, a relentless straight drum machine, pulsing analog bass arpeggios, glassy synth chords drifting in tape echo, a filter build into one heavy growling wobble bass drop in the middle, then the motorik pulse rolls on to the end, hypnotic, instrumental, no vocals",
+  "lyrics": "[Intro - Drum Machine and Arpeggio]\n\n[Groove - Motorik Pulse, Glassy Chords]\n\n[Groove - Motorik Pulse Builds]\n\n[Build - Filter Rising]\n\n[Drop - Heavy Growling Wobble Bass]\n\n[Groove - The Motorik Pulse Returns]\n\n[Outro - Echo Tails]",
+  "instrumental": true,
+  "bpm": 126,
+  "keyscale": "A minor",
+  "duration": 180,
+  "seed": 6,
+  "expected": {
+    "duration_s": 179.88,
+    "peak_dbfs": -2.13,
+    "lufs": -16.34
+  },
+  "licence": "Made with ACE Music (acemusic.ai). Generated locally from a text prompt, no samples or reference audio."
+}

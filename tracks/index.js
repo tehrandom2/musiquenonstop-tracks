@@ -3,6 +3,82 @@ window.NOBODY_INDEX = {
   "written": "2026-12-16T21:22:24-05:00",
   "tracks": [
     {
+      "slug": "night-freight-signal",
+      "title": "Night Freight Signal",
+      "project": "ace-music",
+      "idea": "motorik, krautrock, electronic, wobble bass drop, 126 bpm, analog arpeggio, hypnotic, instrumental",
+      "request": "One of ten tracks the owner asked for from ACE Music Flash, varied and aimed at his taste; he kept nine of them for the station",
+      "mood": "",
+      "bpm": 126,
+      "key": "A minor",
+      "seed": 6,
+      "model": "flash",
+      "duration": 179.88,
+      "date": "2026-12-15",
+      "rendered_at": "2026-12-16T20:00:00-05:00",
+      "voice": false,
+      "prompt": "A driving motorik night-drive instrumental, 126 bpm, a relentless straight drum machine, pulsing analog bass arpeggios, glassy synth chords drifting in tape echo, a filter build into one heavy growling wobble bass drop in the middle, then the motorik pulse rolls on to the end, hypnotic, instrumental, no vocals",
+      "lyrics": null,
+      "why": "One of ten tracks the owner asked for from ACE Music Flash, varied and aimed at his taste; he kept nine of them for the station. The brief: A driving motorik night-drive instrumental, 126 bpm, a relentless straight drum machine, pulsing analog bass arpeggios, glassy synth chords drifting in tape echo, a filter build into one heavy growling wobble bass drop in the middle, then the motorik pulse rolls on to the end, hypnotic, instrumental, no vocals Rendered on ACE Music V1 Flash, seed 6; a listening check (a model, nobody here can hear) gave it 8/10 and a pass. Made with ACE Music (acemusic.ai).",
+      "rejected": [],
+      "takes": [
+        6
+      ],
+      "numbers": {
+        "tempo_bpm": 125.0,
+        "lufs": -16.34,
+        "lufs_target": -16.0,
+        "peak_dbfs": -2.13,
+        "silence_s": 1.25,
+        "brightness_pct": 1.55,
+        "boominess_pct": 36.39,
+        "onsets_per_s": 4.89,
+        "seam_db": -21.2
+      },
+      "checks": {
+        "tempo": true,
+        "loudness": true,
+        "peak": true,
+        "silence": false,
+        "brightness": true,
+        "boominess": false,
+        "onsets": false,
+        "seam": false,
+        "words": null
+      },
+      "segments": {
+        "album": "ace music flash",
+        "submitter": null,
+        "tags": [],
+        "track_no": 1
+      },
+      "lineage": null,
+      "licence": "Made with ACE Music (acemusic.ai). Generated locally from a text prompt, no samples or reference audio.",
+      "credit": "Made with ACE Music (acemusic.ai)",
+      "files": {
+        "mp3": "night-freight-signal/night-freight-signal.mp3",
+        "notes": "night-freight-signal/notes.md",
+        "recipe": "night-freight-signal/recipe.json"
+      },
+      "extra": {
+        "tier_model": "ACE Music V1 Flash (ACE-Music/ACE-Music-V1-Flash@24af681c6be5, LM int8)",
+        "profile": "mellow",
+        "seam_step_x": 1.42,
+        "decoded_lufs": -16.34,
+        "failed": [
+          "silence",
+          "boominess",
+          "onsets",
+          "seam"
+        ],
+        "listen_score": 8.0,
+        "bench_take": "ace-01__acemusic__s6",
+        "take_files": [
+          "night-freight-signal/night-freight-signal.mp3"
+        ]
+      }
+    },
+    {
       "slug": "low-battery",
       "title": "Low Battery",
       "project": "ace-music",
@@ -49119,6 +49195,7 @@ window.NOBODY_INDEX = {
       "cover_400": null,
       "cover_1400": null,
       "tracks": [
+        "night-freight-signal",
         "low-battery",
         "harbor-delay",
         "neon-laundromat",
