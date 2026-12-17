@@ -9,7 +9,8 @@
 //              public by design. null sends no token.
 // defaultTheme: the look a first visit gets (design 12.0): "phosphor" (the green CRT), "city" (the city at night),
 //              "tapedeck" (a cassette on a painting desk), "arena" (a dark stage that takes the colour of the track) or
-//              "campfire" (a fire on a small planet, a sky of signals, a scope and marshmallows).
+//              "campfire" (a fire on a small planet, a sky of signals, a scope and marshmallows), "apparition" (a particle
+//              sculpture, a jog wheel and a tempo and key map) or "blackwater" (a chrome ocean, horizon seek, a record collection).
 //              `theme <name>` in the terminal changes it for that browser; ?theme=<name> for one visit.
 // themeStart: a theme's opening track, by slug. A visit with no track or album link starts there, and that track's album
 //              plays on from it before the rest of the catalogue.
@@ -23,7 +24,7 @@ window.NOBODY_CONFIG = {
   requestApi: "https://wire.advancedstudios.net",
   requestKey: "station-ylDR7DWlQkIi4dhejPsGMc_s",
   turnstileSiteKey: "0x4AAAAAAFXNXIKKfqo-zOEX",
-  defaultTheme: "campfire",
+  defaultTheme: "apparition",
   themeStart: { campfire: "the-long-way-up" },
   crossfade: 4,
   source: "https://github.com/tehrandom2/nobody-fm"
