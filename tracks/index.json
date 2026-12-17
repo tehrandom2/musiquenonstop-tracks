@@ -3,6 +3,82 @@
   "written": "2026-12-17T01:19:48-05:00",
   "tracks": [
     {
+      "slug": "hard-reset",
+      "title": "Hard Reset",
+      "project": "ace-music",
+      "idea": "brostep, dubstep, electronic, 140 bpm, half-time, growl bass, talking bass, heavy drop, aggressive, instrumental",
+      "request": "Made on the model bench (one brief, four models); the owner picked the ACE Music Flash take, one of his picks from the bench",
+      "mood": "",
+      "bpm": 140,
+      "key": "F minor",
+      "seed": 4,
+      "model": "flash",
+      "duration": 179.69,
+      "date": "2026-12-15",
+      "rendered_at": "2026-12-16T21:03:00-05:00",
+      "voice": false,
+      "prompt": "Heavy brostep dubstep, 140 bpm, half-time drop every 32 bars, metallic chainsaw growl bass trading phrases with a deep wobbling sub, robotic talking-bass calls, snare rolls and risers into each drop, punchy sidechained kick, gritty and a little playful, aggressive but readable arrangement with clear build and drop sections, instrumental, no vocals",
+      "lyrics": null,
+      "why": "Made on the model bench (one brief, four models); the owner picked the ACE Music Flash take, one of his picks from the bench. The brief: Heavy brostep dubstep, 140 bpm, half-time drop every 32 bars, metallic chainsaw growl bass trading phrases with a deep wobbling sub, robotic talking-bass calls, snare rolls and risers into each drop, punchy sidechained kick, gritty and a little playful, aggressive but readable arrangement with clear build and drop sections, instrumental, no vocals Rendered on ACE Music V1 Flash, seed 4; a listening check (a model, nobody here can hear) gave it 8/10 and a pass. Made with ACE Music (acemusic.ai).",
+      "rejected": [],
+      "takes": [
+        4
+      ],
+      "numbers": {
+        "tempo_bpm": 138.0,
+        "lufs": -16.27,
+        "lufs_target": -16.0,
+        "peak_dbfs": -1.43,
+        "silence_s": 0.3,
+        "brightness_pct": 3.48,
+        "boominess_pct": 55.09,
+        "onsets_per_s": 2.81,
+        "seam_db": -47.3
+      },
+      "checks": {
+        "tempo": true,
+        "loudness": true,
+        "peak": true,
+        "silence": true,
+        "brightness": false,
+        "boominess": false,
+        "onsets": true,
+        "seam": false,
+        "words": null
+      },
+      "segments": {
+        "album": "ace music flash",
+        "submitter": null,
+        "tags": [],
+        "track_no": 11
+      },
+      "lineage": null,
+      "licence": "Made with ACE Music (acemusic.ai). Generated locally from a text prompt, no samples or reference audio.",
+      "credit": "Made with ACE Music (acemusic.ai)",
+      "files": {
+        "mp3": "hard-reset/hard-reset.mp3",
+        "notes": "hard-reset/notes.md",
+        "recipe": "hard-reset/recipe.json"
+      },
+      "extra": {
+        "tier_model": "ACE Music V1 Flash (ACE-Music/ACE-Music-V1-Flash@24af681c6be5, LM int8)",
+        "profile": "mellow",
+        "seam_step_x": 3.04,
+        "decoded_lufs": -16.27,
+        "failed": [
+          "brightness",
+          "boominess",
+          "seam"
+        ],
+        "listen_score": 8.0,
+        "bench_take": "shoosting-brostep__acemusic__s4",
+        "take_files": [
+          "hard-reset/hard-reset.mp3"
+        ]
+      },
+      "audition": true
+    },
+    {
       "slug": "night-freight-signal",
       "title": "Night Freight Signal",
       "project": "ace-music",
@@ -49203,7 +49279,8 @@
         "sandglass",
         "cactus-wub",
         "bassface",
-        "low-orbit"
+        "low-orbit",
+        "hard-reset"
       ],
       "description": "Tracks the owner kept from ACE Music V1 Flash in December 2026: nine of ten made for his taste, and two more he picked on the model bench. Wubs and drops, odd hybrids, night-drive electronics and songs with a hook. Made with ACE Music (acemusic.ai).",
       "credits": [

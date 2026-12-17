@@ -1,0 +1,27 @@
+{
+  "format": "musiquenonstop-recipe/1",
+  "reproducible": false,
+  "reproducible_why": "rendered with ACE Music V1 Flash, not the station's ACE-Step pipeline: recipe_render.py cannot run it",
+  "slug": "hard-reset",
+  "title": "Hard Reset",
+  "date": "2026-12-15",
+  "rendered_at": "2026-12-16T21:03:00-05:00",
+  "model": {
+    "name": "ACE Music V1 Flash",
+    "weights": "ACE-Music/ACE-Music-V1-Flash@24af681c6be5 lm-int8",
+    "credit": "Made with ACE Music (acemusic.ai)"
+  },
+  "caption": "Heavy brostep dubstep, 140 bpm, half-time drop every 32 bars, metallic chainsaw growl bass trading phrases with a deep wobbling sub, robotic talking-bass calls, snare rolls and risers into each drop, punchy sidechained kick, gritty and a little playful, aggressive but readable arrangement with clear build and drop sections, instrumental, no vocals",
+  "lyrics": "[Intro - Atmosphere and Filtered Growl]\n\n[Build - Riser and Snare Roll]\n\n[Drop - Chainsaw Growl Bass, Half-Time]\n\n[Breakdown - Pads and Sub]\n\n[Build - Riser and Snare Roll]\n\n[Drop - Talking Bass Calls, Heavier]\n\n[Outro - Last Growl and Silence]",
+  "instrumental": true,
+  "bpm": 140,
+  "keyscale": "F minor",
+  "duration": 180,
+  "seed": 4,
+  "expected": {
+    "duration_s": 179.69,
+    "peak_dbfs": -1.43,
+    "lufs": -16.27
+  },
+  "licence": "Made with ACE Music (acemusic.ai). Generated locally from a text prompt, no samples or reference audio."
+}
