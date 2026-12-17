@@ -1,0 +1,27 @@
+{
+  "format": "musiquenonstop-recipe/1",
+  "reproducible": false,
+  "reproducible_why": "rendered with ACE Music V1 Flash, not the station's ACE-Step pipeline: recipe_render.py cannot run it",
+  "slug": "low-battery",
+  "title": "Low Battery",
+  "date": "2026-12-15",
+  "rendered_at": "2026-12-16T19:59:00-05:00",
+  "model": {
+    "name": "ACE Music V1 Flash",
+    "weights": "ACE-Music/ACE-Music-V1-Flash@24af681c6be5 lm-int8",
+    "credit": "Made with ACE Music (acemusic.ai)"
+  },
+  "caption": "A nervous catchy art-punk song, 160 bpm, wiry angular guitar, a garage bass hook, tight jerky drums, a deadpan female vocal that gets more frantic, shouted gang-vocal chorus, raw live room sound, funny and tense",
+  "lyrics": "[Verse 1 - Deadpan Female Vocal]\nOne percent and the screen goes grey\nI had so much left to say\nEvery message sits unsent\nThat is where my evening went\n\n[Chorus - Shouted Gang Vocals]\nLow battery, low battery\nNobody is calling me\nLow battery, low battery\nPlug me in or set me free\n\n[Verse 2 - More Frantic]\nFound a socket by the door\nIt was dead the day before\nRed light blinking like a heart\nThis is where the endings start\n\n[Chorus - Shouted Gang Vocals]\nLow battery, low battery\nNobody is calling me\nLow battery, low battery\nPlug me in or set me free\n\n[Bridge - Half-Spoken, Getting Faster]\nFive percent of me is left\nSaving power, holding breath\nDim the lights and close the door\nI cannot take a call no more\n\n[Guitar Solo - Wiry and Angular]\n\n[Verse 3 - Frantic, Almost Shouting]\nEvery charger in this town\nBelongs to someone else's phone\nI will sit here on the ground\nTill the screen goes dark alone\n\n[Chorus - Shouted Gang Vocals]\nLow battery, low battery\nNobody is calling me\nLow battery, low battery\nPlug me in or set me free\n\n[Final Chorus - Everyone Shouting]\nLow battery, low battery\nNobody is calling me\nLow battery, low battery\nPlug me in or set me free\n\n[Outro - Guitar Feedback, One Last Shout]\nZero",
+  "instrumental": false,
+  "bpm": 160,
+  "keyscale": "E minor",
+  "duration": 135,
+  "seed": 6,
+  "expected": {
+    "duration_s": 131.92,
+    "peak_dbfs": -2.98,
+    "lufs": -16.36
+  },
+  "licence": "Made with ACE Music (acemusic.ai). Generated locally from a text prompt, no samples or reference audio."
+}

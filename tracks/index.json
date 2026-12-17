@@ -3,6 +3,82 @@
   "written": "2026-12-16T21:22:24-05:00",
   "tracks": [
     {
+      "slug": "low-battery",
+      "title": "Low Battery",
+      "project": "ace-music",
+      "idea": "art-punk, post-punk, 160 bpm, female deadpan vocal, gang vocals, angular guitar, raw",
+      "request": "One of ten tracks the owner asked for from ACE Music Flash, varied and aimed at his taste; he kept nine of them for the station",
+      "mood": "",
+      "bpm": 160,
+      "key": "E minor",
+      "seed": 6,
+      "model": "flash",
+      "duration": 131.92,
+      "date": "2026-12-15",
+      "rendered_at": "2026-12-16T19:59:00-05:00",
+      "voice": true,
+      "prompt": "A nervous catchy art-punk song, 160 bpm, wiry angular guitar, a garage bass hook, tight jerky drums, a deadpan female vocal that gets more frantic, shouted gang-vocal chorus, raw live room sound, funny and tense",
+      "lyrics": "[Verse 1 - Deadpan Female Vocal]\nOne percent and the screen goes grey\nI had so much left to say\nEvery message sits unsent\nThat is where my evening went\n\n[Chorus - Shouted Gang Vocals]\nLow battery, low battery\nNobody is calling me\nLow battery, low battery\nPlug me in or set me free\n\n[Verse 2 - More Frantic]\nFound a socket by the door\nIt was dead the day before\nRed light blinking like a heart\nThis is where the endings start\n\n[Chorus - Shouted Gang Vocals]\nLow battery, low battery\nNobody is calling me\nLow battery, low battery\nPlug me in or set me free\n\n[Bridge - Half-Spoken, Getting Faster]\nFive percent of me is left\nSaving power, holding breath\nDim the lights and close the door\nI cannot take a call no more\n\n[Guitar Solo - Wiry and Angular]\n\n[Verse 3 - Frantic, Almost Shouting]\nEvery charger in this town\nBelongs to someone else's phone\nI will sit here on the ground\nTill the screen goes dark alone\n\n[Chorus - Shouted Gang Vocals]\nLow battery, low battery\nNobody is calling me\nLow battery, low battery\nPlug me in or set me free\n\n[Final Chorus - Everyone Shouting]\nLow battery, low battery\nNobody is calling me\nLow battery, low battery\nPlug me in or set me free\n\n[Outro - Guitar Feedback, One Last Shout]\nZero",
+      "why": "One of ten tracks the owner asked for from ACE Music Flash, varied and aimed at his taste; he kept nine of them for the station. The brief: A nervous catchy art-punk song, 160 bpm, wiry angular guitar, a garage bass hook, tight jerky drums, a deadpan female vocal that gets more frantic, shouted gang-vocal chorus, raw live room sound, funny and tense Rendered on ACE Music V1 Flash, seed 6; a listening check (a model, nobody here can hear) gave it 8/10 and a pass. Made with ACE Music (acemusic.ai).",
+      "rejected": [],
+      "takes": [
+        6
+      ],
+      "numbers": {
+        "tempo_bpm": 111.5,
+        "lufs": -16.36,
+        "lufs_target": -16.0,
+        "peak_dbfs": -2.98,
+        "silence_s": 0.35,
+        "brightness_pct": 3.25,
+        "boominess_pct": 7.24,
+        "onsets_per_s": 4.77,
+        "seam_db": -44.0
+      },
+      "checks": {
+        "tempo": false,
+        "loudness": true,
+        "peak": true,
+        "silence": true,
+        "brightness": false,
+        "boominess": true,
+        "onsets": false,
+        "seam": false,
+        "words": null
+      },
+      "segments": {
+        "album": "ace music flash",
+        "submitter": null,
+        "tags": [],
+        "track_no": 2
+      },
+      "lineage": null,
+      "licence": "Made with ACE Music (acemusic.ai). Generated locally from a text prompt, no samples or reference audio.",
+      "credit": "Made with ACE Music (acemusic.ai)",
+      "files": {
+        "mp3": "low-battery/low-battery.mp3",
+        "notes": "low-battery/notes.md",
+        "recipe": "low-battery/recipe.json"
+      },
+      "extra": {
+        "tier_model": "ACE Music V1 Flash (ACE-Music/ACE-Music-V1-Flash@24af681c6be5, LM int8)",
+        "profile": "mellow",
+        "seam_step_x": 0.89,
+        "decoded_lufs": -16.36,
+        "failed": [
+          "tempo",
+          "brightness",
+          "onsets",
+          "seam"
+        ],
+        "listen_score": 8.0,
+        "bench_take": "ace-02__acemusic__s6",
+        "take_files": [
+          "low-battery/low-battery.mp3"
+        ]
+      }
+    },
+    {
       "slug": "harbor-delay",
       "title": "Harbor Delay",
       "project": "ace-music",
@@ -49043,6 +49119,7 @@
       "cover_400": null,
       "cover_1400": null,
       "tracks": [
+        "low-battery",
         "harbor-delay",
         "neon-laundromat",
         "tape-jungle",
