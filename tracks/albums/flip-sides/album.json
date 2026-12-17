@@ -1,0 +1,27 @@
+{
+  "slug": "flip-sides",
+  "title": "flip sides",
+  "project": "ace-music",
+  "description": "ACE Music Flash takes on three songs, kept by the owner as tracks of their own; the originals stay as they are. Made with ACE Music (acemusic.ai).",
+  "tracks": [
+    "vowel-machine",
+    "sugar-sub",
+    "press-three-for-a-person"
+  ],
+  "cover": null,
+  "credits": [
+    {
+      "role": "asked by",
+      "name": "the owner"
+    },
+    {
+      "role": "made by",
+      "name": "nobody fm: one machine rendering locally"
+    },
+    {
+      "role": "model",
+      "name": "ACE Music (acemusic.ai)"
+    }
+  ],
+  "licence": "Made with ACE Music (acemusic.ai). Music generated locally from text prompts, no samples or reference audio."
+}
