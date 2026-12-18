@@ -18,6 +18,9 @@
 //              plays on from it before the rest of the catalogue.
 // crossfade:  seconds the end of one track and the start of the next overlap (issue #87; 4 when unset, 0 is a gapless join).
 //              `xfade <s>` in the terminal changes it for that browser; ?xfade=<s> for one visit. a jump by hand always tunes.
+// hubUrl:     the music hub this station belongs to (songs, videos, the rest of the music). Shown as "music" in the
+//              header of the themes that have no footer (desktop widths), in the footer of the rest, under the theme picker's list, and as `music` in the terminal; it
+//              opens in a new tab so the station keeps playing. null shows none.
 // A ?tracks=<base> query on the page URL overrides tracksBase for that visit (used by the test catalogue).
 window.NOBODY_CONFIG = {
   tracksBase: "../tracks/",
@@ -30,5 +33,6 @@ window.NOBODY_CONFIG = {
   themeOrder: ["blackwater", "apparition"],
   themeStart: { campfire: "the-long-way-up" },
   crossfade: 4,
-  source: "https://github.com/tehrandom2/nobody-fm"
+  source: "https://github.com/tehrandom2/nobody-fm",
+  hubUrl: "https://advancedstudios.net/music/"
 };

@@ -363,6 +363,9 @@ body[data-layout="camp"] #catalogue .cat-row .plus, body[data-layout="camp"] #ca
 body[data-layout="camp"] #catalogue .cat-row .plus { right: 6ch; }
 body[data-layout="camp"] #catalogue .cat-row .rmx { right: 0; }
 body[data-layout="camp"] #footer { display: none; }
+/* no footer at the camp: the music hub link sits in the header beside THEME */
+body[data-layout="camp"] #hubHead:not([hidden]) { display: inline-flex; align-items: center; }
+@media (max-width: 900px) { body[data-layout="camp"] #hubHead:not([hidden]) { display: none; } }   /* a phone: the picker carries it */
 body[data-layout="camp"] #page { grid-column: 1 / 4; grid-row: 2 / 6; min-height: 0; overflow: auto; }
 /* on a page the terminal sits under it across the width, never inside the page's box (issue #77) */
 body.camp-page[data-layout="camp"] #page { grid-row: 2 / 5; }

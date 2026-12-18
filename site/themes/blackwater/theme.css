@@ -37,6 +37,7 @@ button svg,.bw-field svg{width:22px;height:22px;flex:none;stroke:currentColor;st
 .bw-tools{gap:1px}
 .theme-btn,.bw-browse{font:13px var(--mono);letter-spacing:.1em;text-transform:uppercase;min-height:42px}
 .theme-btn:after{content:'⌄';padding-left:10px}
+#hubHead:not([hidden]){display:inline-flex;align-items:center}#hubHead:after{content:none}
 .bw-browse{position:absolute;left:50%;transform:translateX(-50%);gap:11px}
 .tagline-h,#hdrFreq,.up,#trackCount,#txLabel,.np-row,#readout,#nextUp,#spectrum,#baseline,#scope,#fat,#catalogue,#footer,.vol .vol-word,#audRow,.vol .vol-track,.vol .vol-handle{display:none}
 #transmitter{margin:auto var(--gutter) 0;display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr) auto;gap:34px;align-items:center;height:var(--bottom);z-index:4;position:static}
@@ -183,6 +184,7 @@ button svg,.bw-field svg{width:22px;height:22px;flex:none;stroke:currentColor;st
  .header-main{gap:3px;flex-wrap:nowrap}
  .theme-btn{font-size:11px;letter-spacing:.02em;min-height:35px}
  .theme-btn:after{padding-left:6px}
+ #hubHead:not([hidden]){display:none}
  .bw-wave time{font-size:11px}
  #transmitter{grid-template-rows:76px 1fr;gap:0;padding-bottom:max(14px,env(safe-area-inset-bottom));box-sizing:border-box}
  .bw-info{grid-column:1/-1;width:100%;gap:16px}

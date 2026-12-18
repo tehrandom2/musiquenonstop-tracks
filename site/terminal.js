@@ -134,6 +134,7 @@ NOBODY.term = (function () {
   cmds.theme = function (a) { return st().theme(a); };
   cmds.skin = cmds.theme;
   cmds.source = function () { return st().source(); };
+  cmds.music = function () { return st().music(); };
   cmds.big = function (a) { return st().big(a); };
   cmds.contrast = function () { return st().contrast(); };
   cmds.ident = function () { return st().ident(); };

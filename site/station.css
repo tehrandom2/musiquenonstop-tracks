@@ -281,6 +281,13 @@ body[data-interface]:not([data-interface=""]) .glass .band, body[data-interface]
 .theme-pick .tp-on { grid-area: on; white-space: pre; }
 .theme-pick .tp-blurb { grid-area: blurb; white-space: normal; }
 @media (max-width: 900px) { .theme-pick { grid-template-columns: 2ch 3.4em 1fr auto; } }
+/* the music hub link (config.js hubUrl): in the footer for the themes that show one; a theme without a footer shows the
+   header one (#hubHead) in its own theme.css. a link styled as the buttons beside it */
+#hubHead { display: none; }
+.hub-link { text-decoration: none; color: inherit; }
+/* and the picker card's last line, in every theme: on a phone the header has no room, the picker is one tap away */
+.hub-line { margin: calc(var(--row) * .6) 0 0; padding: .4em .8ch 0; border-top: 1px solid currentColor; }
+.hub-line .hub-link { text-decoration: underline; text-underline-offset: 3px; }
 /* the picker's "last gen" heading (the owner, 2026-12-17): the themes under it are the earlier generation */
 .theme-gen { display: block; margin-top: calc(var(--row) * .6); padding: .2em .8ch; border-top: 1px solid currentColor; opacity: .7; text-transform: uppercase; letter-spacing: .12em; }
 /* a picked track that did not load (issue #63): the two ways on, under the readout's line */

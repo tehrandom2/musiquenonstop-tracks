@@ -92,7 +92,7 @@
       <header class="band card header" id="header">
         <div class="row header-main" id="headerMain">
           <span class="left"><button class="bare hot-name" id="stationName" aria-label="NOBODY FM">NOBODY FM</button><span class="tagline-h">  the transmitter nobody can find</span></span>
-          <span class="right"><span id="hdrFreq">88.8 MHz</span>  <button class="bare chip" id="chip">[STANDBY]</button>  <span class="up">up <span id="uptime">00:00:00</span></span>   <button class="bare" id="trackCount">0 tracks</button>  <button class="theme-btn" id="themeBtn" type="button" aria-haspopup="dialog" aria-controls="themes" aria-expanded="false" title="T: choose the look"><span class="label">THEME</span></button></span>
+          <span class="right"><span id="hdrFreq">88.8 MHz</span>  <button class="bare chip" id="chip">[STANDBY]</button>  <span class="up">up <span id="uptime">00:00:00</span></span>   <button class="bare" id="trackCount">0 tracks</button>  <a class="theme-btn hub-link" id="hubHead" hidden target="_blank" rel="noopener" title="more music from the same place (a new tab)"><span class="label">MUSIC ↗</span></a>  <button class="theme-btn" id="themeBtn" type="button" aria-haspopup="dialog" aria-controls="themes" aria-expanded="false" title="T: choose the look"><span class="label">THEME</span></button></span>
         </div>
         <div class="row header-page" id="headerPage" hidden>
           <span class="left"><button class="bare hot-name" id="stationName2" aria-label="NOBODY FM">NOBODY FM</button>  playing: <button class="bare" id="hdrSlug">-</button>  <span id="hdrTime">0:00 / 0:00</span>  <span class="dim" id="hdrBar">............</span></span>
@@ -194,7 +194,7 @@
           <span class="mid" id="countTag">local count. not yet on the wire.</span>
         </div>
         <div class="row footer-buttons">
-          <span class="left"><button class="bk" data-cmd="guestbook">guestbook</button> <button class="bk" data-cmd="list">list</button> <button class="bk" data-cmd="help">help</button> <button class="bk" data-cmd="take">take it home</button> <button class="bk" data-cmd="source">source</button></span>
+          <span class="left"><button class="bk" data-cmd="guestbook">guestbook</button> <button class="bk" data-cmd="list">list</button> <button class="bk" data-cmd="help">help</button> <button class="bk" data-cmd="take">take it home</button> <button class="bk" data-cmd="source">source</button> <a class="bk hub-link" id="hubFoot" hidden target="_blank" rel="noopener" title="more music from the same place (a new tab)">more music ↗</a></span>
           <span class="right mid">up <span id="uptime2">00:00:00</span>   88.8</span>
         </div>
         <p class="licence mid" id="licence">nobody fm. every track generated locally from a text prompt. no samples, no reference audio, no third-party rights claimed.</p>
@@ -253,6 +253,7 @@
 <div class="overlay card themes" id="themes" hidden role="dialog" aria-label="themes">
   <div class="row help-head"><span class="label">THEMES</span><span class="mid"><button class="bare" id="themesClose">t or esc to close</button></span></div>
   <div class="theme-list" id="themeList"></div>
+  <p class="hub-line mid" id="hubPick" hidden>more music, the videos and the rest: <a class="hub-link" id="hubPickA" target="_blank" rel="noopener"></a></p>
 </div>
 
 <div class="overlay card" id="help" hidden role="dialog" aria-label="help">

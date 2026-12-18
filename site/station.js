@@ -1639,7 +1639,7 @@
     'list [words]    find <words>   info [slug]', 'cat [slug]      tree   seed [slug]   prompt [slug]', 'take [slug]     guestbook   sign   count',
     'uptime   dial <MHz>   amber   green   help', 'clear   reboot   home   theme [name]   big', 'contrast   album [slug]   xfade [s]', 'audition [off]  the undecided, newest first', '', 'a few others. nobody documents everything.'
   ];
-  const HELP_WORDS = ['request', 'remix', 'play', 'pause', 'stop', 'next', 'prev', 'queue', 'shuffle', 'repeat', 'vol 5', 'list', 'find', 'info', 'album', 'cat', 'tree', 'seed', 'prompt', 'take', 'guestbook', 'sign', 'count', 'uptime', 'dial 88.8', 'amber', 'green', 'theme', 'big', 'contrast', 'xfade', 'audition', 'clear', 'reboot', 'home'];
+  const HELP_WORDS = ['request', 'remix', 'play', 'pause', 'stop', 'next', 'prev', 'queue', 'shuffle', 'repeat', 'vol 5', 'list', 'find', 'info', 'album', 'cat', 'tree', 'seed', 'prompt', 'take', 'music', 'guestbook', 'sign', 'count', 'uptime', 'dial 88.8', 'amber', 'green', 'theme', 'big', 'contrast', 'xfade', 'audition', 'clear', 'reboot', 'home'];
   function helpLines() {
     const out = [];
     const n = Math.max(HELP_KEYS.length, HELP_CMDS.length);
@@ -2481,6 +2481,11 @@
     if (CFG.source) { window.open(CFG.source, '_blank', 'noopener'); T.print('source: ' + CFG.source); }
     else T.print('source: not on the wire yet. the link goes in config.js when the station is published.', 'mid');
   };
+  // the music hub this station belongs to (config.js hubUrl): a new tab, so the station plays on
+  st.music = function () {
+    if (CFG.hubUrl) { window.open(CFG.hubUrl, '_blank', 'noopener'); T.print('music: ' + CFG.hubUrl + ' (a new tab; the station plays on).'); }
+    else T.print('music: no hub set for this station.', 'mid');
+  };
   st.ident = function () {
     if (!SY.ctx) { T.print('nobody fm. the transmitter nobody can find. (the ident needs the key first.)', 'mid'); return; }
     SY.ident(); T.print('nobody fm. the transmitter nobody can find.');
@@ -3035,6 +3040,8 @@
     el.failRetry.addEventListener('click', function () { st.retry(); });
     el.failNext.addEventListener('click', function () { next(); });
     el.audBtn.addEventListener('click', function () { T.run(S.aud ? 'audition off' : 'audition', true); });
+    ['hubHead', 'hubFoot', 'hubPick'].forEach(function (id) { const a = document.getElementById(id); if (a && CFG.hubUrl) { a.hidden = false; if (a.tagName === 'A') a.href = CFG.hubUrl; } });
+    if (CFG.hubUrl) { const a = document.getElementById('hubPickA'); a.href = CFG.hubUrl; a.textContent = CFG.hubUrl.replace(/^https?:\/\//, '').replace(/\/$/, '') + ' ↗'; }
     document.querySelectorAll('[data-cmd]').forEach(function (b) { b.addEventListener('click', function () { T.run(b.dataset.cmd, true); }); });
     el.fatPrev.addEventListener('click', prev); el.fatNext.addEventListener('click', next); el.fatPlay.addEventListener('click', togglePlay);
     el.fatQueue.addEventListener('click', function () { if (hlSlug()) st.queueAdd(hlSlug()); else if (S.queue.length) st.queueList(); else T.print('nothing highlighted.', 'mid'); });

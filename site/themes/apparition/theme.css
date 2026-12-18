@@ -42,6 +42,7 @@ button svg,.ap-query svg{width:21px;height:21px;flex:none;stroke:currentColor;st
 .ap-button,.theme-btn{height:44px;justify-content:center;gap:9px;min-width:44px;border-radius:12px;font-weight:550}
 .theme-btn{font:12px var(--mono);letter-spacing:.09em;border-color:var(--edge);height:36px;padding:0 15px;border-radius:22px}
 .theme-btn .label{color:inherit}
+#hubHead:not([hidden]){display:inline-flex;align-items:center;margin-right:8px}#hubHead:after{content:none}
 .theme-btn:after{content:'';width:6px;height:6px;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:rotate(45deg) translateY(-2px);margin-right:2px}
 .ap-nav{position:absolute;left:50%;transform:translateX(-50%);padding:4px;border-radius:36px;border:1px solid var(--edge);background:#0d1016;gap:2px}
 .ap-nav button,.ap-tabs button{padding:0 20px;color:var(--soft);border-radius:28px;height:40px}
@@ -225,6 +226,7 @@ body:not(.ap-browsing) .ap-nav button:first-child,.ap-browsing .ap-nav button:la
  #stationName svg{width:27px;height:27px}
  .header-main{gap:5px;flex-wrap:nowrap}
  .theme-btn{font-size:11px;height:32px;padding:0 9px;gap:7px}
+ #hubHead:not([hidden]){display:none}
  .ap-nav{position:static;transform:none;order:2;padding:0;background:none;border:none}
  .ap-nav button{padding:0;height:42px}
  .ap-nav button:first-child{display:none}
