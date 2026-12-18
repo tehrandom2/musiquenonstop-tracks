@@ -36,7 +36,8 @@ Blackwater.ocean = function (c, host) {
    float surface=height*d*power*smoothstep(0.,.05,d);
    float ridge=sin(u*aspect*14.+t)+.42*sin(u*aspect*37.-1.9*t)+.29*sin(u*aspect*87.+t*3.);
    float raised=lift*crest*(.45+.039*ridge+.032*swell.x);
-   surface+=raised+crash*crest*(.021*ridge+.08+swell.x*.19);
+   // The handle lifts only the water beneath it, even with the music suspended.
+   surface+=raised+pull*bell((d-.042)*22.)*.117+crash*crest*(.021*ridge+.08+swell.x*.19);
    wave=vec4(p,impact,raised);
    field=vec4(u,d-surface,d,pull);
    gl_Position=vec4(project(field.xy),.95-2.*d,1.);
@@ -61,7 +62,8 @@ Blackwater.ocean = function (c, host) {
    vec2 n=a+.57*b+.29*f+.148*r;
    n.y+=wave.z*.28;
    float pull=field.w;
-   float rough=power*chop+crash*.58;
+   n.y+=pull*.49*sin(95.*length(vec2((u-head)*aspect,1.7*d))-t*6.);
+   float rough=power*chop+crash*.58+pull;
    float amount=rough*smoothstep(.0,.055,d);
 
    // Reflect a vector from the tilted surface into the same environment as the sky.
@@ -79,7 +81,7 @@ Blackwater.ocean = function (c, host) {
    // Narrow, branching submerged light along the ridges.
    float filaments=bell((a.x+b.y*.54+f.y*.12)*46.);
    col+=mix(tint,vec3(.51,.9,1.),.36)*voice*voice*power*filaments*(.12+.54*light);
-   col+=pull*.22*bell(d*6.)*vec3(.69,.92,1.);
+   col+=pull*(.44+sin(d*93.+t)*.11)*vec3(.69,.92,1.);
    if(wave.w>.001){
      // Draw the sleeve in the near-facing slope only. The lip folds
      // forward, streaking its colours down the face as the wave falls.

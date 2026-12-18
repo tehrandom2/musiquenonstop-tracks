@@ -134,7 +134,6 @@ NOBODY_VIS.blackwater = (() => {
       let floor = Infinity,
         top = 0,
         hit = 0,
-        energy = 0,
         sub = 0;
       for (let j = Math.max(0, Math.round(at - 0.29 * period)); j < Math.min(n, at + period); j++) {
         if (j < at - 0.045 * period) floor = Math.min(floor, low[j]);
@@ -142,10 +141,7 @@ NOBODY_VIS.blackwater = (() => {
           top = Math.max(top, low[j]);
           hit = Math.max(hit, low[j] - (low[j - 5] || 0));
         }
-        if (j >= at) {
-          energy += level[j] ** 2;
-          sub += low[j] ** 2;
-        }
+        if (j >= at) sub += low[j] ** 2;
       }
       // Require both a fast transient and a rise above the pre-beat
       // floor. This rejects sustained bass and high-only percussion.
@@ -153,36 +149,31 @@ NOBODY_VIS.blackwater = (() => {
       beats.push({
         time: at / 100,
         kick,
-        energy: Math.sqrt(energy / period) / ref,
         sub: Math.sqrt(sub / period) / ref
       });
       meter[i % 4] += Number(kick) + Math.min(2, hit / ref);
     }
     const first = meter.indexOf(Math.max(...meter));
-    const bars = [];
+    // Count four-bar groups from the start of each bass passage. A thin
+    // bar resets the count, so a break can change where the next one lands.
+    const bassBars = [];
     for (let i = first; i + 3 < beats.length; i += 4) {
-      const band = (key) => Math.sqrt(beats.slice(i, i + 4).reduce((sum, b) => sum + b[key] ** 2, 0) / 4);
-      bars.push({ time: beats[i].time, kick: beats[i].kick, energy: band('energy'), sub: band('sub') });
+      const power = beats.slice(i, i + 4).reduce((sum, b) => sum + b.sub ** 2, 0) / 4;
+      bassBars.push(power >= 0.3 ** 2);
     }
-    // Demand a strong section that lasts into the next bar. A lone loud
-    // hit or a sustained plateau cannot lift the wall.
     const drops = [];
-    for (let i = 3; i < bars.length - 1; i++) {
-      const b = bars[i],
-        last = bars[i - 1],
-        next = bars[i + 1];
-      if (!b.kick || b.energy < 0.55 || next.energy < 0.55) continue;
-      const jump = b.energy - last.energy,
-        returning = b.sub - last.sub;
-      const rising =
-        last.energy > bars[i - 2].energy &&
-        bars[i - 2].energy > bars[i - 3].energy &&
-        b.energy - bars[i - 3].energy > 0.32 &&
-        jump > 0.08 &&
-        returning > 0.12;
-      if (rising || (jump > 0.24 && returning > 0.21) || (returning > 0.32 && jump > 0.12)) {
-        drops.push(b.time);
-        beats[first + 4 * i].drop = true;
+    let start = 0;
+    for (let i = 0; i + 1 < bassBars.length; i++) {
+      if (!bassBars[i]) {
+        start = i + 1;
+        continue;
+      }
+      // The opening kick needs two bars of bass behind it. Skip isolated
+      // hits without moving the count to a later beat.
+      const downbeat = beats[first + 4 * i];
+      if ((i - start) % 4 === 0 && downbeat.kick && bassBars[i + 1]) {
+        downbeat.drop = true;
+        drops.push(downbeat.time);
       }
     }
     return { origin: offset / 100, first, beats, drops };
@@ -273,8 +264,9 @@ NOBODY_VIS.blackwater = (() => {
       s.power = follow(s.power, ease((loud - s.weather.threshold) / 0.29), loud > 0.22 ? 4.5 : 5.6);
       if (s.power < 0.003) s.power = 0;
       if (!reduced) s.time += dt * (0.16 + 0.84 * s.power);
-      s.wall = Math.max(0.32 * s.build, (0.32 + 0.68 * ease(s.drop / 0.14)) * (1 - ease((s.drop - 1.18) / 0.77)));
-      s.crash = ease((s.drop - 1.39) / 0.48) * (1 - ease((s.drop - 1.87) / 1.28));
+      const fall = s.drop - 3.68;
+      s.wall = Math.max(0.32 * s.build, (0.32 + 0.68 * ease(s.drop / 0.14)) * (1 - ease(fall / 0.77)));
+      s.crash = ease((fall - 0.21) / 0.48) * (1 - ease((fall - 0.69) / 1.28));
       if (reduced) {
         s.power = on ? 0.34 : 0;
         s.bass = 0.2;
@@ -451,6 +443,16 @@ NOBODY_VIS.blackwater = (() => {
     }
     ctx.putImageData(frame, 0, 0);
     g.drawImage(cv, 0, y, w, h - y);
+    if (s.grab) {
+      // Stretch the reflected horizon into a crest centred on the handle.
+      const center = w * s.head;
+      const radius = h / 9;
+      for (let x = Math.max(0, Math.floor(center - 2 * radius)); x < Math.min(w, center + 2 * radius); x++) {
+        const dx = (x - center) / radius;
+        const lift = Math.round(h * 0.08 * Math.exp(-dx * dx));
+        if (lift) g.drawImage(cv, (x / w) * W, 0, 1, H / 3, x, y - lift, 1, (h - y) / 3 + lift);
+      }
+    }
     if (s.wall > 0 && cover) {
       g.save();
       g.globalAlpha = s.wall * 0.84;

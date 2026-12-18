@@ -5,9 +5,9 @@ Choose **THEME → blackwater**, enter `theme blackwater` at the terminal, or op
 
 ## Listen
 
-- Drag along the horizon to seek. The water settles while you drag. Release
-  before a drop to see it again on the same downbeat. Left and
-  right jump five seconds. Swipe left or right across the water to change tracks.
+- Drag along the horizon to seek. A local crest follows your finger while the
+  rest of the water settles. Release before a wall to see it again on the same downbeat.
+  Left and right jump five seconds. Swipe left or right across the water to change tracks.
 - Space toggles playback. N and P step forward and back. Use the dial, wheel,
   or up and down arrows for volume. On desktop the speaker toggles mute.
 - Queue opens a horizontal strip of sleeves. Select a cover to play, press +
@@ -41,12 +41,14 @@ swells, highs lift the spray and sustained vocal-range energy lights veins
 on tracks marked as vocal. Each bar catches more light.
 
 On HTTP, the player decodes the current track at 12 kHz to locate attacks
-against its BPM. A low-frequency attack on a beat sends out a ring. Before
-a strong downbeat that starts a sustained jump in bass and energy, the water
-gathers over two bars. The crest reflects the sleeve and then breaks. Seeking
+against its BPM. A low-frequency attack on a beat sends out a ring. Count
+four bars at a time from the start of a bass passage. A kick on the first
+beat of each group lifts the wall if the bass carries through the first two
+bars. A thin bar resets the count. The water gathers over two bars and the
+crest reflects the sleeve at full height for 3.54 seconds before breaking. Seeking
 skips past events. With data saving enabled or decoding unavailable, the
 live analyser still checks kicks against the tempo. The wall stays down
-until the player can verify a drop from the track.
+until the player can verify the downbeat from the track.
 
 Loudness fades to a mirror, and reduced motion suppresses
 the waves' travel and the drop. The renderer lowers the drawing buffer
