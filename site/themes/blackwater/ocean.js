@@ -282,20 +282,36 @@ Blackwater.ocean = function (c, host) {
     gpu.render(scene, camera);
   }
   let request;
-  async function analyse(t) {
+  function analyse(t) {
     request?.abort();
+    request = new AbortController();
+    const { signal } = request;
+    const deck = c.deck;
+    // A seek may finish between two animation frames.
+    deck.addEventListener('seeking', s.scrub, { signal });
     if (c.fileMode() || navigator.connection?.saveData || !window.OfflineAudioContext) return;
-    const job = (request = new AbortController());
-    try {
-      const res = await fetch(c.src(t.slug), { signal: job.signal });
-      if (!res.ok) return;
-      const data = await res.arrayBuffer();
-      if (job.signal.aborted) return;
-      const audio = await new OfflineAudioContext(1, 1, 12000).decodeAudioData(data);
-      if (!job.signal.aborted && c.current() === t.slug) s.score = score(audio, t);
-    } catch {
-      // Offline, CORS or decode failure leaves the live clock running.
-    }
+    const url = new URL(c.src(t.slug), document.baseURI).href;
+    // Tuning calls us before assigning src. A crossfade can already have the
+    // whole song. Wait for a continuous buffer before reading the same range.
+    const events = ['loadedmetadata', 'progress', 'suspend'];
+    const ready = async () => {
+      const ranges = deck.buffered;
+      if (deck.currentSrc !== url || !Number.isFinite(deck.duration)) return;
+      if (!ranges.length || ranges.start(0) > 0 || ranges.end(0) < deck.duration - 0.05) return;
+      for (const event of events) deck.removeEventListener(event, ready);
+      try {
+        const res = await fetch(url, { signal, cache: 'force-cache', headers: { Range: 'bytes=0-' } });
+        if (!res.ok) return;
+        const data = await res.arrayBuffer();
+        if (signal.aborted) return;
+        const audio = await new OfflineAudioContext(1, 1, 12000).decodeAudioData(data);
+        if (!signal.aborted && c.current() === t.slug) s.score = score(audio, t);
+      } catch {
+        // Offline, CORS or decode failure leaves the live clock running.
+      }
+    };
+    for (const event of events) deck.addEventListener(event, ready, { signal });
+    ready();
   }
   setup();
   resize();
@@ -334,7 +350,7 @@ Blackwater.ocean = function (c, host) {
       };
     },
     frame(A, playing, now, reading) {
-      const dt = Math.min(0.12, Math.max(0, (now - last) * 0.001));
+      const elapsed = Math.max(0, (now - last) * 0.001);
       last = now;
       let vocal = 0,
         high = 0;
@@ -344,7 +360,7 @@ Blackwater.ocean = function (c, host) {
       // Demonstration bars and tuner noise are not musical events.
       const live = A.live && !A.tuning;
       s.step(
-        dt,
+        elapsed,
         playing && live && !c.deck.seeking,
         live ? A.bass : 0,
         live ? vocal : 0,
@@ -359,7 +375,7 @@ Blackwater.ocean = function (c, host) {
       resting = still;
       if (!still && reading && readingFrame++ % 3) return;
       if (gpu && !reading && scale > 0.56) {
-        total += dt;
+        total += Math.min(0.12, elapsed);
         if (++frames >= 45) {
           if (total > 1.02) {
             scale = Math.max(0.55, scale * 0.8);

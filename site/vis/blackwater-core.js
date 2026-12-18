@@ -213,14 +213,16 @@ NOBODY_VIS.blackwater = (() => {
       bassFloor = s.drops = s.kicks = 0;
     };
     s.track();
-    s.step = (dt, on, bass, voice, high, loud, reduced, position) => {
+    s.step = (elapsed, on, bass, voice, high, loud, reduced, position) => {
+      // Limit visual integration, never the time available for playback.
+      const dt = Math.min(0.12, elapsed);
       const follow = (v, x, k) => v + ((on ? x : 0) - v) * Math.min(1, dt * k);
-      const now = Number.isFinite(position) ? position : (previous ?? 0) + (on ? dt : 0);
+      const now = Number.isFinite(position) ? position : (previous ?? 0) + (on ? elapsed : 0);
       if (s.grab) {
         s.scrub();
         return;
       }
-      const seek = previous == null || now < previous || now - previous > dt + 0.15;
+      const seek = previous == null || now < previous || now - previous > elapsed + 0.15;
       const playing = on && !reduced && !seek;
       const active = playing && loud > 0.045;
       const map = s.score;
@@ -238,8 +240,11 @@ NOBODY_VIS.blackwater = (() => {
       } else if (map) {
         // Only forward playback across a scored downbeat starts a wall.
         // The playhead drives the entire envelope, even across a stalled frame.
-        const cue = map.beats[index];
-        if (cue?.kick && Math.floor((previous - map.origin) / period) < index) {
+        // A throttled tab can cross several beats in a single frame.
+        const first = Math.floor((previous - map.origin) / period) + 1;
+        for (let i = Math.max(0, first); i <= index && i < map.beats.length; i++) {
+          const cue = map.beats[i];
+          if (!cue.kick) continue;
           lastKick = cue.time;
           s.kicks++;
           if (cue.drop) {
