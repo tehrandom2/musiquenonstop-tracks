@@ -136,6 +136,7 @@ NOBODY.themes.blackwater = (() => {
       drag = e.pointerId;
       wave.setPointerCapture(drag);
       wave.classList.add('bw-active');
+      ocean.s.scrub();
       ocean.s.grab = 1;
       seek(e);
     });
