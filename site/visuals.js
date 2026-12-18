@@ -72,7 +72,7 @@ NOBODY.vis = (function () {
   /* ---- the analyser's numbers (5.2, 12.4): filled once a frame by A.update, drawn by the theme ---- */
   const A = {
     canvas: null, ctx2d: null, baseline: null, scope: null,
-    bands: 32, rows: 5, peaks: [], peakAt: [], vals: [], v64: new Float32Array(64), loud: 0, bass: 0, waveHead: 0,
+    bands: 32, rows: 5, peaks: [], peakAt: [], vals: [], v64: new Float32Array(64), loud: 0, bass: 0, low: 0, waveHead: 0,
     mode: 'bars', ghost: false, tuning: false, flip: false, flipUntil: 0, live: false,
     freq: null, time: null, zeroFrames: 0, bpm: 72, slugHash: 1, cell: { w: 10, h: 24 }, W: 600, H: 100
   };
@@ -118,6 +118,20 @@ NOBODY.vis = (function () {
     for (let i = i0; i <= i1; i++) if (freq[i] > m) m = freq[i];
     return m;
   }
+  // the unsmoothed low end. getByteTimeDomainData is not smoothed, so a drum's onset keeps its edge here where the byte FFT's .82
+  // smoothing blurs it and a loud mix saturates the 40-59 Hz bands. three one-poles near 120 Hz run over the whole buffer, then the RMS
+  // of the newest 1024 samples (about one cycle of a 50 Hz kick). add-only: nothing else reads it but the Apparition thump test
+  const LOW_N = 1024;
+  function lowRms(t, sr) {
+    const a = 1 - Math.exp(-2 * Math.PI * 120 / sr), from = t.length - LOW_N;
+    let p1 = 0, p2 = 0, p3 = 0, sum = 0;
+    for (let i = 0; i < t.length; i++) {
+      const x = (t[i] - 128) / 128;
+      p1 += a * (x - p1); p2 += a * (p1 - p2); p3 += a * (p2 - p3);
+      if (i >= from) sum += p3 * p3;
+    }
+    return Math.sqrt(sum / LOW_N);
+  }
   // once a frame: A.vals (the card's bands), A.v64 (the scene's), A.loud, A.bass, A.waveHead, from the analyser or the ghost
   A.update = function (now, deck) {
     const out = A.vals;
@@ -150,7 +164,7 @@ NOBODY.vis = (function () {
       if (A.tuning || live) {
         // while tuning the bars sit near full height, jittering (5.2)
         if (A.tuning) { for (let b = 0; b < A.bands; b++) out[b] = Math.max(out[b], 0.7 + Math.random() * 0.3); for (let b = 0; b < 64; b++) A.v64[b] = Math.max(A.v64[b], 0.5 + Math.random() * 0.5); }
-        A.loud = all / 64 / 255; A.bass = (A.v64[0] + A.v64[1] + A.v64[2] + A.v64[3]) / 4;
+        A.loud = all / 64 / 255; A.bass = (A.v64[0] + A.v64[1] + A.v64[2] + A.v64[3]) / 4; A.low = lowRms(A.time, sr);
         A.waveHead = (A.time[0] - 128) / 128;
         A.live = true; setBeat();
         return true;
@@ -179,7 +193,7 @@ NOBODY.vis = (function () {
       if (A.tuning) v = Math.max(v, 0.7 + Math.random() * 0.3);
       out[b] = v;
     }
-    A.loud = playing ? 0.35 + 0.25 * pulse : 0; A.bass = playing ? 0.3 + 0.6 * pulse : 0;
+    A.loud = playing ? 0.35 + 0.25 * pulse : 0; A.bass = playing ? 0.3 + 0.6 * pulse : 0; A.low = 0;
     A.waveHead = playing ? Math.sin(t * 7) * 0.5 * (0.5 + pulse) : 0;
     A.live = false; setBeat();
     return false;

@@ -79,6 +79,7 @@ NOBODY_VIS.blackwater = (() => {
     const n = Math.floor(size / 10);
 
     const low = new Float32Array(n),
+      deep = new Float32Array(n),
       level = new Float32Array(n),
       bright = new Float32Array(n);
     const win = Float32Array.from({ length: 40 }, (_, i) => 0.5 - 0.5 * Math.cos((2 * Math.PI * (i + 0.5)) / 40));
@@ -86,13 +87,14 @@ NOBODY_VIS.blackwater = (() => {
     for (let i = 2; i < n - 2; i++) {
       let total = 0,
         hi = 0,
-        bass = 0;
+        bass = 0,
+        sub = 0;
       const start = i * 10 - 20;
       for (let j = 0; j < 40; j++) {
         total += power[start + j] * win[j] ** 2;
         hi += edge[start + j] * win[j] ** 2;
       }
-      for (const c of coeff) {
+      coeff.forEach((c, k) => {
         let a = 0,
           b = 0;
         for (let j = 0; j < 40; j++) {
@@ -100,16 +102,21 @@ NOBODY_VIS.blackwater = (() => {
           b = a;
           a = z;
         }
-        bass += a * a + b * b - c * a * b;
-      }
+        const power = a * a + b * b - c * a * b;
+        bass += power;
+        if (k < 3) sub += power;
+      });
       low[i] = Math.sqrt(bass / 300);
+      deep[i] = Math.sqrt(sub / 300);
       level[i] = Math.sqrt(total / 15);
       bright[i] = Math.sqrt(hi / 15);
     }
-    return { low, level, bright };
+    return { low, deep, level, bright };
   }
+  // Thresholds for the drum shape, tuned on rendered tracks (site/tools/motion-replay.mjs).
+  const DRUM = { from: 0.35, to: 0.6, decay: 0.7, click: 0.08, strong: 0.5, fresh: 0.5, deep: 0.6, span: 2, company: 2, lockout: 10 };
   function score(audio, track) {
-    const { low, level, bright } = envelopes(audio);
+    const { low, deep, level, bright } = envelopes(audio);
     const n = low.length;
     if (n < 100) return null;
     const peak = (a) => Math.max(0.0001, a.slice().sort()[Math.floor(n * 0.95)]);
@@ -133,12 +140,19 @@ NOBODY_VIS.blackwater = (() => {
       const at = offset + i * period;
       let floor = Infinity,
         top = 0,
+        peak = 0,
         hit = 0,
-        sub = 0;
+        sub = 0,
+        shine = Infinity;
       for (let j = Math.max(0, Math.round(at - 0.29 * period)); j < Math.min(n, at + period); j++) {
-        if (j < at - 0.045 * period) floor = Math.min(floor, low[j]);
-        else if (j < at + 0.3 * period) {
-          top = Math.max(top, low[j]);
+        if (j < at - 0.045 * period) {
+          floor = Math.min(floor, low[j]);
+          shine = Math.min(shine, bright[j]);
+        } else if (j < at + 0.3 * period) {
+          if (low[j] > top) {
+            top = low[j];
+            peak = j;
+          }
           hit = Math.max(hit, low[j] - (low[j - 5] || 0));
         }
         if (j >= at) sub += low[j] ** 2;
@@ -153,6 +167,47 @@ NOBODY_VIS.blackwater = (() => {
       });
       meter[i % 4] += Number(kick) + Math.min(2, hit / ref);
     }
+    // Rings follow drums, found on the 10 ms frames and not on the beat grid, so a syncopated or drifting kick still
+    // sends one. A drum onset is a low peak that stands well above its own floor with a broadband click beside it.
+    // It either lets go of its low end (decay measured against that floor, so a drone under it does not count) or arrives
+    // with a strong click and fresh energy, which keeps a long 808 tail. A lone accent is a note unless the sub leads it.
+    const frames = [];
+    const tailFrom = Math.round(DRUM.from * period),
+      tailTo = Math.round(DRUM.to * period);
+    for (let i = 30; i < n - tailTo - 2; i++) {
+      let peak = true,
+        floor = Infinity,
+        shine = Infinity,
+        click = 0;
+      for (let j = i - 6; j <= i + 6; j++) if (low[j] > low[i] || (j > i && low[j] === low[i])) peak = false;
+      if (!peak || low[i] <= 0.38 * ref || low[i] - low[i - 6] <= 0.12 * ref) continue;
+      for (let j = i - 30; j <= i - 8; j++) {
+        floor = Math.min(floor, low[j]);
+        shine = Math.min(shine, bright[j]);
+      }
+      const rise = low[i] - floor;
+      if (rise <= 0.24 * ref) continue;
+      for (let j = i - 3; j <= i + 1; j++) click = Math.max(click, bright[j]);
+      const edge = (click - shine) / air;
+      if (edge <= DRUM.click) continue;
+      let tail = 0;
+      for (let j = i + tailFrom; j <= i + tailTo; j++) tail += low[j];
+      const decay = Math.max(0, tail / (tailTo - tailFrom + 1) - floor) / rise;
+      const fresh = edge > DRUM.strong && rise > DRUM.fresh * ref;
+      if (decay > DRUM.decay && !fresh) continue;
+      frames.push({ i, deep: deep[i] / low[i] });
+    }
+    const hits = [];
+    let previousHit = -Infinity;
+    frames.forEach((f, k) => {
+      if (f.i - previousHit < DRUM.lockout) return;
+      let near = 0;
+      for (const g of frames) if (g !== f && Math.abs(g.i - f.i) <= DRUM.span * period) near++;
+      if (f.deep >= DRUM.deep || near >= DRUM.company) {
+        hits.push((f.i - 5) / 100);
+        previousHit = f.i;
+      }
+    });
     const first = meter.indexOf(Math.max(...meter));
     // Count four-bar groups from the start of each bass passage. A thin
     // bar resets the count, so a break can change where the next one lands.
@@ -176,13 +231,15 @@ NOBODY_VIS.blackwater = (() => {
         drops.push(downbeat.time);
       }
     }
-    return { origin: offset / 100, first, beats, drops };
+    return { origin: offset / 100, first, beats, drops, hits };
   }
   function sea() {
     const s = { time: 0, grab: 0, head: 0.5 };
-    let previous, lastKick, period, hasVoice, bassFloor, low;
+    let previous, lastRing, period, hasVoice, bassFloor, highFloor, low, trend, armed, strikeLevel, lastStrike, strikes;
+    // One group of droplets per treble strike. Each group arcs for about a second, then waits.
+    const GROUPS = 8;
     function settle() {
-      lastKick = -Infinity;
+      lastRing = -Infinity;
       s.dropAt = null;
       s.kick = 3;
       s.drop = 9;
@@ -192,7 +249,12 @@ NOBODY_VIS.blackwater = (() => {
     // even for a tiny seek where the playhead moves by less than a frame.
     s.scrub = () => {
       previous = undefined;
-      s.power = s.bass = s.high = s.vocal = s.light = s.pulse = low = 0;
+      s.power = s.bass = s.high = s.vocal = s.light = s.pulse = s.swell = low = 0;
+      trend = s.trend = [];
+      armed = true;
+      strikeLevel = 0;
+      lastStrike = -Infinity;
+      s.spray = { age: new Float32Array(GROUPS).fill(9), power: new Float32Array(GROUPS), x: new Float32Array(GROUPS) };
       settle();
     };
     s.track = (t = {}) => {
@@ -201,7 +263,8 @@ NOBODY_VIS.blackwater = (() => {
       hasVoice = t.voice !== false;
       period = 60 / tempo(t);
       s.scrub();
-      bassFloor = s.drops = s.kicks = 0;
+      bassFloor = highFloor = s.drops = s.kicks = s.rings = s.strikes = 0;
+      strikes = random(s.weather.seed ^ 0x5ca1ab1e);
     };
     s.track();
     s.step = (elapsed, on, bass, voice, high, loud, reduced, position) => {
@@ -228,6 +291,7 @@ NOBODY_VIS.blackwater = (() => {
       if (!playing) {
         settle();
         bassFloor = bass;
+        highFloor = strikeLevel = high;
       } else if (map) {
         // Only forward playback across a scored downbeat starts a wall.
         // The playhead drives the entire envelope, even across a stalled frame.
@@ -236,26 +300,68 @@ NOBODY_VIS.blackwater = (() => {
         for (let i = Math.max(0, first); i <= index && i < map.beats.length; i++) {
           const cue = map.beats[i];
           if (!cue.kick) continue;
-          lastKick = cue.time;
           s.kicks++;
           if (cue.drop) {
             s.dropAt = cue.time;
             s.drops++;
           }
         }
+        // Rings come from the drum list, found apart from the beat grid. The wall still follows kicks.
+        for (const time of map.hits) {
+          if (time > now) break;
+          if (time <= previous) continue;
+          // one hit, one ring: the single front would cut the last one short
+          if (time - lastRing < 0.25) continue;
+          lastRing = time;
+          s.rings++;
+        }
         const next = map.drops.find((time) => time > now);
         if (next) s.build = ease(1 - (next - now) / (period * 8));
-      } else if (active && phase < 0.18 && bass > 0.38 && bass - bassFloor > 0.1 && now - lastKick > period * 0.6) {
+      } else if (
+        active &&
+        phase < 0.18 &&
+        bass > 0.38 &&
+        bass - bassFloor > 0.1 &&
+        high - highFloor > 0.05 &&
+        now - lastRing > period * 0.6
+      ) {
         // Until the song is decoded we can verify a kick, but not a drop.
-        lastKick = now - phase * period;
+        // Bass alone is a note. A drum brings a bright edge with it.
+        lastRing = now - phase * period;
         s.kicks++;
+        s.rings++;
       }
-      s.kick = Math.min(3, now - lastKick);
+      s.kick = Math.min(3, now - lastRing);
       s.drop = s.dropAt == null ? 9 : Math.min(9, now - s.dropAt);
-      previous = now;
+
       bassFloor = follow(bassFloor, bass, 9);
+      highFloor = follow(highFloor, high, 9);
       low = follow(low, bass, 8);
-      s.bass = low * (0.86 + 0.34 * s.pulse * ease((low - 0.3) / 0.3));
+      // The roll keeps its bass weight but no longer jumps on every beat.
+      s.bass = low;
+      // The swell follows what the low end holds. The minimum over a third of
+      // a second drops every kick spike and keeps a sustained note.
+      if (!active) trend.length = 0;
+      else if (now > previous) trend.push([now, bass]);
+      previous = now;
+      while (trend.length > 18 || (trend.length && now - trend[0][0] > 0.3)) trend.shift();
+      const held = trend.length ? Math.min(...trend.map((p) => p[1])) : 0;
+      s.swell = follow(s.swell, held, held > s.swell ? 1 / 0.4 : 1 / 0.6);
+      if (s.swell < 0.002) s.swell = 0;
+      // A strike is a bright rise over the recent level, not the level itself.
+      strikeLevel = follow(strikeLevel, high, 2);
+      for (let i = 0; i < GROUPS; i++) s.spray.age[i] = Math.min(9, s.spray.age[i] + dt);
+      const difference = high - strikeLevel;
+      const crossing = armed && difference > 0.065;
+      if (!playing || difference < 0.03) armed = true;
+      else if (crossing) armed = false;
+      if (active && crossing && high > 0.1 && now - lastStrike > 0.3) {
+        const group = s.strikes++ % GROUPS;
+        lastStrike = now;
+        s.spray.age[group] = 0;
+        s.spray.power[group] = ease((difference - 0.065) / 0.22);
+        s.spray.x[group] = 0.1 + 0.8 * strikes();
+      }
       // No isolated stems. Gate midrange presence by the catalogue voice
       // flag and suppress bright, percussive material in that same band.
       const presence = ease((voice - 0.36) / 0.29) * ease((voice - high * 0.52 - 0.12) / 0.3);
@@ -270,6 +376,7 @@ NOBODY_VIS.blackwater = (() => {
       if (reduced) {
         s.power = on ? 0.34 : 0;
         s.bass = 0.2;
+        s.swell = 0;
         s.high = s.vocal = 0;
       }
     };
@@ -415,10 +522,24 @@ NOBODY_VIS.blackwater = (() => {
       buf = frame.data;
     const W = cv.width,
       H = cv.height;
+    // Two broad masses of near water rise with a held bass note. The same
+    // shape as the shader: a product of a column curve and a row curve.
+    const bell = (x) => Math.exp(-x * x),
+      aspect = w / h,
+      body = (a > 0.01 ? ease((s.swell - 0.2) / 0.7) : 0) * ease(a / 0.3) * (1 - ease(s.wall / 0.2)) * (1 - ease(s.crash / 0.25));
+    const colA = new Float32Array(W),
+      colB = new Float32Array(W);
+    for (let f = 0; f < W; f++) {
+      const u = f / W;
+      colA[f] = bell((u - 0.3 - 0.06 * Math.sin(t * 0.07)) * aspect * 1.7) * 0.82;
+      colB[f] = bell((u - 0.73 - 0.05 * Math.sin(t * 0.05 + 2)) * aspect * 1.6) * 0.66;
+    }
     for (let i = 0, j = 0; i < H; i++) {
       const d = (i / H) * (1 - horizon),
         z = 1 / (d + 0.035),
-        amp = h * a * Math.min(1, d * 16) * (0.055 + wx.depth * s.bass * 0.16);
+        rowA = bell((d - 0.38) * 3.4),
+        rowB = bell((d - 0.3) * 3.6),
+        amp = h * a * Math.min(1, d * 16) * (0.055 + wx.depth * s.bass * 0.055);
       const r1 = ((48 * z + t * 14) & 255) * 256,
         r2 = ((117 * z - t * 22) & 255) * 256,
         r3 = ((260 * z + t * 31) & 255) * 256;
@@ -430,11 +551,13 @@ NOBODY_VIS.blackwater = (() => {
           tile[r1 + (x & 255)] +
           0.54 * tile[r2 + ((x * 2.31 + t * 9) & 255)] +
           0.26 * tile[r3 + ((x * 5.4 - t * 17) & 255)];
-        const k = Math.min(y - 1, Math.abs(d * h + amp * v) | 0),
+        const lump = body * (colA[f] * rowA + colB[f] * rowB);
+        const k = Math.min(y - 1, Math.abs(d * h + amp * v + lump * h * 0.1) | 0),
           l = Math.min(w - 1, Math.max(0, (u * w + amp * v * 0.42) | 0));
         const offset = 4 * ((y - 1 - k) * w + l);
         const gain =
-          (1 + 0.07 * s.light) * (0.98 - d * 0.91) * (1 - a * 0.34 + v * a * 0.36) + a * Math.max(0, 1 - k / 18);
+          (1 + 0.07 * s.light + 0.12 * lump) * (0.98 - d * 0.91) * (1 - a * 0.34 + v * a * 0.36) +
+          a * Math.max(0, 1 - k / 18);
         buf[j] = src[offset] * gain;
         buf[j + 1] = src[offset + 1] * gain + 2;
         buf[j + 2] = src[offset + 2] * gain + 5;
@@ -473,9 +596,14 @@ NOBODY_VIS.blackwater = (() => {
     }
     const ring = (x, k) => {
       if (k >= 1) return;
-      g.strokeStyle = 'rgba(218,242,255,' + (1 - k) * 0.81 + ')';
       g.beginPath();
       g.ellipse(x, y + h * 0.052, k * w * 0.55 + 1, k * h * 0.18 + 1, 0, 0, Math.PI * 2);
+      // A soft wide stroke under the line gives its leading edge some light.
+      g.strokeStyle = 'rgba(190,228,255,' + (1 - k) * 0.28 + ')';
+      g.lineWidth = 5;
+      g.stroke();
+      g.strokeStyle = 'rgba(232,247,255,' + (1 - k) * 0.9 + ')';
+      g.lineWidth = 1;
       g.stroke();
     };
     if (a && s.kick < 0.56) ring(w * wx.sun, s.kick);

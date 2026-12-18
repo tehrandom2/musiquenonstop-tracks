@@ -44,8 +44,18 @@ projection with the caller's frequency bytes and clock.
 The deck clock and track BPM keep the pulse going between kicks. Repeated bass
 and loudness attacks gradually align the beat. Each beat lifts the surface and
 nudges the turn, with a stronger nudge every four beats. The turn builds with
-intensity and settles on pause. Run `node site/tools/check-apparition-pulse.mjs`
-to check timing, silence, seeking and reduced motion without audio.
+intensity and settles on pause. The outward ring never follows the clock: it
+leaves only on a thump, a fast rise in bass over the bass floor of the quarter
+second before, above a level gate and a short lockout. Threads need the
+catalogue's voice flag and sustained midrange with percussion discounted. A
+few fixed roots on the surface pay out strands of particles that retract
+between phrases, and an instrumental never shows one. Run
+`node site/tools/check-apparition-pulse.mjs` to check timing, thumps, threads,
+silence, seeking and reduced motion without audio.
+`node site/tools/motion-replay.mjs` replays a song through both cores and scores
+rings, droplets, swells and threads against events found in the audio.
+`node site/tools/motion-strips.mjs` captures before and after frame strips in
+muted headless Chromium.
 
 The station supplies the analyser, cover URLs, queue, playback and Media Session.
 The theme receives a fraction-based seek, a batch queue action, and the optional

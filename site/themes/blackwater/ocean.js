@@ -8,7 +8,7 @@ Blackwater.ocean = function (c, host) {
     reduced = matchMedia('(prefers-reduced-motion: reduce)');
   host.append(env);
   const common = `
- uniform float clock,aspect,horizon,eye,power,bass,voice,high,kick,lift,crash,head,grab,wind,depth,chop,gloss;
+ uniform float clock,aspect,horizon,eye,power,bass,mass,voice,high,kick,lift,crash,head,grab,wind,depth,chop,gloss;
  uniform sampler2D ripples;
  vec2 project(vec2 p){return vec2(2.*p.x-1.,1.-2.*(p.y+horizon));}
  float bell(float d){return exp(-d*d);}
@@ -18,6 +18,7 @@ Blackwater.ocean = function (c, host) {
     `
  varying vec4 field;
  varying vec4 wave;
+ varying vec2 extra;
  void main(){
    float u=uv.x;
    float d=.75*pow(uv.y,1.42);
@@ -32,8 +33,18 @@ Blackwater.ocean = function (c, host) {
    vec2 drift=vec2(wind,.77)*t;
    float big=sin(dot(p,vec2(2.12,4.2))+t*1.24)+.53*sin(dot(p,vec2(-3.8,6.7))-t*1.71);
    vec2 swell=texture2D(ripples,p*.043+drift*.021).xy-.5;
-   float height=(.067*big+.26*swell.y)*(.37+bass*depth)+impact*.19;
+   // The clock rolls the sea. Bass leans on it only a little.
+   float height=(.067*big+.26*swell.y)*(.37+.3*bass*depth)+impact*.19;
    float surface=height*d*power*smoothstep(0.,.05,d);
+   // A held bass note lifts two broad masses of the near water and keeps them up.
+   // the mass gives way to the wall: gone while it gathers, stands and breaks, back after the crash
+   float body=smoothstep(.15,.75,mass)*smoothstep(0.,.3,power)*(1.-smoothstep(0.,.2,lift))*(1.-smoothstep(0.,.25,crash));
+   float lump=bell((u-.3-.06*sin(t*.07))*aspect*1.7)*bell((d-.38)*3.4)*.82+bell((u-.73-.05*sin(t*.05+2.))*aspect*1.6)*bell((d-.3)*3.6)*.66;
+   surface+=body*lump*.26;
+   // The leading edge of the kick ring carries a little light of its own.
+   float edge=bell((front-.035)*22.)-.65*bell((front+.03)*30.);
+   edge*=exp(-max(0.,kick-.25)*4.)*step(kick,.7)*smoothstep(0.,.05,d);
+   extra=vec2(edge,body*lump);
    float ridge=sin(u*aspect*14.+t)+.42*sin(u*aspect*37.-1.9*t)+.29*sin(u*aspect*87.+t*3.);
    float raised=lift*crest*(.45+.039*ridge+.032*swell.x);
    // The handle lifts only the water beneath it, even with the music suspended.
@@ -49,6 +60,7 @@ Blackwater.ocean = function (c, host) {
  uniform float artwork;
  varying vec4 field;
  varying vec4 wave;
+ varying vec2 extra;
  void main(){
    float u=field.x, d=field.z, y=field.y, t=clock;
    vec2 p=wave.xy;
@@ -82,6 +94,9 @@ Blackwater.ocean = function (c, host) {
    float filaments=bell((a.x+b.y*.54+f.y*.12)*46.);
    col+=mix(tint,vec3(.51,.9,1.),.36)*voice*voice*power*filaments*(.12+.54*light);
    col+=pull*(.44+sin(d*93.+t)*.11)*vec3(.69,.92,1.);
+   col+=vec3(.58,.82,1.)*extra.x*(.34+.4*light);
+   col+=tint*extra.y*(.1+.3*light);
+   col*=1.-.22*extra.y*smoothstep(.5,0.,light);
    if(wave.w>.001){
      // Draw the sleeve in the near-facing slope only. The lip folds
      // forward, streaking its colours down the face as the wave falls.
@@ -101,20 +116,34 @@ Blackwater.ocean = function (c, host) {
   const sprayVertex =
     common +
     `
+ uniform float sprayAge[8];
+ uniform float sprayPower[8];
+ uniform float sprayX[8];
  varying float opacity;
  void main(){
-   float stepTime=clock*(.55+position.z*.31)+position.y;
-   float k=fract(stepTime);
-   float height=4.*k*(1.-k);
-   float u=position.x;
+   // One group per treble strike: a few drops leave the water, arc and fall, then wait.
+   int group=int(floor(position.y*8.));
+   float age=sprayAge[group];
+   float strength=sprayPower[group];
+   float life=.8+.4*position.z;
+   float k=age/life;
+   float chosen=fract(position.y*8.);
+   if(k>=1.||chosen>.14+.3*strength){
+     opacity=0.;
+     gl_PointSize=0.;
+     gl_Position=vec4(2.,2.,2.,1.);
+     return;
+   }
+   float spread=fract(position.x*53.3);
+   float arc=4.*k*(1.-k);
+   float u=sprayX[group]+(spread-.5)*.22+k*(position.z-.5)*.1;
    float ridge=sin(u*aspect*14.+clock)+.42*sin(u*aspect*37.-1.9*clock)+.29*sin(u*aspect*87.+clock*3.);
    float top=lift*(.45+.039*ridge);
-   float energy=high*high*1.18;
-   float d=.034+position.z*.18-top-energy*height*(.11+position.y*.33);
-   u+=k*(position.z-.5)*.076;
-   opacity=smoothstep(0.,.14,k)*(1.-smoothstep(.66,1.,k))*min(1.,energy*2.1);
+   float throwUp=(.05+.2*strength)*(.4+.6*spread);
+   float d=.034+position.z*.18-top-throwUp*arc;
+   opacity=smoothstep(0.,.1,k)*(1.-smoothstep(.62,1.,k))*min(1.,.55+strength);
    gl_Position=vec4(project(vec2(u,d)),0.,1.);
-   gl_PointSize=1.+position.z*position.z*3.4;
+   gl_PointSize=1.7+position.z*position.z*3.2;
  }`;
   const sprayFragment = `
  varying float opacity;
@@ -191,10 +220,11 @@ Blackwater.ocean = function (c, host) {
     const art = new T.Texture(cover);
     if (cover) art.needsUpdate = true;
     uniforms = { skyMap: { value: skyMap }, art: { value: art }, ripples: { value: texture(T) } };
-    for (const key of 'clock aspect horizon eye power bass voice high kick lift crash head grab wind depth chop gloss artwork'.split(
+    for (const key of 'clock aspect horizon eye power bass mass voice high kick lift crash head grab wind depth chop gloss artwork'.split(
       ' '
     ))
       uniforms[key] = { value: 0 };
+    for (const key of ['sprayAge', 'sprayPower', 'sprayX']) uniforms[key] = { value: new Float32Array(8) };
     const material = new T.ShaderMaterial({
       uniforms,
       vertexShader: vertex,
@@ -267,6 +297,7 @@ Blackwater.ocean = function (c, host) {
       eye: wx.sun,
       power: s.power,
       bass: s.bass,
+      mass: s.swell,
       voice: s.vocal,
       high: s.high,
       kick: s.kick,
@@ -281,6 +312,9 @@ Blackwater.ocean = function (c, host) {
       artwork: cover ? 1 : 0
     };
     for (const k in values) uniforms[k].value = values[k];
+    uniforms.sprayAge.value = s.spray.age;
+    uniforms.sprayPower.value = s.spray.power;
+    uniforms.sprayX.value = s.spray.x;
     gpu.render(scene, camera);
   }
   let request;
@@ -399,6 +433,9 @@ Blackwater.ocean = function (c, host) {
       light: s.light,
       pulse: s.pulse,
       kicks: s.kicks,
+      rings: s.rings,
+      strikes: s.strikes,
+      swell: s.swell,
       drops: s.drops,
       dropAt: s.dropAt,
       drop: s.drop,

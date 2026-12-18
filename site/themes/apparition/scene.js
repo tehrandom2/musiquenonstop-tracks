@@ -14,7 +14,9 @@ Apparition.scene = function (ctx, host, wheel, timeline) {
     last,
     e,
     lost = false;
-  let target, hues, duration, slug, colors, oldColors, count, pixel;
+  let target, hues, duration, slug, colors, oldColors, count, pixel, serial;
+  const rootsArray = new Float32Array(21),
+    rootPoint = [0, 0, 0];
   let total = 0,
     samples = 0,
     peel = 0,
@@ -32,14 +34,25 @@ Apparition.scene = function (ctx, host, wheel, timeline) {
   const vertex = `
     attribute vec3 origin, alternate, destination, tint;
     attribute vec4 noise;
+    attribute float serial;
     uniform vec2 screen;
     uniform vec3 wheel;
     uniform vec4 waveBox, art, deckBox;
-    uniform float cy, radius, alpha, unfold, intro, time, bass, vocal, shock, pixel, gain;
+    uniform float cy, radius, alpha, unfold, intro, time, bass, shock, pixel, gain;
+    uniform float threadAmt, strands, run;
+    uniform vec3 roots[7];
     uniform float peel, grab, dissolve, pulse, rotation;
     uniform vec3 previousA, previousB, colorA, colorB;
     varying vec3 light;
     mat2 turn(float a) { float c=cos(a), s=sin(a); return mat2(c,s,-s,c); }
+    // A strand leaves its fixed root outward on a smooth curl; t is 0 at the root and 1 at the tip.
+    vec3 strandPoint(vec3 r, float k, float t, float tm) {
+      vec3 n=normalize(r+vec3(1e-4));
+      vec3 b=normalize(vec3(n.y*.5-n.z*.8, n.z*.3-n.x*.5, n.x*.8-n.y*.3)+vec3(1e-5));
+      vec3 c=cross(n,b);
+      float a=sin(t*4.+k*1.7+tm*.45), d=sin(t*3.1+k*2.9-tm*.38);
+      return r+n*(.95*t)+(b*a+c*d)*(.2*t);
+    }
     void main(){
       float u=noise.x, v=noise.y, s=noise.z, l=noise.w;
       float t=mix(alpha,max(0.,(alpha-.092)/.908),intro);
@@ -47,9 +60,19 @@ Apparition.scene = function (ctx, host, wheel, timeline) {
       vec3 pos=mix(origin,mix(position,alternate,unfold),f);
       float distanceToFront=abs(length(pos)-shock);
       float rim=1.-smoothstep(.0,.1,distanceToFront);
-      float thread=step(.83,s)*sin(pos.x*9.+pos.z*4.+time*1.8);
+      // A run of particles belongs to each strand. Threads take them out from the root, tip last.
+      float strand=0.;
+      float sk=floor(serial/run);
+      if(threadAmt>0. && sk<strands){
+        float tp=(serial-sk*run)/run;
+        float m=(1.-smoothstep(threadAmt-.05,threadAmt,tp))*smoothstep(.9,1.,f);
+        if(m>0.){
+          pos=mix(pos,strandPoint(roots[int(sk)],sk,tp,time)+(vec3(u,v,s)-.5)*.014,m);
+          strand=m;
+        }
+      }
       float fabric=sin(8.*pos.y+time)*.018;
-      pos*=.89+.17*bass+.115*pulse+.034*rim+vocal*.28*thread+fabric;
+      pos*=.89+.17*bass+.115*pulse+.034*rim+fabric;
       pos.yz=turn(.48+.45*sin(time*.16))*pos.yz;
       pos.xz=turn(.54*sin(time*.113))*pos.xz;
       pos.xy=turn(rotation)*pos.xy;
@@ -90,8 +113,9 @@ Apparition.scene = function (ctx, host, wheel, timeline) {
       float band=smoothstep(-.72,.72,pos.y+.4*pos.x+.19*sin(pos.z*7.+time*.35)+.3*(s-.5));
       vec3 col=mix(mix(previousA,previousB,band),mix(colorA,colorB,band),f);
       float core=pow(v,7.);
-      col=mix(col,vec3(1.),.36*core+rim*.33);
-      float power=(.23+.52*core+.48*l)*(.68+pos.z*.56)*(.94+rim*.64+abs(thread)*vocal);
+      col=mix(col,vec3(1.),.36*core+rim*.33+.2*strand);
+      float power=(.23+.52*core+.48*l)*(.68+pos.z*.56)*(.94+rim*.64);
+      power*=1.+.5*strand;
       power*=mix(1.,.48,fog)*(1.-.28*spread);
       power*=1.+.42*pulse*(1.-peel)*(1.-fog)*(1.-m)*(1.-jog);
       col=mix(col,tint*1.8,flight);
@@ -105,7 +129,7 @@ Apparition.scene = function (ctx, host, wheel, timeline) {
         else light*=.66*(1.-fract(time*.54+u));
       }
       gl_Position=vec4(p/screen*vec2(2.,-2.)+vec2(-1.,1.),0.,1.);
-      gl_PointSize=pixel*mix((1.24+1.45*v+core*1.65)*depth+fog*3.*u,4.,flight);
+      gl_PointSize=pixel*mix((1.24+1.45*v+core*1.65)*(1.+.25*strand)*depth+fog*3.*u,4.,flight);
       if(intro>.5 && t<.05 && u<.015) {
         gl_PointSize+=pixel*26.*(1.-t*20.);
         light*=.002;
@@ -166,10 +190,12 @@ Apparition.scene = function (ctx, host, wheel, timeline) {
     }
     count = gpu ? (innerWidth < 700 ? 24000 : 100000) : innerWidth < 700 ? 8000 : 18000;
     e = engine(count);
+    serial = Float32Array.from({ length: count }, (_, i) => i);
     target = new Float32Array(count * 3);
     hues = new Float32Array(count * 3);
     if (gpu) {
       buffer('noise', e.data, 4);
+      buffer('serial', serial, 1);
       buffer('destination', target);
       buffer('tint', hues);
     }
@@ -252,8 +278,10 @@ Apparition.scene = function (ctx, host, wheel, timeline) {
     if (!e.to) return;
     const dt = Math.max(0, Math.min(0.12, (now - last) / 1000));
     last = now;
-    let vocal = 0;
+    let vocal = 0,
+      high = 0;
     for (let i = 24; i <= 44; i++) vocal += A.v64[i] / 21;
+    for (let i = 48; i <= 60; i++) high += A.v64[i] / 13;
     e.duration = duration;
     // A genuinely silent analyser can switch to the station's synthetic bars.
     const silent = !A.live && (A.zeroFrames > 0 || A.ghostReason === 'silent graph');
@@ -264,7 +292,9 @@ Apparition.scene = function (ctx, host, wheel, timeline) {
       silent ? 0 : vocal,
       silent ? 0 : A.loud,
       reduced.matches,
-      ctx.deck.currentTime
+      ctx.deck.currentTime,
+      silent ? 0 : high,
+      silent ? 0 : A.low || 0
     );
     const step = (p, yes, rate) => (reduced.matches ? +!!yes : clamp(p + dt * rate * (yes ? 1 : -1)));
     peel = step(peel, state.gallery, 1.25);
@@ -310,7 +340,10 @@ Apparition.scene = function (ctx, host, wheel, timeline) {
       intro: Number(e.first),
       time: e.time,
       bass: e.bass,
-      vocal: e.vocal,
+      threadAmt: e.thread,
+      strands: e.strands,
+      run: e.run,
+      roots: rootsArray,
       shock: e.wave,
       pulse: e.pulse,
       rotation: e.rotation,
@@ -324,6 +357,7 @@ Apparition.scene = function (ctx, host, wheel, timeline) {
       colorA: colors[0],
       colorB: colors[1]
     };
+    for (let k = 0; k < e.strands; k++) rootsArray.set(e.rootPos(k, rootPoint), k * 3);
     for (const key in uniforms) (material.uniforms[key] ||= {}).value = uniforms[key];
     geometry.setDrawRange(0, count);
     gpu.render(scene, camera);
@@ -367,6 +401,8 @@ Apparition.scene = function (ctx, host, wheel, timeline) {
       phase: e.phase,
       bass: e.bass,
       vocal: e.vocal,
+      thread: e.thread,
+      strands: e.strands,
       mix: e.mix,
       palette: e.palette,
       time: e.time

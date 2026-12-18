@@ -36,18 +36,24 @@ of the sleeve sets the hue. Onsets, bass content, brightness and LUFS affect
 surface chop, swells, highlights and the threshold for stillness.
 
 Three.js renders a projected 228 × 144 grid, or 112 × 96 below 700 CSS pixels.
-The grid samples a tile of wave slopes and the sky texture. Bass sets the
-swells, highs lift the spray and sustained vocal-range energy lights veins
-on tracks marked as vocal. Each bar catches more light.
+The grid samples a tile of wave slopes and the sky texture. A held bass note
+lifts two broad masses of the near water and keeps them up until the note
+ends: the swell follows the low end over several beats with kick spikes
+removed. The clock rolls the rest of the sea. A sudden rise in treble over its
+recent level throws one group of droplets that arcs for about a second and
+falls. Hiss and steady hats throw nothing. Sustained vocal-range energy lights
+veins on tracks marked as vocal. Each bar catches more light.
 
 On HTTP, the player decodes the current track at 12 kHz to locate attacks
-against its BPM. A low-frequency attack on a beat sends out a ring. Count
+against its BPM. A low-frequency attack on a beat that dies away and clicks
+like a drum sends out a ring, so a bass note or a soft accent sends none. Count
 four bars at a time from the start of a bass passage. A kick on the first
 beat of each group lifts the wall if the bass carries through the first two
 bars. A thin bar resets the count. The water gathers over two bars and the
 crest reflects the sleeve at full height for 3.54 seconds before breaking. Seeking
 skips past events. With data saving enabled or decoding unavailable, the
-live analyser still checks kicks against the tempo. The wall stays down
+live analyser still checks kicks against the tempo and asks for a bright rise
+beside the bass. The wall stays down
 until the player can verify the downbeat from the track.
 
 Loudness fades to a mirror, and reduced motion suppresses
