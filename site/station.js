@@ -626,7 +626,7 @@
     markRows();
     const started = performance.now();
     const from = 86.4 + Math.random() * 4.8;
-    let ready = false, timeUp = false, failed = false;
+    let ready = false, timeUp = false, failed = false, retried = false;
     deck.pause();
     // from a file URL the deck is not in the graph (5.1), and a crossorigin element cannot load file-to-file
     if (FILE && deck.hasAttribute('crossorigin')) deck.removeAttribute('crossorigin');
@@ -634,7 +634,12 @@
     deck.src = src;
     deck.load();
     function onReady() { ready = true; cleanup(); go(); }
-    function onError() { onFail(null); }
+    /* a load the browser drops at once (issue #290: its media request cancelled before any data, MEDIA_ERR_SRC_NOT_SUPPORTED a
+       moment after load(), seen in Chromium) gets one more try before it counts as a failure; a file that is not there fails again */
+    function onError() {
+      if (!retried && !ready && !failed && token === S.tuningToken && performance.now() - started < 3000) { retried = true; deck.src = src; deck.load(); return; }
+      onFail(null);
+    }
     function onFail(why) {
       if (failed) return;
       failed = true; cleanup(); clearTimeout(failTimer);
