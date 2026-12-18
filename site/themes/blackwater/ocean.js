@@ -196,7 +196,10 @@ Blackwater.ocean = function (c, host) {
     total = 0,
     frames = 0,
     resting = false,
-    readingFrame = 0;
+    readingFrame = 0,
+    // Pixel size of the sky and cover last sent to the GPU.
+    skySize = null,
+    artSize = null;
   function setup() {
     const T = c.libs()?.THREE;
     canvas = document.createElement('canvas');
@@ -213,6 +216,7 @@ Blackwater.ocean = function (c, host) {
       setup();
       resize();
     };
+    skySize = artSize = null;
     scene = new T.Scene();
     camera = new T.Camera();
     const skyMap = new T.CanvasTexture(env);
@@ -264,10 +268,17 @@ Blackwater.ocean = function (c, host) {
     }
     canvas.remove();
     gpu = g = null;
+    skySize = artSize = null;
   }
   function environment() {
     sky(env, innerWidth, innerHeight, s.weather);
-    if (gpu) uniforms.skyMap.value.needsUpdate = true;
+    if (gpu) {
+      // three allocates texture storage once, at the first size, so a new size needs a new GL texture.
+      const size = env.width + 'x' + env.height;
+      if (size !== skySize) uniforms.skyMap.value.dispose();
+      skySize = size;
+      uniforms.skyMap.value.needsUpdate = true;
+    }
     draw();
   }
   function resize() {
@@ -376,6 +387,10 @@ Blackwater.ocean = function (c, host) {
           s.weather.hue = sample(img, s.weather.hue);
           cover = img;
           if (gpu) {
+            // Same storage rule as the sky: a cover of another size needs a new GL texture.
+            const size = img.naturalWidth + 'x' + img.naturalHeight;
+            if (size !== artSize) uniforms.art.value.dispose();
+            artSize = size;
             uniforms.art.value.image = img;
             uniforms.art.value.needsUpdate = true;
           }
