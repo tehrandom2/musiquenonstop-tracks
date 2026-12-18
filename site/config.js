@@ -34,5 +34,5 @@ window.NOBODY_CONFIG = {
   themeStart: { campfire: "the-long-way-up" },
   crossfade: 4,
   source: "https://github.com/tehrandom2/nobody-fm",
-  hubUrl: "https://advancedstudios.net/music-videos/"
+  hubUrl: "https://advancedstudios.net/music/"
 };
