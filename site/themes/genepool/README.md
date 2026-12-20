@@ -6,6 +6,17 @@ Media Session and crossfades.
 
 ## Explore
 
+- **Menagerie** opens on **All life**, with one recording per body plan.
+  Choose **View lineage** to explore the centre specimen’s family.
+  Each album has its own genome. Volumes in a collection share one
+  browsing group and retain their individual genomes. Solid
+  links connect remixes to parents. Dotted links show album kin. Singles
+  without a family live alone. Hover, focus or hold to see a label.
+- Swipe, scroll or press left and right to move through groups. The outer
+  skip buttons jump a whole lineage. Up and down select a creature. Click,
+  tap or press Enter to play in album or collection order. Escape returns to
+  the player. The menagerie draws at most nine creatures, five on phones.
+
 - **Family tree** or L opens the current recording. Solid lines trace
   recorded parents, remixes and siblings. Dotted lines lead to **Related**
   suggestions. Their labels name shared traits. Use the branch button to
@@ -19,7 +30,7 @@ Media Session and crossfades.
 - Tap a recording to play it. Hold or choose the opposing arrows to compare
   recipes. The old values are struck through. The playing title opens its
   recipe and the full notes are available at the bottom.
-- Swipe sideways or choose + to queue a recording. **Group related**
+- In the lists, swipe sideways or choose + to queue a recording. **Group related**
   puts picks from the same founding album or family together, in order of
   first appearance. This also changes their playback order. The station
   rotation follows your picks.
@@ -31,39 +42,46 @@ Media Session and crossfades.
 
 ## What moves
 
-A short double helix grows from a fixed root. Each point on the trunk, forks
-and leaves has a birth time and a distance along its vein. The deck position
-reveals progressively more of these paths. Seeking backward hides the newer
-growth, and returning to the same position restores it.
+The bright strand shows the latest six codons folding into tissue. Each bead
+represents one melody note. Pitch class, octave and a three-way duration
+bucket choose one of twenty amino acid letters. This is a visual encoding.
+Three notes form a codon. Runs of at least 3.2 notes per second form
+helices, slower lines form sheets and gaps over 520 ms create loops.
+The root and chord quality determine turn, colour and pairing. Completed
+codons leave ribs behind even after they leave the visible strand.
 
-The founder’s seed, prompt and slug determine the trunk, lean and branching
-pattern. Album and onset density affect the turns and rungs. Boominess
-affects leaf width. Brightness, loudness and cover colours affect the light.
-During the first 4.35 seconds of a recorded child, the parent strand divides.
-The child inherits its scaffold and changes curvature, reach and colour.
+- The album selects an annelid, arthropod, colony, many-headed hydra,
+  medusa, nautilus, cephalopod, winged animal, mycelial network or
+  chimera. Each recording has its own curvature, eyes and frill.
+  Remixes inherit successive changes to the founder, including mutations
+  seeded by the recipe edit. Menagerie previews show the mature plan
+  without fetching other recordings’ analyses.
+- A single cell divides as notes and sustained energy accumulate. When
+  both signals are available, 48% of growth comes from notes weighted
+  by velocity and duration. The rest follows the integrated mix and
+  melodic stem, so an instrumental ending can continue to build tissue.
+  Phrases leave chambers along the body. Where the analysis has no
+  phrase grid, rests and groups of four codons mark these sites. A build
+  lays down shell plates. Drops add claws, breaks add eyes on membranes
+  and vocal phrases grow ciliated tendrils. Section energy sets reach.
+- Sustained bass contracts the segments. A wave travels along the body
+  every sixteen beats. Pitch steers the leading edge. Melody level
+  extends tendrils and spectral brightness picks out membrane details.
+  Integrated signal energy carries the viewpoint around a projected
+  skeleton as it coils. The view pulls back as the cell grows.
+- Kick, snare and hat events send light along different nerves. Below
+  0.35 pulse confidence there are no packets. Melody and harmony carry
+  the motion through beatless passages.
 
-On HTTP the theme decodes the current track at 12 kHz and reads Blackwater’s
-10 ms envelopes and off-grid kick times.
+The theme compiles the shared feature file once per track. The canvas
+reads the resulting envelopes and event history at the deck position.
+The waveform uses the mix level with gaps at section boundaries.
+Reduced motion suppresses steering, contractions and traveling impulses.
 
-- The trunk extends with elapsed track time. New limbs start at detected
-  drops and changes in bass, level, treble or vocal range between adjacent
-  pairs of bars. Sparse passages also grow shoots at intervals.
-- Kicks launch packets of cells from the seed. Each packet moves along both
-  sides of the helix and splits into the emerging branches. A second packet
-  can follow the first on close hits.
-- Low frequencies bend the stem and branches. The first 110 ms of drum
-  spikes are suppressed in this signal.
-- Sustained midrange energy opens leaf membranes on vocal recordings.
-  Instruments can contribute in this band. Treble attacks spark at the tips.
-- The waveform shows RMS energy. Scrubbing samples the same envelopes, pulse
-  positions and branch ages at the target time.
-
-With data saving, file URLs or a failed decode, a ruler replaces the waveform.
-The live analyser can still drive the body and detect attacks when available.
-Reduced motion suppresses travel and division. The renderer reduces resolution
-and mesh density on slow frames. Phones use two levels of forks instead of
-three. Canvas draws a vector projection on WebGL loss or without Three.js.
-The standalone visualizer uses the same vector skeleton and incoming bytes.
+With data saving, file URLs or missing analysis, a ruler replaces the
+waveform. The live analyser drives a simpler creature when a signal is
+available. Only recordings with features support exact visual replay.
+The standalone visualizer uses the same canvas renderer and live bands.
 
 The fonts are the station's local Space Grotesk and JetBrains Mono subsets.
 See the [font licences](../../vendor/LICENSES.md).

@@ -3,21 +3,13 @@ export const info = { context: '2d', w: 512, h: 288 };
 export function create(opts = {}) {
   const core = globalThis.NOBODY_VIS.genepool;
   let d = core.genes({}),
-    tree = core.grow(d, core.schedule(), 1),
-    duration = 0,
-    treble = 0,
+    follow = core.live(d),
     w = info.w,
-    h = info.h,
-    last = 0,
-    hit = -1;
+    h = info.h;
   return {
     setTrack(t) {
       d = core.genes(t || {});
-      tree = core.grow(d, core.schedule(), 1);
-      duration = t?.duration || 0;
-      treble = 0;
-      last = 0;
-      hit = -1;
+      follow = core.live(d);
     },
     resize(width, height) {
       w = width;
@@ -34,23 +26,12 @@ export function create(opts = {}) {
         }
         return sum / (255 * Math.max(1, n));
       };
-      const bass = band(40, 125),
-        air = band(3600, 8000);
-      if (t < hit) hit = -1;
-      if (bass - last > 0.13 && t - hit > 0.2) hit = t;
-      last = bass;
       g.fillStyle = '#020b10';
       g.fillRect(0, 0, w, h);
-      const s = {
-        bass,
-        voice: band(350, 3000),
-        high: core.clamp((air - treble) * 5),
-        growth: duration > 0 ? core.clamp(t / duration) : 1,
-        pulse: (t - hit) / 0.38
-      };
-      treble += (air - treble) * 0.15;
-      if (opts.reducedMotion) Object.assign(s, { bass: 0, high: 0, voice: 0, pulse: 2 });
-      core.vector(g, d, s, Math.min(w, h) * 0.42, w / 2, h / 2, 1, false, tree);
+      const s = opts.reducedMotion
+        ? core.specimen(d)
+        : follow(t, band(40, 125), band(350, 3000), band(3600, 8000));
+      core.draw(g, d, s, w, h);
     },
     destroy() {}
   };

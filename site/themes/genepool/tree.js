@@ -79,6 +79,403 @@ Genepool.catalogue = (tracks, albumOf) => {
   }
   return { parent, ancestors, lineage, match };
 };
+// Inherit each generation's changes, even across releases.
+Genepool.genome = (c, t) => {
+  const line = [t],
+    seen = new Set(line);
+  for (let p = c.S.bySlug[t.lineage?.parent]; p && !seen.has(p); p = c.S.bySlug[p.lineage?.parent]) {
+    line.push(p);
+    seen.add(p);
+  }
+  const founder = line.pop();
+  const core = NOBODY_VIS.genepool;
+  return line.reverse().reduce(core.mutate, core.genes(founder, c.albumOf(founder)?.slug));
+};
+// Follow offspring immediately after their parent, including a child
+// released on a different record. Preserve that record's entry as well.
+Genepool.families = (tracks, albums, albumOf) => {
+  const groups = new Map(),
+    children = new Map(),
+    by = new Map(tracks.map((t) => [t.slug, t]));
+  for (const t of tracks) {
+    const p = by.get(t.lineage?.parent);
+    if (!p || p === t) continue;
+    if (!children.has(p)) children.set(p, []);
+    children.get(p).push(t);
+  }
+  function group(key, list) {
+    const seen = new Set(groups.get(key));
+    function add(t) {
+      if (!t || seen.has(t)) return;
+      seen.add(t);
+      for (const child of children.get(t) || []) add(child);
+    }
+    for (const t of list) {
+      add(by.get(t.lineage?.parent));
+      add(t);
+    }
+    if (seen.size) groups.set(key, [...seen]);
+  }
+  for (const a of albums)
+    group(
+      a.collection || a,
+      a.tracks.map((slug) => by.get(slug))
+    );
+  for (const t of tracks) if (!albumOf(t) && !by.has(t.lineage?.parent)) group(t, [t]);
+  const placed = new Set([...groups.values()].flat());
+  for (const t of tracks) if (!placed.has(t)) group(t, [t]);
+  return groups;
+};
+
+Genepool.menagerie = ({ c, body, head, node, btn, art, listen, close }) => {
+  const core = NOBODY_VIS.genepool;
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+  const field = node('div', 'gp-field'),
+    net = node('canvas', 'gp-net'),
+    caption = node('div', 'gp-caption');
+  const status = node('span', 'gp-status');
+  status.setAttribute('aria-live', 'polite');
+  let families = [],
+    overview = true,
+    index = 0,
+    pageIndex = 0,
+    visible = [],
+    target,
+    start,
+    wheel = 0,
+    last = 0;
+  function pages() {
+    const group = families[index],
+      limit = size(),
+      list = [];
+    let batch = [];
+    for (const t of group) {
+      const parent = c.S.bySlug[t.lineage?.parent];
+      if (batch.length === limit || (parent && !batch.includes(parent) && batch.length === limit - 1)) {
+        list.push(batch);
+        batch = [];
+      }
+      if (parent && parent !== t && !batch.includes(parent)) batch.push(parent);
+      batch.push(t);
+    }
+    if (batch.length) list.push(batch);
+    // Fill a short final view with neighbours from the previous one.
+    if (list.length > 1 && batch.length < limit) {
+      for (const t of list.at(-2).slice().reverse()) {
+        if (!batch.includes(t)) batch.unshift(t);
+        if (batch.length === limit) break;
+      }
+    }
+    return list;
+  }
+  // One representative per anatomy. Prefer album founders, then singles.
+  function diversity(focus) {
+    const plans = new Map();
+    function add(t) {
+      const { plan } = Genepool.genome(c, t);
+      if (!plans.has(plan)) plans.set(plan, t);
+    }
+    add(focus);
+    for (let i = 1; i <= families.length; i++) {
+      const group = families[(index + i) % families.length];
+      const t = group.find((t) => c.albumOf(t) && !t.lineage?.parent);
+      if (t) add(t);
+      if (plans.size === size()) break;
+    }
+    if (plans.size < size())
+      for (const t of c.tracks()) {
+        add(t);
+        if (plans.size === size()) break;
+      }
+    return [...plans.values()];
+  }
+  const toggle = btn(null, 'Switch between all life and this lineage', () => {
+    overview = !overview;
+    render();
+  });
+  toggle.classList.add('gp-scope');
+  const prev = btn('prev', 'Previous lineage', () => move(-1, true));
+  const next = btn('next', 'Next lineage', () => move(1, true));
+  const back = btn('back', 'Previous group', () => move(-1));
+  const forward = btn('back', 'Next group', () => move(1));
+  const controls = node('div', 'gp-pool-nav');
+  controls.append(prev, back, status, forward, next);
+  const size = () => (field.clientWidth < 700 ? 5 : 9);
+  const format = (n) => String(n).padStart(2, '0');
+  function move(dir, skip = false) {
+    if (!families.length) return;
+    if (overview) {
+      overview = false;
+      if (!skip && dir === 1) {
+        render();
+        return;
+      }
+    }
+    const nextPage = pageIndex + dir;
+    if (!skip && nextPage >= 0 && nextPage < pages().length) pageIndex = nextPage;
+    else {
+      index = (index + dir + families.length) % families.length;
+      pageIndex = dir === 1 || skip ? 0 : pages().length - 1;
+    }
+    render();
+  }
+  function open() {
+    const groups = Genepool.families(c.tracks(), c.albums(), c.albumOf);
+    families = [...groups.values()];
+    const t = c.S.bySlug[c.current()];
+    const key = c.albumOf(t)?.collection || c.albumOf(t) || t;
+    index = Math.max(0, [...groups.keys()].indexOf(key));
+    if (!groups.has(key))
+      index = Math.max(
+        0,
+        families.findIndex((list) => list.includes(t))
+      );
+    overview = true;
+    body.append(field, controls);
+    head.querySelector('.gp-guide')?.remove();
+    const label = node('small', 'gp-guide', '← →  Browse    ↑ ↓  Select    Enter  Play');
+    head.insertBefore(label, head.lastChild);
+    head.insertBefore(toggle, head.lastChild);
+    if (families.length)
+      pageIndex = Math.max(
+        0,
+        pages().findIndex((page) => page.includes(t))
+      );
+    render();
+  }
+  // Prefer station context when play installs it. For builds that
+  // only set context on deep links, wrap the remaining tracks here.
+  function pick(t) {
+    const item = visible.find((o) => o.t === t);
+    const box = item.button.getBoundingClientRect();
+    const stage = document.querySelector('.gp-ocean');
+    const album = c.albumOf(t);
+    const previous = c.S.context;
+    close();
+    if (album?.collection && c.playFromCollection) c.playFromCollection(album.collection, t.slug);
+    else if (album && c.playFromAlbum) c.playFromAlbum(album.slug, t.slug);
+    else c.play(t.slug);
+    if (!reduced.matches) {
+      const rect = stage.getBoundingClientRect();
+      const x = box.left + box.width / 2 - rect.left - rect.width / 2,
+        y = box.top + box.height / 2 - rect.top - rect.height / 2;
+      stage.animate(
+        [
+          { transform: 'translate(' + x + 'px,' + y + 'px) scale(' + box.width / rect.width + ')' },
+          { transform: 'none' }
+        ],
+        { duration: 490, easing: 'ease-out' }
+      );
+    }
+    if (c.playFromAlbum || c.S.context !== previous) return;
+    if (album) {
+      const start = album.tracks.indexOf(t.slug);
+      const run = album.tracks
+        .slice(start + 1)
+        .concat(album.tracks.slice(0, start))
+        .filter(c.inRotation);
+      c.S.context = {
+        kind: 'album',
+        slug: t.slug,
+        album: album.slug,
+        label: (album.title || album.slug) + ', in its order',
+        run: [t.slug, ...run]
+      };
+      c.S.queue = run.concat(c.queueList().filter((slug) => !run.includes(slug)));
+    } else c.S.context = null;
+  }
+  function show(item) {
+    target = item;
+    caption.hidden = !item;
+    if (!item) return;
+    const { t, x, y } = item;
+    const a = c.albumOf(t),
+      text = node('div');
+    text.append(node('strong', '', t.title || t.slug), node('small', '', a?.title || 'Single'));
+    caption.replaceChildren(art(t), text);
+    const margin = caption.offsetWidth / 2;
+    caption.style.left =
+      Math.max(margin, Math.min(field.clientWidth - margin, (x * field.clientWidth) / 100)) + 'px';
+    caption.style.top = y + '%';
+    caption.classList.toggle('above', y > 60);
+  }
+  function render() {
+    if (!field.isConnected || !families.length) return;
+    const list = pages();
+    pageIndex = Math.min(pageIndex, list.length - 1);
+    let page = list[pageIndex];
+    const current = page.find((t) => t.slug === c.current());
+    if (current) page.unshift(...page.splice(page.indexOf(current), 1));
+    if (overview) page = diversity(page[0]);
+    toggle.textContent = overview ? 'View lineage' : 'All life';
+    field.replaceChildren(net, caption);
+    show(null);
+    const text = 'Lineage ' + format(index + 1) + ' / ' + format(families.length);
+    status.replaceChildren(
+      node('b', '', overview ? 'All life' : text),
+      node(
+        'span',
+        '',
+        overview
+          ? page.length + ' body plans'
+          : list.length > 1
+            ? 'Group ' + (pageIndex + 1) + ' / ' + list.length
+            : page.length === 1
+              ? 'Solitary'
+              : page.length + ' creatures'
+      )
+    );
+    const mobile = size() === 5;
+    field.classList.toggle('gp-small', mobile);
+    const slots = mobile
+      ? [
+          [50, 50],
+          [28, 16],
+          [75, 26],
+          [70, 81],
+          [21, 71]
+        ]
+      : [
+          [50, 50],
+          [28, 20],
+          [53, 15],
+          [77, 21],
+          [89, 54],
+          [71, 81],
+          [47, 85],
+          [22, 76],
+          [11, 43]
+        ];
+    visible = page.map((t, i) => {
+      const [x, y] = slots[i];
+      const d = Genepool.genome(c, t),
+        button = btn(null, 'Play ' + (t.title || t.slug), () => pick(t));
+      const canvas = node('canvas');
+      button.classList.add('gp-animal');
+      button.removeAttribute('title');
+      button.dataset.slug = t.slug;
+      button.dataset.plan = d.plan;
+      button.style.left = x + '%';
+      button.style.top = y + '%';
+      button.style.setProperty('--hue', d.hue);
+      canvas.width = i ? 440 : 800;
+      canvas.height = i ? 248 : 450;
+      button.append(canvas);
+      field.append(button);
+      const item = { t, x, y, d, button, g: canvas.getContext('2d'), s: core.specimen(d) };
+      button.onpointerenter = (e) => {
+        if (e.pointerType !== 'touch') show(item);
+      };
+      button.onpointerleave = () => {
+        if (target === item && button !== document.activeElement) show(null);
+      };
+      // Pointer-up handles taps so a swipe or long press can never
+      // fall through to the synthetic touch click.
+      button.addEventListener(
+        'click',
+        (e) => {
+          if (e.pointerType === 'touch') e.stopImmediatePropagation();
+        },
+        true
+      );
+      button.onfocus = () => show(item);
+      button.onblur = () => {
+        if (target === item) show(null);
+      };
+      return item;
+    });
+    const w = (net.width = field.clientWidth * 2),
+      h = (net.height = field.clientHeight * 2);
+    const g = net.getContext('2d');
+    if (!overview)
+      for (const item of visible) {
+        const parent = visible.find((o) => o.t.slug === item.t.lineage?.parent);
+        const album = c.albumOf(item.t);
+        const base = parent || (album && visible.find((o) => c.albumOf(o.t) === album));
+        if (!base || base === item) continue;
+        const x = (base.x * w) / 100,
+          y = (base.y * h) / 100,
+          a = (item.x * w) / 100,
+          b = (item.y * h) / 100;
+        g.beginPath();
+        g.moveTo(x, y);
+        g.bezierCurveTo(x + (a - x) * 0.6, y - (b - y) * 0.19, a - (a - x) * 0.47, b + (b - y) * 0.26, a, b);
+        g.lineWidth = parent ? 3 : 1.7;
+        g.strokeStyle = parent ? '#ffc691' : '#93d9db53';
+        g.setLineDash(parent ? [] : [5, 9]);
+        g.stroke();
+      }
+    for (const item of visible) paint(item);
+  }
+  function paint({ g, d, s }, signal) {
+    const { width, height } = g.canvas;
+    g.clearRect(0, 0, width, height);
+    g.save();
+    g.translate(width / 2, height / 2);
+    g.rotate(d.skew * 0.62);
+    if (d.curl < 0) g.scale(-1, 1);
+    g.translate(-width / 2, -height / 2);
+    if (signal && !reduced.matches) {
+      s.phase = signal.phase;
+      s.pitch = signal.pitch * 0.65;
+      s.breath = 0.14 + signal.bass * 0.56;
+      s.reach = 0.46 + signal.voice * 0.38;
+    }
+    core.draw(g, d, s, width, height, true);
+    g.restore();
+  }
+  let cursor = 0;
+  function frame(s, now) {
+    if (!visible.length || reduced.matches || now - last < 45) return;
+    last = now;
+    paint(target || visible[0], s);
+    paint(visible[cursor++ % visible.length], s);
+  }
+  function arrow(k) {
+    if (k === 'ArrowRight' || k === 'ArrowLeft') move(k === 'ArrowRight' ? 1 : -1);
+    else {
+      const i = visible.findIndex((o) => o.button === document.activeElement);
+      visible[
+        i < 0 ? 0 : (i + (k === 'ArrowDown' ? 1 : -1) + visible.length) % visible.length
+      ]?.button.focus();
+    }
+    return true;
+  }
+  listen(field, 'pointerdown', (e) => {
+    if (!e.isPrimary || e.button) return;
+    start = { x: e.clientX, y: e.clientY, at: e.timeStamp };
+    if (e.pointerType === 'touch') e.target.closest('.gp-animal')?.focus({ preventScroll: true });
+  });
+  listen(field, 'pointercancel', () => {
+    start = null;
+  });
+  listen(field, 'pointerup', (e) => {
+    if (!start || !e.isPrimary) return;
+    const dx = e.clientX - start.x,
+      dy = e.clientY - start.y;
+    const short = e.timeStamp - start.at < 550;
+    start = null;
+    if (Math.abs(dx) > 48) move(dx < 0 ? 1 : -1);
+    else if (e.pointerType === 'touch' && short && Math.hypot(dx, dy) < 12)
+      e.target.closest('.gp-animal')?.click();
+  });
+  listen(
+    field,
+    'wheel',
+    (e) => {
+      e.preventDefault();
+      if (e.timeStamp - wheel < 360) return;
+      wheel = e.timeStamp;
+      move((e.deltaX || e.deltaY) > 0 ? 1 : -1);
+    },
+    { passive: false }
+  );
+  listen(window, 'resize', () => {
+    if (field.isConnected) render();
+  });
+  return { open, frame, arrow };
+};
+
 Genepool.tree = ({ c, mount, node, btn, listen, art, nav, queue }) => {
   const panel = mount(c.el.main, node('section', 'gp-panel band'));
   const head = node('div', 'gp-head'),
@@ -135,7 +532,7 @@ Genepool.tree = ({ c, mount, node, btn, listen, art, nav, queue }) => {
   for (const [id, title, icon] of [
     ['player', 'Organism', 'dna'],
     ['tree', 'Family tree', 'tree'],
-    ['albums', 'Albums', 'albums'],
+    ['albums', 'Menagerie', 'albums'],
     ['search', 'Search', 'search']
   ]) {
     tabs[id] = btn(icon, title, () => (id === 'search' ? search() : toggle(id)), title);
@@ -144,7 +541,6 @@ Genepool.tree = ({ c, mount, node, btn, listen, art, nav, queue }) => {
   let graph,
     view = 'player',
     anchor,
-    album,
     selected,
     results = [],
     searchRows = [],
@@ -155,12 +551,10 @@ Genepool.tree = ({ c, mount, node, btn, listen, art, nav, queue }) => {
     [t.bpm && t.bpm + ' BPM', t.key, t.voice ? 'Vocal' : 'Instrumental'].filter(Boolean).join(' · ');
   function index() {
     graph = Genepool.catalogue(c.tracks(), c.albumOf);
-    searchRows = c
-      .tracks()
-      .map((t) => ({
-        t,
-        text: [title(t), t.slug, t.prompt, t.lyrics, c.albumOf(t)?.title].join(' ').toLowerCase()
-      }));
+    searchRows = c.tracks().map((t) => ({
+      t,
+      text: [title(t), t.slug, t.prompt, t.lyrics, c.albumOf(t)?.title].join(' ').toLowerCase()
+    }));
     for (const [k, s] of Object.entries(selects)) {
       const old = s.value;
       s.replaceChildren(new Option('All · ' + s.ariaLabel, ''));
@@ -183,16 +577,25 @@ Genepool.tree = ({ c, mount, node, btn, listen, art, nav, queue }) => {
     view = next;
     panel.hidden = view === 'player';
     document.body.classList.toggle('gp-reading', !panel.hidden);
+    document.body.classList.toggle('gp-browsing', view === 'albums');
+    panel.classList.toggle('gp-pool', view === 'albums');
     for (const [id, b] of Object.entries(tabs)) b.classList.toggle('gp-on', id === view);
     queue.classList.toggle('gp-on', view === 'queue');
     filters.hidden = true;
-    if (panel.hidden) return;
+    if (panel.hidden) {
+      body.replaceChildren();
+      return;
+    }
     head.replaceChildren();
-    const caption = { tree: 'Family tree', albums: 'Albums', search: 'Search', queue: 'Queue', recipe: 'Recipe' }[
-      view
-    ];
+    const caption = {
+      tree: 'Family tree',
+      albums: 'Menagerie',
+      search: 'Search',
+      queue: 'Queue',
+      recipe: 'Recipe'
+    }[view];
     const back = btn('back', 'Back', escape);
-    if (view === 'recipe' || (view === 'albums' && album)) head.append(back);
+    if (view === 'recipe') head.append(back);
     if (view === 'search') head.append(query, sort, filter);
     else head.append(node('h2', '', caption));
     if (view === 'tree')
@@ -206,7 +609,6 @@ Genepool.tree = ({ c, mount, node, btn, listen, art, nav, queue }) => {
   }
   function toggle(id) {
     if (view === id || id === 'player') return close();
-    if (id === 'albums') album = null;
     if (id === 'tree') anchor = track(c.current());
     open(id);
   }
@@ -217,10 +619,7 @@ Genepool.tree = ({ c, mount, node, btn, listen, art, nav, queue }) => {
   }
   function escape() {
     if (view === 'recipe') open(previous);
-    else if (view === 'albums' && album) {
-      album = null;
-      open('albums');
-    } else if (!filters.hidden) filters.hidden = true;
+    else if (!filters.hidden) filters.hidden = true;
     else close();
   }
   let previous = 'player',
@@ -233,20 +632,16 @@ Genepool.tree = ({ c, mount, node, btn, listen, art, nav, queue }) => {
     if (base === selected) base = null;
     open('recipe');
   }
-  // a track started inside an album or a collection plays on in order from there; anywhere else it is the radio
-  function play(t, ctx) {
+  function play(t) {
     close();
     if (c.current() === t.slug) c.el.fatPlay.click();
-    else if (ctx?.collection) c.playFromCollection(ctx.collection, t.slug);
-    else if (ctx?.album) c.playFromAlbum(ctx.album, t.slug);
     else c.play(t.slug);
   }
-  const within = (a) => (a.collection ? { collection: a.collection } : a.slug ? { album: a.slug } : null);
   function branch(t) {
     anchor = t;
     open('tree');
   }
-  function gesture(b, t, against, ctx) {
+  function gesture(b, t, against) {
     let start,
       held = false;
     b.onpointerdown = (e) => {
@@ -283,7 +678,7 @@ Genepool.tree = ({ c, mount, node, btn, listen, art, nav, queue }) => {
     b.onpointercancel = reset;
     b.ondragstart = b.oncontextmenu = (e) => e.preventDefault();
     b.onclick = (e) => {
-      if (!held || !e.detail) play(t, ctx);
+      if (!held || !e.detail) play(t);
     };
   }
   function enqueue(t) {
@@ -294,16 +689,13 @@ Genepool.tree = ({ c, mount, node, btn, listen, art, nav, queue }) => {
   function specimen(t, large = false) {
     const canvas = node('canvas', 'gp-cover gp-specimen');
     const core = NOBODY_VIS.genepool,
-      root = graph.ancestors(t).at(-1) || t;
-    const d = core.genes(t, root, c.albumOf(root)?.slug);
+      d = Genepool.genome(c, t);
     const n = large ? 580 : 116;
     canvas.width = canvas.height = n;
-    const g = canvas.getContext('2d');
-    const idle = { bass: 0, voice: 0, pulse: 2, time: 0, growth: 1 };
-    core.vector(g, d, idle, 0.415 * n, n / 2, n / 2, 1, !large);
+    core.draw(canvas.getContext('2d'), d, core.specimen(d), n, n, !large);
     return canvas;
   }
-  function row(t, detail, against, relation, ctx) {
+  function row(t, detail, against, relation) {
     const line = node('div', 'gp-row');
     const b = btn(null, 'Play ' + title(t));
     b.classList.add('gp-track');
@@ -311,7 +703,7 @@ Genepool.tree = ({ c, mount, node, btn, listen, art, nav, queue }) => {
     const caption = node('div');
     caption.append(node('strong', '', title(t)), node('small', '', detail || info(t)));
     b.append(view === 'tree' ? specimen(t) : art(t), caption);
-    gesture(b, t, against, ctx);
+    gesture(b, t, against);
     if (relation) b.prepend(node('em', '', relation));
     const compare = btn('compare', 'Compare recipe', () => inspect(t.slug, against));
     const add = btn('add', 'Add to queue', () => enqueue(t));
@@ -386,12 +778,27 @@ Genepool.tree = ({ c, mount, node, btn, listen, art, nav, queue }) => {
     const t = selected;
     if (base) text.append(node('h4', '', 'Compared with ' + title(base)));
     const reverse = base && graph.parent(base) === t;
-    const changed = reverse ? base.lineage.changed : base && graph.parent(t) === base ? t.lineage.changed : null;
+    const changed = reverse
+      ? base.lineage.changed
+      : base && graph.parent(t) === base
+        ? t.lineage.changed
+        : null;
     if (changed) {
       const edits = [changed.from, changed.to || changed.inserted].filter(Boolean);
       text.append(node('p', 'gp-change', (reverse ? edits.reverse() : edits).join(' → ')));
     }
-    for (const k of ['model', 'seed', 'bpm', 'key', 'voice', 'mood', 'project', 'duration', 'prompt', 'lyrics']) {
+    for (const k of [
+      'model',
+      'seed',
+      'bpm',
+      'key',
+      'voice',
+      'mood',
+      'project',
+      'duration',
+      'prompt',
+      'lyrics'
+    ]) {
       if (!t[k] && !base?.[k] && k !== 'voice') continue;
       const diff = base && t[k] !== base[k];
       const value = (x) => (k === 'voice' ? (x.voice ? 'Vocal' : 'Instrumental') : String(x[k] ?? '—'));
@@ -458,46 +865,10 @@ Genepool.tree = ({ c, mount, node, btn, listen, art, nav, queue }) => {
         body.append(row(t));
       }
     } else body.append(node('p', '', 'Swipe a track or press + to queue it here.'));
-    body.append(node('h4', '', 'Up next · ' + c.mode().label));
+    body.append(node('h4', '', c.mode ? 'Up next · ' + c.mode().label : 'Station rotation'));
     for (const slug of c.rotationList().slice(0, 30)) body.append(row(track(slug)));
   }
-  function albums() {
-    if (album) {
-      const header = node('div', 'gp-actions');
-      header.append(node('h3', '', title(album)));
-      if (album.slug)
-        header.append(
-          btn(
-            'play',
-            'Play album',
-            () => {
-              close();
-              c.playAlbum(album.slug);
-            },
-            'Play album'
-          )
-        );
-      header.append(btn('add', 'Queue album', () => c.addMany(album.tracks), 'Queue album'));
-      body.append(header);
-      for (const slug of album.tracks) body.append(row(track(slug), undefined, undefined, undefined, within(album)));
-      return;
-    }
-    const grid = node('div', 'gp-albums');
-    const list = c.albums();
-    for (const a of list) {
-      const b = btn(null, title(a), () => {
-        album = a;
-        open('albums');
-      });
-      b.append(
-        art(track(a.tracks[0])),
-        node('strong', '', title(a)),
-        node('small', '', a.tracks.length + ' tracks')
-      );
-      grid.append(b);
-    }
-    body.append(grid);
-  }
+  const pool = Genepool.menagerie({ c, body, head, node, btn, art, listen, close });
   function find() {
     const terms = query.value.trim().toLowerCase().split(/\s+/);
     results = searchRows
@@ -568,13 +939,11 @@ Genepool.tree = ({ c, mount, node, btn, listen, art, nav, queue }) => {
   function render() {
     body.replaceChildren();
     body.scrollTop = 0;
-    if (view !== 'player') ({ tree, recipe, queue: drawer, albums, search: find })[view]();
+    if (view !== 'player') ({ tree, recipe, queue: drawer, albums: pool.open, search: find })[view]();
     sync();
   }
-  function pulse(s) {
-    if (view !== 'tree' && view !== 'recipe') return;
-    panel.style.setProperty('--beat-light', 1 - Math.min(1, s.pulse));
-    panel.style.setProperty('--bend', s.bass * 5 + 'deg');
+  function frame(s, now) {
+    if (view === 'albums') pool.frame(s, now);
   }
   function update() {
     if (view === 'queue') render();
@@ -582,11 +951,12 @@ Genepool.tree = ({ c, mount, node, btn, listen, art, nav, queue }) => {
   }
   function arrow(k) {
     if (view === 'player') return false;
+    if (view === 'albums') return pool.arrow(k);
     if (k === 'ArrowLeft') {
       escape();
       return true;
     }
-    const rows = [...body.querySelectorAll('.gp-track,.gp-albums button')];
+    const rows = [...body.querySelectorAll('.gp-track')];
     const i = rows.indexOf(document.activeElement);
     if (k === 'ArrowRight' && i >= 0) {
       const slug = rows[i].dataset.slug;
@@ -598,10 +968,10 @@ Genepool.tree = ({ c, mount, node, btn, listen, art, nav, queue }) => {
   close();
   return {
     index,
-    pulse,
+    frame,
     playing() {
       anchor = track(c.current());
-      if (view !== 'player') render();
+      if (view !== 'player' && view !== 'albums') render();
     },
     update,
     search,

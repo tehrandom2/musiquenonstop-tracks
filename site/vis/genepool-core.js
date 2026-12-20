@@ -1,4 +1,4 @@
-// Deterministic rooted geometry shared by the shader, vector view and catalogue.
+// The same articulated animal is drawn at deck scale and in the menagerie.
 globalThis.NOBODY_VIS = globalThis.NOBODY_VIS || {};
 NOBODY_VIS.genepool = (() => {
   const { sin, cos, PI } = Math,
@@ -14,289 +14,959 @@ NOBODY_VIS.genepool = (() => {
     return h >>> 0;
   }
   const random = (seed) => () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296;
-  function genes(t, founder = t, album = '') {
-    const id = hash([founder.seed, founder.slug, founder.prompt]),
-      r = random(id),
-      m = random(hash([t.seed, t.slug, t.prompt]));
-    const n = t.numbers || {},
-      clan = hash(album || founder.key || founder.slug);
+  function genes(t, album = '') {
+    const clan = hash(album || t.slug),
+      kind = (clan >>> 4) % 10;
+    const r = random(hash([clan, t.slug, t.seed]));
+    const m = random(hash([t.slug, t.seed]));
     return {
-      id,
-      kind: id % 3,
-      count: 5 + Math.floor(4 * r()),
+      kind,
+      child: false,
+      clan,
+      plan: [
+        'annelid',
+        'arthropod',
+        'colony',
+        'hydra',
+        'chimera',
+        'nautilus',
+        'cephalopod',
+        'winged',
+        'mycelium',
+        'medusa'
+      ][kind],
+      symmetry: 5 + ((clan >>> 5) % 6),
+      segments: [31, 12, 19, 7, 21, 26, 9, 14, 16, 11][kind],
+      depth: 0.78 + 0.44 * m(),
+      hue: [177, 199, 290, 27, 148, 336, 184, 181][(clan >>> 3) % 8] + r() * 62 - 31 + (t.voice ? 25 : 0),
+      curl: (r() - 0.5) * 1.6,
       phase: r() * tau,
-      family: clan % 4,
-      flare: 0.82 + 0.34 * m(),
-      curl: (m() - 0.5) * 0.9,
-      twist: (r() - 0.5) * 0.65,
-      ribs: 6 + (clan % 5) + Math.round(clamp((founder.numbers?.onsets_per_s ?? 3) / 7) * 4),
-      fullness: 0.82 + 0.41 * clamp((n.boominess_pct || 8) / 30),
-      light: 0.76 + 0.33 * clamp((n.brightness_pct ?? 1) / 4) + 0.13 * clamp(((n.lufs ?? -16) + 20) / 9),
-      hue: ((id % 3 === 2 ? 10 : 135) + (clan % 65) + Math.floor(130 * m())) % 360,
-      tint: m(),
-      accent: 12 + m() * 37
+      flare: 0.76 + r() * 0.36,
+      eyes: Math.floor(r() * 6),
+      crest: 3 + Math.floor(r() * 5),
+      feelers: 2 + Math.floor(r() * 3) + (t.voice ? 3 : 0),
+      spread: 0.72 + 0.36 * m(),
+      skew: (m() - 0.5) * 0.7,
+      voice: t.voice,
+      frill: r()
     };
   }
-  // Coordinates never depend on the current frame. Every point records the
-  // time it can first be seen and the distance a pulse must travel to reach it.
-  const height = (age) => 0.105 + 0.895 * clamp(age) ** 0.81;
-  const ageAt = (h) => clamp((h - 0.105) / 0.895) ** (1 / 0.81);
-  function stages(time, child) {
-    const divide = child ? smooth((time - 0.35) / 1.45) : 0;
-    const morph = child ? smooth((time - 2.15) / 2.2) : 1;
-    const split = divide * (1 - morph);
-    return { split, morph, fade: divide * (1 - smooth((time - 2.15) / 1.5)) };
+  function mutate(parent, t) {
+    const edit = t.lineage?.changed;
+    const m = random(hash([t.slug, t.seed, edit?.from, edit?.to, edit?.inserted]));
+    const turn = (m() - 0.5) * 0.48;
+    return {
+      ...parent,
+      child: true,
+      voice: t.voice,
+      feelers: parent.feelers + 3 * (Number(!!t.voice) - Number(!!parent.voice)),
+      hue: parent.hue + turn * 98,
+      curl: parent.curl + turn,
+      flare: 0.56 + 0.72 * clamp((parent.flare + turn - 0.56) / 0.72),
+      skew: parent.skew * 0.8 + (m() - 0.5) * 0.22
+    };
   }
-
-  // Section changes and drops are expressed in fractions of the recording.
-  // In a sparse score the main stem also bears a few regularly spaced shoots.
-  function schedule(sections = [], duration = 1) {
-    const times = sections.map((t) => t / duration).filter((t) => t > 0 && t < 0.998);
-    for (let i = 1; i <= 9; i++) {
-      const at = i * 0.095;
-      if (times.every((v) => Math.abs(v - at) > 0.075)) times.push(at);
-    }
-    return times.sort((a, b) => a - b);
+  function specimen(d) {
+    const organs = d.voice
+      ? [{ type: 'tendril', u: 0.35, t: -8, side: 1, energy: d.flare * 0.7, turn: d.skew }]
+      : [];
+    return {
+      time: 0,
+      mass: 0.94,
+      hue: 0,
+      phase: 0,
+      orbit: 0,
+      grain: 0.55,
+      reach: 0.65,
+      breath: 0.32,
+      bass: 0.32,
+      pitch: d.skew,
+      voice: 0,
+      electric: 0,
+      hits: [],
+      organs,
+      domains: [],
+      codons: []
+    };
   }
-  function grow(d, births = schedule(), depth = 3) {
-    const paths = [],
-      buds = [],
-      limbs = [],
-      r = random(d.id);
-    const flip = d.twist < 0 ? -1 : 1;
-    const kind = d.kind;
-    const turns = 3.25 + 0.22 * d.family + 0.09 * d.count;
-    const root = -0.79;
-    function axis(h) {
-      const x =
-        kind === 2
-          ? 0.39 * sin(6 * h) * h + 0.08 * h
-          : kind === 1
-            ? 0.43 * h * h - 0.14 * sin(4.2 * h)
-            : -0.55 * h + 0.14 * sin(8 * h);
-      return flip * x + 0.13 * d.curl * h;
-    }
-    function trunk(h, side) {
-      const angle = h * tau * turns + d.phase;
-      const a = (0.077 - 0.041 * h) * Math.min(1, 0.06 + 18 * h);
-      return {
-        x: axis(h) + side * a * sin(angle),
-        y: root + 1.51 * h,
-        z: side * a * cos(angle) * 3,
-        born: ageAt(h),
-        dist: h * 1.72
-      };
-    }
-    function path(points, type, tone, radius) {
-      const line = { points, type, tone, radius };
-      paths.push(line);
-      if (type === 'branch') limbs.push(line);
-      return line;
-    }
-    const sample = (n, fn) => Array.from({ length: n + 1 }, (_, i) => fn(i / n));
-    for (const side of [-1, 1]) {
-      path(
-        sample(200, (h) => trunk(h, side)),
-        'stem',
-        side === 1 ? 0.04 : 0.92,
-        0.0145
-      );
-    }
-    const rungs = 56 + 5 * d.ribs;
-    for (let i = 1; i < rungs; i++) {
-      const h = i / rungs;
-      path(
-        sample(4, (t) => trunk(h, 2 * t - 1)),
-        'rung',
-        i % 3 === 0 ? 0.95 : 0.32,
-        0.0027
-      );
-    }
-    // A fan of capillary roots anchors the seed to the same point throughout.
-    const seed = trunk(0, 0);
-    buds.push({ ...seed, size: 0.032, seed: true });
-    for (let i = 0; i < 38; i++) {
-      const dir = i % 2 ? 1 : -1,
-        span = 0.09 + 0.69 * r() ** 2,
-        phase = r() * tau;
-      const drop = 0.03 + r() * 0.13;
-      path(
-        sample(23, (t) => ({
-          x: dir * span * t,
-          y: root - drop * Math.sqrt(t) + 0.018 * t * sin(12 * t + phase),
-          z: -0.1,
-          born: Math.max(0, (t - 0.33) * 0.2),
-          dist: -1
-        })),
-        'root',
-        r() * 0.75,
-        0.0018 + r() * 0.0034
-      );
-    }
-    function leaf(p, angle, len, delay, rng) {
-      const curl = (rng() - 0.5) * 1.2 + d.curl,
-        hue = rng();
-      const width = len * [0.25, 0.155, 0.295][kind] * d.fullness;
-      const points = sample(9, (t) => {
-        const a = angle + curl * t;
-        return {
-          x: p.x + sin(a) * len * t,
-          y: p.y + cos(a) * len * t,
-          z: p.z + 0.07 * sin(t * PI),
-          born: p.born + t * delay,
-          dist: p.dist + t * len
-        };
-      });
-      path(points, 'leaf', hue > 0.82 ? 0.92 : hue * 0.33, width);
-      buds.push({ ...points.at(-1), size: 0.004 + rng() * 0.006 });
-    }
-    // Each branch has its own random stream. Adding phone detail or another
-    // generation of forks cannot move an existing branch.
-    function limb(p, side, len, angle, bend, level, start, span, key) {
-      const rng = random(key),
-        wobble = rng() * tau,
-        depthTilt = rng() - 0.5;
-      const at = (t) => {
-        const turn = angle + bend * t;
-        const sweep = len * t * (1 + 0.04 * sin(wobble + 8 * t));
-        const x = p.x + side * sweep * sin(turn) + 0.026 * t * sin(wobble + 5 * t);
-        const y = p.y + sweep * cos(turn);
-        return { x, y, z: p.z + depthTilt * t * 0.28, born: start + span * t, dist: p.dist + t * len };
-      };
-      const pts = sample([24, 13, 8, 5][level], at);
-      path(pts, 'branch', level ? 0.12 + rng() * 0.36 : 0.22, 0.0095 * 0.59 ** level);
-      const tip = pts.at(-1);
-      if (level === depth || (level === 2 && key % 4 !== 0)) {
-        const a = side * (angle + bend);
-        leaf(tip, a, 0.045 + 0.075 * rng() * d.flare, span * 0.46, rng);
-        if (rng() > 0.73) leaf(tip, a + side * (rng() > 0.5 ? 1 : -1), 0.052 + rng() * 0.045, span * 0.52, rng);
-        return;
+  // Fallback only. Running followers read analyser bands, never an invented beat grid.
+  function live(d) {
+    const s = specimen(d);
+    let last = null,
+      floor = 0,
+      route = 0;
+    s.mass = 0.28;
+    return (time, low, mid, air) => {
+      const dt = last == null ? 0 : Math.min(0.1, Math.max(0, time - last));
+      if (time < last) {
+        s.hits = [];
+        s.mass = 0.28;
       }
-      const n = level === 0 ? 3 : 2;
-      for (let j = 0; j < n; j++) {
-        const atIndex = Math.round((pts.length - 1) * (0.29 + (0.69 * (j + rng() * 0.25)) / n));
-        const origin = pts[atIndex];
-        let a = angle + (bend * atIndex) / (pts.length - 1) + (j % 2 ? 1 : -1) * (0.35 + rng() * 0.85);
-        if (kind === 1 && level === 0) a = 1.7 + rng() * 0.9;
-        if (kind === 0) a *= 0.7;
-        const reach = len * (0.27 + rng() * 0.28);
-        limb(
-          origin,
-          side,
-          reach,
-          a,
-          (rng() - 0.52) * 0.84 + (kind === 1 ? 0.33 : 0),
-          level + 1,
-          origin.born,
-          span * 0.64,
-          hash([key, j])
-        );
-      }
-      leaf(tip, side * (angle + bend), 0.08 + 0.065 * rng(), span * 0.38, rng);
-    }
-    for (let i = 0; i < births.length; i++) {
-      const age = births[i],
-        h = height(age) * (0.79 + 0.16 * r());
-      const side = (kind === 2 ? (i % 4 === 1 ? -1 : 1) : i % 2 ? 1 : -1) * flip;
-      const p = trunk(h, side);
-      const outward = side * p.x;
-      const reach = (0.02 + 0.91 * Math.sin(PI * h) ** 0.9) * (0.36 + 0.47 * r()) * (0.9 + 0.1 * d.flare);
-      const length = Math.max(0.09, reach * (kind === 2 && side !== flip ? 0.59 : 1) - outward * 0.62);
-      const a = [1.42, 0.26, 1.52][kind] + 0.75 * (r() - 0.5);
-      const bend = [-0.78, 1.38, -0.38][kind] + 0.42 * (r() - 0.5) + d.curl * 0.25;
-      const span = Math.min(0.022 + 0.04 * r(), (1 - age) * 0.33);
-      limb(p, side, length, a, bend, 0, age, span, hash([d.id, i]));
-    }
-    // Bound the mature crown once. During playback only the growing front
-    // moves. Existing leaves never shrink to make space for younger ones.
-    function bound(p) {
-      const x = Math.abs(p.x);
-      if (x > 0.66) p.x = Math.sign(p.x) * (0.66 + 0.53 * Math.tanh((x - 0.66) / 0.53));
-      if (p.y > 0.63) p.y = 0.63 + 0.29 * Math.tanh((p.y - 0.63) / 0.29);
-      if (p.y < -0.75) p.y = -0.75 - 0.21 * Math.tanh((-p.y - 0.75) / 0.21);
-    }
-    // Junction points may be shared by more than one path.
-    const unique = new Set(buds);
-    for (const line of paths) for (const p of line.points) unique.add(p);
-    for (const p of unique) bound(p);
-    return { paths, buds, limbs, depth };
+      last = s.time = time;
+      const follow = (a, b, lag) => a + (b - a) * (1 - Math.exp(-dt / lag));
+      s.breath = s.bass = follow(s.bass, low, 0.52);
+      s.pitch = follow(s.pitch, mid - air, 0.6);
+      s.grain = follow(s.grain, air, 0.3);
+      s.reach = follow(s.reach, mid, 0.29);
+      s.voice = d.voice ? s.reach : 0;
+      s.orbit += dt * (low + mid) * 0.13;
+      s.phase += dt * (0.6 * s.bass + 0.5 * mid);
+      s.mass = clamp(s.mass + dt * (low + mid) * 0.009);
+      s.hits = s.hits.filter((h) => time - h.t < 0.6);
+      if (low > floor + 0.14 && air > 0.06 && (!s.hits.length || time - s.hits.at(-1).t > 0.2))
+        s.hits.push({ t: time, strength: low, band: 0, route: route++ });
+      floor = follow(floor, low, 0.12);
+      s.electric = s.hits.at(-1)?.strength || 0;
+      return s;
+    };
   }
-
-  function width(type, t) {
-    if (type === 'leaf') return Math.sin(PI * t) ** 0.7 * (1.23 - 0.5 * t);
-    if (type === 'stem') return 1 - 0.64 * t;
-    if (type === 'rung') return 0.8;
-    return 1 - 0.85 * t;
-  }
-  function phase(s) {
-    const reach = 0.32 + 2.28 * height(s.growth);
-    return [s.pulse * reach, (s.previous ?? 3) * reach];
-  }
-  // Canvas projection for context loss, standalone embeds and tree specimens.
-  function vector(g, d, s, size, x, y, opacity = 1, simple = false, model = grow(d, schedule(), simple ? 0 : 2)) {
-    const [front, previous] = phase(s);
-    const hue = d.hue;
+  const mix = (a, b, f) => [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f];
+  const offset = (p, x, y) => [p[0] + x, p[1] + y];
+  const sample = (n, fn) => Array.from({ length: n + 1 }, (_, i) => fn(i / n));
+  function draw(g, d, s, w, h, compact = false) {
+    const upright = h > w * 1.12;
+    const scale = Math.min((upright ? h : w) / 990, (upright ? w : h) / 570);
     g.save();
-    g.translate(x, y);
-    g.scale(size, -size);
-    g.globalCompositeOperation = 'lighter';
-    const color = (h, l, a) => 'hsla(' + h + ' 88% ' + l + '% / ' + a * opacity + ')';
-    const project = (p) => {
-      if (p.dist < 0) return [p.x, p.y];
-      const flex = Math.max(0, p.y + 0.79);
-      return [p.x + s.bass * flex * (0.065 + 0.095 * sin(4 * p.y + 2 * p.x)), p.y + s.bass * p.x * 0.1];
-    };
-    function glow(p, r, h, a) {
-      const [x, y] = project(p);
-      const grad = g.createRadialGradient(x, y, 0, x, y, r);
-      grad.addColorStop(0, color(h, 89, a));
-      grad.addColorStop(0.22, color(h, 63, a * 0.55));
-      grad.addColorStop(1, color(h, 45, 0));
-      g.fillStyle = grad;
-      g.fillRect(x - r, y - r, r * 2, r * 2);
-    }
-    const age = s.growth;
-    for (const { points, type, tone, radius } of model.paths) {
-      if (points[0].born > age) continue;
-      const tint = tone > 0.68 ? d.accent : hue;
-      const leaf = type === 'leaf';
-      const strip = [];
-      let best = null,
-        diff = Infinity;
+    g.translate(w / 2, h / 2);
+    if (upright) g.rotate(PI / 2);
+    g.scale(scale, scale);
+    g.lineJoin = g.lineCap = 'round';
+    const hue = d.hue + s.hue * 0.72,
+      contrast = hue + (d.kind % 2 && d.plan !== 'medusa' ? 153 : -146);
+    const ink = (l, a = 1, v = hue) => 'hsla(' + v + ',76%,' + l + '%,' + a + ')';
+    const hot = (l, a = 1) => ink(l, a, contrast);
+    const dark = '#020b18',
+      white = ink(91);
+    function line(points, c, width = 1, fill) {
       g.beginPath();
-      for (const [j, p] of points.entries()) {
-        if (p.born > age) break;
-        const [x, y] = project(p);
-        if (leaf) {
-          const t = j / (points.length - 1),
-            w = radius * width(type, t) * (0.52 + s.voice);
-          const q = points.at(-1),
-            dx = q.x - points[0].x,
-            dy = q.y - points[0].y,
-            scale = w / (Math.hypot(dx, dy) || 1);
-          g.lineTo(x - dy * scale, y + dx * scale);
-          strip.push([x + dy * scale, y - dx * scale]);
-        } else g.lineTo(x, y);
-        const delta = Math.min(Math.abs(p.dist - front), Math.abs(p.dist - previous));
-        if (delta < diff) {
-          best = p;
-          diff = delta;
-        }
-      }
-      if (leaf) {
-        for (const pt of strip.reverse()) g.lineTo(...pt);
-        g.closePath();
-        g.fillStyle = color(tint, 50, 0.16);
+      for (const p of points) g.lineTo(...p);
+      if (fill) {
+        g.fillStyle = fill;
         g.fill();
       }
-      g.lineWidth = Math.max(0.75 / size, leaf ? 0.0016 : radius);
-      g.strokeStyle = color(tint, type === 'stem' ? 75 : 60, type === 'root' ? 0.32 : leaf ? 0.55 : 0.8);
-      g.stroke();
-      if (!simple && best && diff < 0.04) glow(best, 0.048, 47, 0.95);
+      if (width) {
+        g.strokeStyle = c;
+        g.lineWidth = width;
+        g.stroke();
+      }
     }
-    for (const p of model.buds)
-      if (p.born <= age) glow(p, p.seed ? 0.145 : p.size * (2 + 4 * (s.high || 0)), d.accent, 0.85);
+    function oval(p, rx, ry, angle, fill, stroke, width = 1) {
+      g.beginPath();
+      g.ellipse(...p, rx, ry, angle, 0, tau);
+      if (fill) {
+        g.fillStyle = fill;
+        g.fill();
+      }
+      if (stroke) {
+        g.lineWidth = width;
+        g.strokeStyle = stroke;
+        g.stroke();
+      }
+    }
+    function dot(p, r, c) {
+      oval(p, r, r, 0, c);
+    }
+    function glow(p, r, c) {
+      const grad = g.createRadialGradient(...p, 0, ...p, r);
+      grad.addColorStop(0, c);
+      grad.addColorStop(1, 'transparent');
+      dot(p, r, grad);
+    }
+    const { mass, breath, pitch, grain } = s;
+    const phase = d.phase + s.phase,
+      reach = 0.58 + 0.48 * s.reach;
+    const grow = (birth, duration) => smooth((mass - birth) / duration);
+    const tissue = grow(0.038, 0.21),
+      adult = grow(0.16, 0.84);
+    const axis = grow(0.025, 0.38);
+    const polar = (p, a, r) => offset(p, r * cos(a), r * sin(a));
+    const unit = (i) => 0.5 + 0.5 * sin(i * 131.37 + d.phase * 3 + d.frill);
+    const flow = (v) => breath * cos(phase - v * 7.6);
+    const routes = [];
+    // Dolly away from the cell as tissue accumulates. Yaw, roll and
+    // parallax follow integrated energy, never individual transients.
+    const orbit = d.phase + s.orbit;
+    const zoom = compact ? 1 : 1 + 1.26 * (1 - smooth(mass / 0.4));
+    g.scale(zoom, zoom);
+    const yaw = compact ? 0.12 * d.curl : 0.88 * sin(orbit * 0.72);
+    const tilt = compact ? 0.22 : 0.88 * sin(orbit * 0.53 + 0.68);
+    const roll = compact ? d.skew * 0.52 : 0.38 * sin(orbit * 0.46) + d.skew;
+    const drift = compact ? 0 : ((98 * cos(0.57 * orbit)) / zoom) * (1 - 0.64 * adult);
+    const root = [
+      (d.plan === 'cephalopod' ? -115 : d.plan === 'nautilus' ? -65 : 0) * axis + drift,
+      -pitch * 23 * axis
+    ];
+    const rotation = d.skew + 0.21 * pitch + roll;
+    const radial = d.plan === 'medusa',
+      spiral = d.plan === 'nautilus' || d.plan === 'chimera';
+    const branches = d.symmetry + (d.crest % 3) - 1;
+    const bodyLength = 0.32 * axis + 0.68 * mass;
+    const bell = (52 * tissue + 122 * mass) * d.depth;
+    function project([x, y]) {
+      // Bend distal tissue back in depth before it reaches the frame.
+      const edge = (v, b, margin) => {
+        if (Math.abs(v) < b) return v;
+        const t = (Math.abs(v) - b) / margin;
+        return Math.sign(v) * (b + (margin * t) / (1 + 0.3 * t * t));
+      };
+      return [edge(x, 353 / zoom, 120 / zoom), edge(y, 146 / zoom, 110 / zoom)];
+    }
+    // Rotate a local 3D skeleton around its nucleus before projecting
+    // muscles and vessels. Near appendages foreshorten differently from far ones.
+    function view(x, y, z = 0) {
+      const a = cos(yaw) * x + sin(yaw) * z,
+        b = cos(yaw) * z - sin(yaw) * x;
+      const c = cos(tilt) * y - sin(tilt) * b;
+      const f = 900 / (900 - b * cos(tilt) - y * sin(tilt));
+      return project(offset(root, f * (a * cos(roll) - c * sin(roll)), f * (c * cos(roll) + a * sin(roll))));
+    }
+    function spoke(a, v) {
+      const r =
+        v * bell * (1 + 0.12 * flow(v + a * 0.29) + 0.1 * sin(a * branches + d.curl) + 0.05 * cos(a * 3));
+      const bend = a + d.skew + 0.21 * pitch + 0.34 * v * sin(0.68 * orbit + d.curl) + 0.16 * flow(v);
+      return view(r * 1.27 * cos(bend), r * sin(bend), bell * v * v * (0.52 + 0.25 * flow(v + a * 0.2)));
+    }
+    // Parameter u runs from the nucleus to the growing edge.
+    function spine(u) {
+      const v = u * bodyLength;
+      const contraction = flow(v);
+      if (radial) return spoke(u * tau, 1);
+      if (spiral) {
+        const a = v * 11.9 + rotation;
+        const r = (18 + 155 * v) * axis * (1 + 0.07 * contraction);
+        return view(r * cos(a), r * sin(a), v * 55);
+      }
+      if (d.plan === 'cephalopod')
+        return view(185 * v, 45 * (contraction - flow(0)) - 64 * v * pitch, 58 * v * sin(phase - v * 3));
+      if (d.plan === 'winged')
+        return view(295 * v, 53 * contraction * v + pitch * 55 * v, 88 * v * cos(phase - v * 3));
+      if (d.plan === 'hydra' || d.plan === 'mycelium') return view(68 * v, 26 * sin(v * 4) * breath);
+      const sweep = d.plan === 'arthropod' ? 258 : d.plan === 'colony' ? 320 : 392;
+      const wave = phase - v * 7.6;
+      const turn = (d.plan === 'arthropod' ? 1.21 : 2.24) * sin(orbit * 0.83 + d.curl) + 0.55 * d.curl;
+      const arc = turn * v;
+      const extent = (sweep - 19 * s.bass) * v * (Math.abs(arc) < 0.001 ? 1 : sin(arc) / arc);
+      return view(
+        extent + 16 * breath * (sin(wave) - sin(phase)),
+        sweep * 0.69 * v * sin(arc * 0.6) + 42 * (contraction - flow(0)) + pitch * 71 * Math.max(0, -v) ** 2,
+        77 * v * sin(3.2 * v + orbit) + 35 * v * contraction
+      );
+    }
+    // The first routes are the channels between daughter cells. Keep birth
+    // thresholds on each path so an advancing spark stays on its original nerve.
+    function nerve(u, path, threshold = 0, birth = -Infinity) {
+      if (compact) return;
+      const cord =
+        path[0][0] === root[0] && path[0][1] === root[1]
+          ? []
+          : radial
+            ? sample(6, (v) => spoke(u * tau, v))
+            : sample(12, (v) => spine(v * u));
+      routes.push({ threshold, birth, path: [...cord, ...path] });
+    }
+    function fluid(p, rx, ry, angle, tint = hue, opacity = 1) {
+      if (rx < 0.06 || ry < 0.06) return;
+      g.save();
+      g.translate(...p);
+      g.rotate(angle);
+      g.scale(rx, ry);
+      g.globalAlpha *= opacity;
+      const glass = g.createRadialGradient(-0.26, -0.55, 0.025, 0, 0, 1);
+      for (const [at, l, a, h] of [
+        [0, 96, 0.8, -8],
+        [0.075, 76, 0.35, -10],
+        [0.26, 42, 0.29, 0],
+        [0.49, 12, 0.54, 19],
+        [0.72, 17, 0.47, 12],
+        [0.88, 44, 0.37, -3],
+        [0.962, 67, 0.65, -16],
+        [1, 90, 0.32, -10]
+      ])
+        glass.addColorStop(at, ink(l, a, tint + h));
+      dot([0, 0], 1, glass);
+      if (!compact) {
+        for (let i = 0; i < 5; i++) {
+          g.beginPath();
+          g.arc(0, 0, 0.85 + i * 0.028, 3.05 + i * 0.13, 4.79 + i * 0.07);
+          g.lineWidth = 0.012 + i * 0.002;
+          g.strokeStyle = ink(96, 0.11 + i * 0.06, tint);
+          g.stroke();
+        }
+        oval([-0.31, -0.71], 0.16, 0.028, -0.43, ink(98, 0.85));
+        oval([0.48, 0.73], 0.24, 0.026, -0.54, ink(89, 0.5, tint - 18));
+      }
+      g.restore();
+    }
+    // A tapered bundle of muscle fibres. Build normals from neighbouring
+    // samples so the reflected light follows the curvature of each limb.
+    function muscle(path, width, tint = hue, opacity = 1) {
+      const left = [],
+        right = [];
+      for (let i = 0; i < path.length; i++) {
+        const p = path[i],
+          a = path[i - 1] || p,
+          b = path[i + 1] || p;
+        const v = i / (path.length - 1),
+          r = width(v);
+        const k = r / (Math.hypot(b[0] - a[0], b[1] - a[1]) || 1);
+        const x = (b[1] - a[1]) * k,
+          y = (a[0] - b[0]) * k;
+        left.push(offset(p, x, y));
+        right.push(offset(p, -x, -y));
+      }
+      g.save();
+      g.globalAlpha *= opacity;
+      line([...left, ...right.slice().reverse()], null, 0, ink(18, 0.71, tint + 13));
+      for (const f of compact ? [0.12, 0.67] : [0.025, 0.1, 0.19, 0.26, 0.61, 0.86, 0.97]) {
+        const points = left.map((p, i) => mix(p, right[i], f));
+        line(
+          points,
+          ink(f < 0.3 ? 83 : 58, f < 0.12 ? 0.69 : 0.37, tint - 6),
+          compact ? 2.4 : f === 0.19 ? 2.1 : 0.84
+        );
+      }
+      line(path, ink(68, 0.62, tint + 12), compact ? 2 : 1.1);
+      g.restore();
+    }
+    function organ(p, r, a, i) {
+      const tint = contrast + 23 * sin(i * 4);
+      glow(p, 2 * r, ink(43, 0.34, tint));
+      fluid(p, r * 0.68, r, a, tint, 0.9);
+      if (!compact) {
+        for (let j = 0; j < 9; j++) {
+          const q = polar(p, 2.4 * j + a, (0.15 + 0.42 * unit(i + j)) * r);
+          dot(q, r * (0.024 + 0.084 * unit(i * j)), ink(84, 0.76, tint));
+        }
+      }
+    }
+    function eye(p, r, a) {
+      if (r < 0.3) return;
+      fluid(p, r * 1.42, r, a, hue - 18);
+      oval(p, r, r * 0.68, a, '#020813', hot(68, 0.7), 0.85);
+      const iris = polar(p, a, pitch * r * 0.24);
+      dot(iris, r * 0.47, hot(46, 0.85));
+      dot(iris, r * 0.39, dark);
+      dot(offset(iris, -r * 0.18, -r * 0.26), r * 0.098, white);
+      oval(offset(p, 0, -r * 0.5), 0.41 * r, 0.038 * r, a, ink(95, 0.72));
+    }
+    function mouth(p, r, a) {
+      oval(p, r, r * 0.63, a, dark, ink(57, 0.53), 1.7);
+      const teeth = 9 + d.crest;
+      for (let i = 0; i < teeth; i++) {
+        const arc = (i * tau) / teeth;
+        const edge = (k) =>
+          offset(
+            p,
+            r * k * (cos(arc) * cos(a) - 0.63 * sin(arc) * sin(a)),
+            r * k * (cos(arc) * sin(a) + 0.63 * sin(arc) * cos(a))
+          );
+        line([edge(1), edge(0.42 + 0.26 * unit(i))], hot(82, 0.89), r * 0.061);
+      }
+    }
+    function silk(u, p, angle, length, width, id, threshold = 0, birth = -Infinity) {
+      if (length < 1) return;
+      const twist = d.curl * 0.64 + sin(id * 2.3) * 0.53 + 0.54 * sin(orbit + id);
+      const recoil = smooth((length * zoom - 104) / 138) * 0.63;
+      const path = sample(compact ? 12 : 31, (v) => {
+        const a =
+          angle +
+          v * twist +
+          recoil * v * v +
+          0.22 * sin(5 * v + id) +
+          0.55 * breath * sin(phase * 0.73 - 4 * v + id * 0.42);
+        return project(
+          polar(
+            p,
+            a,
+            length * v * (0.91 + 0.09 * flow(v) + 0.16 * sin(orbit * 0.79 + id) - 0.27 * recoil * v)
+          )
+        );
+      });
+      muscle(path, (v) => width * (1 - v) ** 1.17, hue + 16 * unit(id));
+      if (!compact)
+        for (let i = 4; i < path.length; i += 2) {
+          const q = path[i],
+            a = angle + 1.32 + (twist * i) / path.length;
+          const end = polar(q, a, (width + 5) * (0.45 + 0.7 * grain));
+          line([q, end], ink(77, 0.48), 0.7);
+          dot(q, 0.55 + width * 0.12, hot(80, 0.76));
+        }
+      nerve(u, path, threshold, birth);
+    }
+    // A thin veil with capillaries branching along its outer edge.
+    function veil(u, p, angle, length, fan, id, threshold = 0, birth = -Infinity) {
+      if (length < 1) return;
+      const n = compact ? 18 : 26;
+      const rim = sample(n, (v) => {
+        const a = angle + fan * (v - 0.5) + 0.22 * flow(v + id);
+        return project(polar(p, a, length * (0.48 + 0.52 * sin(PI * v)) * (1 + 0.078 * sin(27 * v + id))));
+      });
+      const mat = g.createLinearGradient(...p, ...rim[n / 2]);
+      mat.addColorStop(0, ink(26, 0.42));
+      mat.addColorStop(0.65, ink(42, 0.16, hue + 24));
+      mat.addColorStop(1, ink(76, 0.37, hue + 38));
+      line([p, ...rim, p], ink(74, 0.4), 1, mat);
+      rim.forEach((q, i) => {
+        const ray = sample(6, (v) => polar(mix(p, q, v), angle + 0.85, length * 0.18 * sin(PI * v)));
+        line(ray, ink(82, 0.18 + grain * 0.45), i % 4 ? 0.66 : 1.6);
+        if (i % 5 === 0) dot(q, 1.42, hot(79));
+        if (i === Math.floor(n / 2)) nerve(u, ray, threshold, birth);
+      });
+    }
+    function limb(u, p, a, length, id, claw, threshold = 0, birth = -Infinity) {
+      if (length < 1) return;
+      const sign = (sin(a) < 0 ? -1 : 1) * (u > 0.01 ? -1 : 1);
+      const angle = a + 0.32 * flow(u) + 0.21 * pitch + 0.26 * sin(orbit + id);
+      length *= 0.92 + 0.16 * sin(orbit + id) + 0.13 * flow(u - 0.22);
+      const knee = project(polar(p, angle, length * 0.53));
+      const ankle = project(
+        polar(knee, angle + sign * (0.85 + d.skew + 0.43 * flow(u + 0.2)), length * 0.52)
+      );
+      const tip = project(
+        polar(ankle, angle + sign * (0.47 + s.reach * 0.37 + 0.36 * flow(u + 0.35)), length * 0.36)
+      );
+      const r = length * (claw ? 0.075 : 0.049);
+      for (const [start, end, w] of [
+        [p, knee, r],
+        [knee, ankle, r * 0.69],
+        [ankle, tip, r * 0.41]
+      ]) {
+        muscle(
+          sample(6, (v) => mix(start, end, v)),
+          (v) => w * (0.73 + 0.38 * sin(v * PI)),
+          hue - 8
+        );
+        fluid(end, w * 0.84, w, angle);
+      }
+      nerve(u, [p, knee, ankle, tip], threshold, birth);
+      if (!compact) {
+        for (let i = 1; i < 7; i++) {
+          const q = mix(knee, ankle, i / 7);
+          line([q, polar(q, angle + sign * 2.1, r * (1 + unit(id + i)))], ink(83, 0.64), 0.9);
+        }
+      }
+      if (claw) {
+        for (const side of [-1, 1]) {
+          const hook = sample(12, (v) =>
+            project(polar(tip, angle + sign * 0.86 + side * (0.68 - 0.54 * v), length * 0.36 * v))
+          );
+          muscle(hook, (v) => r * 0.75 * (1 - v), contrast);
+        }
+      }
+    }
+    function medusa() {
+      // A tilted bell, with independent canals converging on the gastric cavity.
+      const step = tau / branches;
+      for (let i = 0; i < branches; i++) {
+        const u = i / branches,
+          a = u * tau;
+        const start = 0.14 + 0.59 * unit(i + 13),
+          extension = grow(start, 0.26);
+        const p = spoke(a, 0.78);
+        const len = extension * (74 + 146 * unit(i)) * reach;
+        silk(u, p, a + rotation, len, 6 + 6 * unit(i + 4), i, start);
+        if (d.voice || i % 2 === 1) silk(u, p, a + rotation + 0.23, len * 0.84, 3, i + 0.55, start);
+      }
+      const n = compact ? 60 : 160;
+      const edge = sample(n, (v) => spoke(v * tau, 1));
+      const film = g.createRadialGradient(...root, 0, ...root, Math.max(1, bell * 1.43));
+      film.addColorStop(0, ink(18, 0.84));
+      film.addColorStop(0.38, ink(44, 0.26));
+      film.addColorStop(0.63, ink(19, 0.46));
+      film.addColorStop(0.85, ink(77, 0.32));
+      film.addColorStop(1, ink(80, 0.55));
+      line(edge, ink(80, 0.6), 1.2, film);
+      for (let i = 0; i < branches; i++) {
+        const a = step * i;
+        const open = grow(0.07 + 0.43 * unit(i), 0.23);
+        const path = sample(16, (v) => spoke(a + 0.23 * sin(v * PI + d.curl), v));
+        muscle(path, (v) => open * (4 + 11 * adult) * (1 - v * 0.86), hue + 26, open);
+        nerve(i / branches, path, 0.08);
+        if (!compact) {
+          for (let j = 0; j < 15; j++) {
+            const b = a + (step * j) / 15,
+              tip = spoke(b, 1);
+            const base = spoke(b - 0.12, 0.57);
+            line([base, spoke(b + 0.014, 0.85), tip], ink(80, 0.16 + 0.26 * unit(i + j)), 0.68);
+            dot(tip, open * (0.6 + unit(j) * 1.34), ink(91, 0.93));
+          }
+        }
+        const q = spoke(a + step * 0.35, 0.57);
+        organ(q, open * (9 + 17 * adult) * d.flare, a + PI / 2 + rotation, i);
+        if (i < d.eyes) eye(spoke(a, 0.86), grow(0.34 + 0.08 * i, 0.25) * (4 + 7 * unit(i)), a + rotation);
+      }
+      for (let i = 0; i < 4; i++)
+        line(
+          sample(n, (v) => spoke(v * tau, 0.86 + i * 0.041)),
+          ink(89, 0.23 + i * 0.055),
+          i === 2 ? 2.2 : 0.78
+        );
+      fluid(root, bell * 0.68, bell * 0.46, rotation, hue, 0.76);
+    }
+    function segmented() {
+      const arthropod = d.plan === 'arthropod',
+        colony = d.plan === 'colony';
+      const n = d.segments;
+      const path = sample(54, (v) => spine(2 * v - 1));
+      if (arthropod) {
+        const pairs = 4 + Math.floor(d.frill * 3);
+        for (let j = 0; j < pairs; j++)
+          for (const side of [-1, 1]) {
+            const u = (j / (pairs - 1) - 0.5) * 1.42;
+            const id = j + side * 0.31,
+              threshold = 0.075 + (0.58 * (j + 0.29 * unit(id))) / pairs;
+            const a = side * (PI * 0.51 - u * 0.85 + d.skew * 0.4) + roll + 0.29 * sin(orbit + side);
+            const length = grow(threshold, 0.19) * (165 + 92 * unit(id)) * d.flare;
+            limb(u, spine(u), a, length, id, j === 0 && side === 1, threshold);
+          }
+      }
+      if (!colony) muscle(path, (v) => tissue * (8 + sin(v * PI) * (arthropod ? 44 : 20)) * d.depth);
+      else line(path, ink(86, 0.82), compact ? 5 : 2);
+      for (let i = n; i >= 0; i--) {
+        const u = (2 * i) / n - 1,
+          start = 0.045 + 0.73 * Math.abs(u);
+        const alive = grow(start, 0.2);
+        if (!alive) continue;
+        const p = spine(u),
+          q = spine(u + 0.01);
+        const angle = Math.atan2(q[1] - p[1], q[0] - p[0]);
+        const r = alive * d.depth * (1 + 0.15 * flow(u)) * (0.79 + 0.27 * unit(i));
+        if (colony) {
+          const a = angle + (i % 3 ? 1.5 : -1.64) + 0.35 * d.curl;
+          const sac = project(polar(p, a, r * (38 + 79 * unit(i + 1))));
+          muscle(
+            sample(6, (v) => mix(p, sac, v)),
+            () => r * 4
+          );
+          organ(sac, 24 * r, a, i);
+          fluid(sac, r * 42, r * 26, a, hue + unit(i) * 47);
+          silk(u, sac, a + 0.64, r * (62 + 149 * unit(i)) * reach, r * 4, i, start);
+          if (i % 3 === 1) eye(sac, r * 7, a);
+          continue;
+        }
+        const width = (arthropod ? 61 : 32) * r * (1 - 0.55 * Math.abs(u) ** 1.5);
+        if (!arthropod)
+          for (const side of [-1, 1]) {
+            const a = angle + side * (1.15 + 0.22 * sin(i));
+            const q = polar(p, a, width * 2.1);
+            line([p, q], ink(87, 0.63), 1.2);
+            nerve(u, [p, q], start);
+            if (i % 3 === 0) veil(u, p, a, width * (2.2 + unit(i)), 0.48, i, start);
+          }
+        organ(p, width * 0.62, angle, i);
+        fluid(p, r * (arthropod ? 34 : 21), width, angle, hue + 17 * unit(i));
+        if (arthropod) {
+          for (const side of [-1, 1]) {
+            const edge = sample(10, (v) =>
+              polar(p, angle + side * (1.8 - v * 0.81), width * (0.6 + 0.6 * sin(v * 2.18)))
+            );
+            muscle(edge, (v) => r * (14 - 12 * v), hue + 25);
+            nerve(u, edge, start);
+          }
+        }
+      }
+      line(path, ink(92, 0.67), 1.4);
+      if (colony) return;
+      const head = spine(-0.82),
+        bud = grow(0.61, 0.32);
+      for (let j = 0; j < d.eyes; j++) {
+        const p = polar(head, 2.1 + 0.51 * j, 24 * bud);
+        eye(p, bud * (5 + 7 * unit(j)), d.skew + 0.9 * j);
+      }
+      mouth(head, bud * 15, rotation);
+      for (let i = 0; i < d.feelers; i++)
+        silk(-0.82, head, PI + sin(i * 2) * 0.85, 150 * unit(i) * bud * reach, bud * 5, i, 0.61);
+    }
+    function shell() {
+      const length = 11.9 * bodyLength;
+      const cross = (u, v) => polar(spine(u), u * length + rotation, v * (10 + 66 * u * u) * axis);
+      const path = sample(compact ? 45 : 110, (u) => spine(u));
+      muscle(path, (v) => (12 + 65 * v * v) * axis);
+      for (let j = 0; j < d.segments; j++) {
+        const u = j / d.segments,
+          a = u * length + rotation;
+        const p = spine(u),
+          w = (8 + 60 * u * u) * axis;
+        const rib = sample(12, (v) => polar(cross(u, 2 * v - 1), a - 1.57, w * 0.45 * sin(v * PI)));
+        organ(p, w * 0.43, a, j);
+        fluid(p, w, w * 0.48, a, hue + 20 * u);
+        line(rib, ink(88, 0.82), 1.4);
+      }
+      for (let i = 0; i < d.feelers + 5; i++) {
+        const threshold = 0.31 + 0.051 * i;
+        silk(
+          1,
+          spine(1),
+          length + rotation + 1.1 + i * 0.13,
+          240 * grow(threshold, 0.19) * reach,
+          10,
+          i,
+          threshold
+        );
+      }
+    }
+    function mantle() {
+      const end = spine(1);
+      for (let j = 0; j < d.feelers + 6; j++) {
+        const a = unit(j) * 1.3 - 0.68 + 0.37 * pitch;
+        const start = 0.11 + (0.71 * j) / (d.feelers + 6);
+        const length = grow(start, 0.18) * (224 + 133 * unit(j + 2)) * reach;
+        silk(1, end, a, length, 7 + 10 * unit(j + 1), j, start);
+      }
+      const arc = sample(41, (v) => spine(2 * v - 1));
+      muscle(arc, (v) => tissue * (14 + 85 * sin(PI * v) ** 0.9) * (1 + 0.14 * flow(v)));
+      for (let j = 0; j < 9; j++) {
+        const p = arc[4 * j + 5],
+          r = (41 - 2 * j) * tissue;
+        organ(p, r, rotation + j * 0.7, j);
+      }
+      fluid(root, 172 * bodyLength, 95 * tissue, rotation * 0.6, hue, 0.85);
+      for (let i = 0; i < d.eyes; i++)
+        eye(offset(end, -20, (i - d.eyes * 0.5) * 14), grow(0.52 + 0.05 * i, 0.23) * 13, rotation);
+      mouth(end, 21 * adult, rotation);
+    }
+    function hydra() {
+      const n = 3 + (d.crest % 4);
+      for (let j = 0; j < n; j++) {
+        const start = 0.05 + (0.72 * j) / n;
+        const mature = grow(start, 0.23);
+        if (!mature) continue;
+        const a = (j * tau) / n + rotation;
+        const path = sample(28, (v) => {
+          const theta = a + 0.66 * flow(v + j) + sin(v * 5 + d.phase) * 0.28 + pitch * v * 0.24;
+          return view(
+            351 * mature * v * cos(theta),
+            217 * mature * v * sin(theta),
+            113 * mature * v * sin(j + orbit)
+          );
+        });
+        muscle(path, (v) => mature * (33 - 22 * v) * (1 + 0.23 * flow(v + j)));
+        const tip = path.at(-1);
+        fluid(tip, mature * 36, mature * 27, a);
+        mouth(tip, mature * (13 + reach * 8), a);
+        for (let k = 0; k < j % 4; k++) eye(polar(tip, a + 2 + k * 0.56, 26 * mature), mature * 6, a);
+        nerve(0, path, start);
+      }
+    }
+    function ray() {
+      for (const side of [-1, 1]) {
+        const wings = grow(side > 0 ? 0.12 : 0.28, 0.54);
+        const a = side * (PI / 2 + d.skew + 0.36 * sin(orbit)) + roll;
+        veil(0, root, a, 298 * wings, 2.72, side);
+        veil(0, root, a - 0.87 * side, 276 * wings, 1.35, side + 0.4);
+        for (let j = 0; j < 5; j++) {
+          const u = 0.15 * j - 0.44;
+          silk(u, spine(u), a - 0.74 * side, wings * 220, 4, j);
+        }
+      }
+      const path = sample(31, (v) => spine(v * 2 - 1));
+      muscle(path, (v) => tissue * (5 + 78 * sin(PI * v) ** 1.2 * (1 - v)));
+      for (let i = 0; i < d.eyes; i++)
+        eye(spine(-0.42 + i * 0.06), grow(0.32 + 0.06 * i, 0.18) * 9, rotation);
+    }
+    // Branching hyphae fuse back into a porous, spore-bearing lattice.
+    function mycelium() {
+      let previous;
+      for (let i = 0; i < d.segments; i++) {
+        const birth = 0.04 + 0.74 * unit(i);
+        const open = grow(birth, 0.2);
+        const a = (i * tau) / d.segments + d.skew;
+        const branch = sample(12, (v) => {
+          const r = open * v * (0.64 + 0.34 * unit(i + 1));
+          const angle = a + 0.37 * sin(4 * v + d.phase) + 0.24 * flow(v);
+          return view(390 * r * cos(angle), 231 * r * sin(angle), r * 96 * sin(a * 3 + orbit));
+        });
+        if (!open) {
+          previous = null;
+          continue;
+        }
+        muscle(branch, (v) => open * (9 - 6 * v));
+        nerve(0, branch, birth);
+        for (let j = 4; j <= 12; j += 2) {
+          const p = branch[j];
+          const q = polar(p, a + roll + 0.85, open * (16 + 44 * unit(i + j)));
+          line([p, q], ink(78, 0.8), 2 * open);
+          const r = open * (3 + 16 * unit(i * j));
+          fluid(q, r, r * 0.84, a, contrast);
+          if (previous) {
+            const bridge = sample(9, (v) => polar(mix(p, previous[j], v), a, 22 * sin(v * PI) * flow(v)));
+            line(bridge, ink(80, 0.77), compact ? 2.2 : 1.25);
+          }
+        }
+        previous = branch;
+      }
+    }
+    function chimera() {
+      // A nacre spiral rides a many-throated walking host.
+      shell();
+      hydra();
+      for (let i = 0; i < 4; i++) {
+        const u = 0.45 + 0.13 * i;
+        limb(u, spine(u), u * 11.9 * bodyLength + rotation, grow(u - 0.31, 0.26) * 165, i, true, u - 0.31);
+      }
+    }
+    function differentiate() {
+      for (const [i, o] of s.organs.entries()) {
+        if (o.t >= s.time) break;
+        const opening = smooth((s.time - o.t) / (2 + 3 * o.energy)) * grow(0.028, 0.104);
+        if (opening < 0.005) continue;
+        // Older tissues keep their place as the underlying body bends.
+        const size = (74 + 120 * o.energy) * opening * d.spread;
+        for (const side of o.paired ? [-1, 1] : [o.side]) {
+          const u = radial ? o.u + (side === 1 ? 0.5 : 0) : spiral ? o.u : (o.u - 0.25) * 1.52;
+          const p = spine(u);
+          const a = radial ? u * tau + rotation + o.turn : side * 1.52 + o.turn + roll;
+          const r = size * (side < 0 ? 0.88 : 1) * (0.79 + 0.34 * unit(i));
+          const birth = o.t + 0.4;
+          switch (o.type) {
+            case 'claw':
+              limb(u, p, a, r * 1.29, i, true, 0.06, birth);
+              break;
+            case 'shell':
+              for (let j = 0; j < 5; j++) {
+                const q = polar(p, a - 0.49 + j * 0.22, r * (0.48 + 0.18 * sin(j)));
+                fluid(q, 0.25 * r, 0.13 * r, a + j * 0.25, hue + 14);
+              }
+              break;
+            case 'eye': {
+              const stalk = sample(10, (v) =>
+                project(polar(p, a + 0.22 * sin(v * 3 + phase) * breath, r * v * 0.74))
+              );
+              muscle(stalk, (v) => r * (0.11 - 0.07 * v));
+              nerve(u, stalk, 0.06, birth);
+              veil(u, p, a, r * 0.64, 0.75, i, 0.06, birth);
+              eye(stalk.at(-1), r * 0.112, a);
+              break;
+            }
+            case 'tendril':
+              for (let j = 0; j < (i < 5 ? 3 : 1); j++)
+                silk(u, p, a + j * 0.18, r * 1.14 * reach, r * 0.047, i + j, 0.06, birth);
+              break;
+            default:
+              veil(
+                u,
+                p,
+                a,
+                r * (o.type === 'fan' ? 1.34 : 0.73),
+                o.type === 'veil' ? 1.85 : 0.93,
+                i,
+                0.06,
+                birth
+              );
+          }
+        }
+      }
+      // Each phrase adds a permanent, vascularised sac to the growing margin.
+      for (const event of s.domains) {
+        if (event.t > s.time) break;
+        const v = event.u,
+          u = radial ? v : spiral ? v : 2 * v - 1;
+        const p = spine(u);
+        const a = radial ? u * tau + rotation : event.side * 1.52 + event.root * 0.058;
+        const r = grow(0.035, 0.19) * smooth((s.time - event.t) / 2.6) * (16 + event.energy * 26);
+        if (r < 0.3) continue;
+        const q = project(polar(p, a, r * (1 + 0.66 * unit(event.index))));
+        line([p, q], ink(86, 0.48), 1.4);
+        nerve(u, [p, q], 0.04, event.t + 0.4);
+        fluid(q, 0.48 * r, 0.26 * r, a, hue + event.root * 4);
+        organ(q, 0.19 * r, a, event.index);
+      }
+      if (compact) return;
+      for (const c of s.codons) {
+        if (c.end >= s.time || c.notes.length !== 3) break;
+        const u = radial || spiral ? c.u : 2 * c.u - 1;
+        const p = spine(u),
+          a = radial ? u * tau + rotation : c.turn;
+        const size = (14 + 27 * c.notes[0].size) * smooth((s.time - c.end) / 2) * grow(0.015, 0.1);
+        for (const sign of c.paired ? [-1, 1] : [Math.sign(c.turn)]) {
+          const q = project(polar(p, a + sign * (radial ? 0.42 : 1.03), size));
+          const mid = polar(mix(p, q, 0.5), a, size * (c.fold === 'helix' ? -0.3 : 0.22));
+          line([p, mid, q], ink(88, 0.54, hue + c.root * 4), c.fold === 'sheet' ? 1.6 : 0.9);
+          dot(q, 1.4, hot(73, 0.88));
+        }
+      }
+    }
+    function embryo() {
+      // Mitosis is driven by accumulated translation and sustained energy.
+      // Daughter cells later become the translucent viscera of the adult.
+      const radius = 49 + 13 * grow(0, 0.11) - 18 * tissue;
+      g.save();
+      g.globalAlpha = 1 - (compact ? 0.78 : 0.58) * tissue;
+      const separation = grow(0.001, 0.035);
+      for (let i = 0; i < 8; i++) {
+        const division = i === 0 ? 1 : grow(0.001 + (i - 1) * 0.011, 0.03);
+        const a = i * 2.4 + orbit * 0.49 + d.phase + 0.12 * flow(i / 8);
+        const r =
+          (i === 0 ? 28 - 15 * separation : division * (10 + 8 * unit(i))) * (1 + 0.11 * flow(i * 0.1));
+        const p = polar(root, a, separation * (i === 0 ? 12 : radius * (0.32 + unit(i) * 0.4)));
+        if (r > 0.2) {
+          organ(p, r, a, i);
+          fluid(p, r, r * 0.84, a, hue + 17);
+        }
+        const q = polar(root, a, radius * 0.92);
+        routes.push({ path: [root, p, q], threshold: 0, birth: -Infinity });
+        line([root, p, q], ink(88, 0.46), 1.1);
+      }
+      fluid(root, radius * (1 + 0.12 * tissue), radius * 0.94, rotation, hue, 0.92 - 0.33 * adult);
+      if (!compact) {
+        for (let i = 0; i < 105; i++) {
+          const a = i * 2.4 + d.phase;
+          const q = polar(root, a, radius * (0.18 + 0.74 * unit(i)));
+          dot(q, 0.43 + 1.16 * unit(i + 0.7), ink(93, 0.54));
+        }
+      }
+      g.restore();
+    }
+    if (!compact) glow(root, 162 + 123 * mass, ink(50, 0.14));
+    if (mass > 0.038) {
+      g.save();
+      g.globalAlpha = grow(0.038, 0.09);
+      ({
+        annelid: segmented,
+        arthropod: segmented,
+        colony: segmented,
+        hydra,
+        medusa,
+        nautilus: shell,
+        cephalopod: mantle,
+        winged: ray,
+        mycelium,
+        chimera
+      })[d.plan]();
+      differentiate();
+      g.restore();
+    }
+    embryo();
+    if (radial) mouth(root, adult * 24, rotation);
+    if (!compact) {
+      chain();
+      for (const hit of s.hits) electricity(hit);
+    }
+    function chain() {
+      const n = s.codons.findLastIndex((c) => c.t <= s.time);
+      if (n < 0) return;
+      g.save();
+      g.globalAlpha = smooth((s.time - s.codons[0].t) / 0.4);
+      // Feed the cord more slowly than residues appear. This leaves a
+      // growing, initially straight tip whose older links fold behind it.
+      const first = Math.max(0, n - 9);
+      let front = first;
+      for (let i = first; i <= n; i++)
+        for (const a of s.codons[i].notes) front += smooth((s.time - a.t) / 1.16) / 3;
+      // A crescent on the zygote slowly takes up its place on the
+      // individual plan. The same notes survive the change of coordinates.
+      function anchor(k) {
+        const age = front - k;
+        const v = 1 - age / 6;
+        const arc = PI * 1.55 + v * 3.85 + rotation + 0.32 * orbit;
+        const embryo = polar(root, arc, 76 + 18 * axis);
+        let site;
+        if (radial) site = spoke(arc, 1.1);
+        else if (spiral) site = spine(0.72 + 0.28 * v);
+        else if (d.plan === 'hydra') site = polar(root, arc, 96 + 73 * mass);
+        else {
+          const p = spine((v - 0.5) * 1.74);
+          site = offset(p, (v - 0.5) * 60, (d.plan === 'cephalopod' ? 54 : 42) + 17 * sin(PI * v));
+        }
+        // Keep the translating end outside the tissue as the body unfolds.
+        const rib = mix(embryo, site, grow(0.085, 0.46));
+        return project(rib);
+      }
+      let prev;
+      const tether = anchor(front - 0.3);
+      const cord = sample(18, (v) => polar(mix(root, tether, v), rotation, 16 * sin(v * PI)));
+      line(cord, ink(80, 0.75), 1.6);
+      for (let j = 3; j < 18; j += 3) dot(cord[j], 1.64, hot(78));
+      for (let i = first; i <= n; i++) {
+        const c = s.codons[i];
+        const fold = smooth((s.time - c.t - 0.18) / 1.25);
+        const color = ink(74, 0.95, contrast + c.root * 4);
+        const size = clamp((i - front + 6) / 3);
+        if (!size) continue;
+        const points = [],
+          other = [],
+          beads = [];
+        for (const [j, note] of c.notes.entries()) {
+          if (note.t > s.time) break;
+          const growth = smooth((s.time - note.t) / Math.min(0.42, note.dur));
+          const from = c.notes[Math.max(0, j - 1)].size;
+          for (let k = 0; k <= 12; k++) {
+            const sub = (growth * k) / 12;
+            const f = (j + sub) / 3;
+            const height = (10 + (from + (note.size - from) * sub) * 9) * size * fold;
+            const p = anchor(i + f);
+            const v = tau * f;
+            const x = c.fold === 'loop' ? 19 * sin(v) * fold * size : 0;
+            const y =
+              c.fold === 'helix' ? sin(2 * v) : c.fold === 'loop' ? 1 - cos(v) : Math.sin(v * 0.5) * 0.83;
+            const turn = c.turn * height * sin(v * 0.5);
+            const b = anchor(i + f + 0.002);
+            const a = Math.atan2(b[1] - p[1], b[0] - p[0]);
+            const q = polar(p, a, x);
+            points.push(polar(q, a + PI / 2, turn + height * y));
+            other.push(polar(q, a + PI / 2, turn - height * y * 0.8));
+          }
+          beads.push({
+            p: points.at(-1),
+            r: size * (2.3 + note.vel * 2.6) * growth,
+            tint: contrast + note.size * 74
+          });
+        }
+        if (!points.length) continue;
+        if (prev) line([prev, points[0]], white, 1.8 * size);
+        const sheet = c.fold === 'sheet';
+        if (sheet) line([...points, ...other.slice().reverse()], null, 0, hot(56, 0.24));
+        for (let j = 0; j < points.length; j += sheet ? 3 : 4) line([points[j], other[j]], color, 1.3 * size);
+        line(other, ink(86, c.paired ? 1 : 0.63), size * (c.paired ? 2.6 : 1.4));
+        line(points, dark, 4 * size);
+        line(points, color, 2.1 * size);
+        for (const { p, r, tint } of beads) {
+          glow(p, 3.2 * r, ink(60, 0.56, tint));
+          dot(p, r, dark);
+          dot(p, 0.8 * r, ink(71, 1, tint));
+          dot(offset(p, -0.2 * r, -0.24 * r), r * 0.29, white);
+        }
+        prev = points.at(-1);
+      }
+      if (prev) {
+        dot(prev, 5, white);
+        glow(prev, 27, hot(66, 0.76));
+      }
+      g.restore();
+    }
+    // Distance along the actual route, so a packet keeps its speed at joints.
+    function electricity(hit) {
+      // Restrict each event to tissue already present at the instant of
+      // the hit. Later growth cannot reroute an impulse midway.
+      const available = routes.filter((r) => r.birth <= hit.t && r.threshold <= (hit.mass ?? mass));
+      const path = available[hit.route % available.length]?.path;
+      if (!path) return;
+      const distances = [0];
+      for (let i = 1; i < path.length; i++)
+        distances.push(
+          distances.at(-1) + Math.hypot(path[i][0] - path[i - 1][0], path[i][1] - path[i - 1][1])
+        );
+      const f = (s.time - hit.t) / [0.61, 0.46, 0.32][hit.band];
+      if (f < 0 || f >= 1) return;
+      function point(z) {
+        const at = clamp(z) * distances.at(-1);
+        let i = 1;
+        while (i < path.length - 1 && distances[i] < at) i++;
+        return mix(path[i - 1], path[i], (at - distances[i - 1]) / (distances[i] - distances[i - 1] || 1));
+      }
+      const p = point(f),
+        power = hit.strength * (1 - f ** 5);
+      const streak = sample(14, (v) => point(f - 0.32 * (1 - v)));
+      g.save();
+      g.globalCompositeOperation = 'lighter';
+      line(path, ink(74, power * 0.53), 1.6);
+      line(streak, hot(63, 0.38 * power), 12);
+      line(streak, ink(91, power), 1 + power * 3);
+      glow(p, 41, hot(65, power));
+      dot(p, 2 + power * 5, ink(96, power));
+      g.restore();
+    }
     g.restore();
   }
-  return { clamp, smooth, hash, random, genes, grow, schedule, height, width, phase, stages, vector };
+  return { clamp, smooth, hash, random, genes, mutate, specimen, live, draw };
 })();

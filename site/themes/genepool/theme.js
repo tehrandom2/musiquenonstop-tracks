@@ -131,9 +131,9 @@ NOBODY.themes.genepool = (() => {
             const a = Math.floor((i * x.length) / n),
               b = Math.floor(((i + 1) * x.length) / n);
             for (let j = a; j < b; j++) y += x[j] * x[j];
-            y = Math.sqrt(y / (b - a));
+            y = Math.sqrt(y / Math.max(1, b - a));
           }
-          const height = x ? Math.min(h * 0.88, 2 + h * 3.2 * y) : i % 8 ? 4 : 12;
+          const height = x ? Math.min(h * 0.88, 2 + h * 0.92 * y) : i % 8 ? 4 : 12;
           g.fillRect((i * w) / n, (h - height) / 2, 2.35, height);
         }
       }
@@ -188,7 +188,8 @@ NOBODY.themes.genepool = (() => {
         data = null;
         try {
           const list = JSON.parse(localStorage.getItem(key));
-          if (Array.isArray(list)) points = list.filter((p) => Number.isFinite(p) && p >= 0 && p < t.duration);
+          if (Array.isArray(list))
+            points = list.filter((p) => Number.isFinite(p) && p >= 0 && p < t.duration);
         } catch {}
         progress(0, t.duration);
         drawPins();
@@ -204,7 +205,8 @@ NOBODY.themes.genepool = (() => {
       body = document.body,
       inserts = [],
       ctrl = new AbortController();
-    const listen = (target, k, fn, opts = {}) => target.addEventListener(k, fn, { ...opts, signal: ctrl.signal });
+    const listen = (target, k, fn, opts = {}) =>
+      target.addEventListener(k, fn, { ...opts, signal: ctrl.signal });
     function mount(parent, n) {
       parent.append(n);
       inserts.push(n);
@@ -228,7 +230,8 @@ NOBODY.themes.genepool = (() => {
               ',95%,72%)" fill="none">' +
               Array.from(
                 { length: 24 },
-                (_, i) => '<ellipse cx="50" cy="50" rx="41" ry="18" transform="rotate(' + i * 7.5 + ' 50 50)"/>'
+                (_, i) =>
+                  '<ellipse cx="50" cy="50" rx="41" ry="18" transform="rotate(' + i * 7.5 + ' 50 50)"/>'
               ).join('') +
               '</g></svg>'
           );
@@ -281,7 +284,7 @@ NOBODY.themes.genepool = (() => {
     const gene = node('span'),
       kind = node('small');
     tag.append(gene, kind);
-    const bands = ['Bass', 'Beat', 'Voice'].map((k) => {
+    const bands = ['Bass', 'Nerve', 'Voice'].map((k) => {
       const b = node('div', '', k),
         i = node('i');
       b.append(i);
@@ -343,7 +346,7 @@ NOBODY.themes.genepool = (() => {
           e.stopPropagation();
           return;
         }
-        if (e.target.closest('.gp-btn,.gp-wave,.vol-rail,.gp-panel') && ['Tab', 'Enter'].includes(e.key))
+        if (e.target.closest('.gp-btn,.gp-wave,.vol-rail,.gp-panel') && ['Tab', 'Enter', ' '].includes(e.key))
           e.stopPropagation();
       },
       { capture: true }
@@ -372,17 +375,17 @@ NOBODY.themes.genepool = (() => {
         kind.textContent = 'Seed ' + (t.seed ?? '—') + '  ·  ' + (t.model || '—');
         bands[2].parentNode.hidden = !t.voice;
         wave.track(t);
-        organism.track(t, cover);
+        organism.track(t);
         library.playing();
         sync();
       },
       frame(A, S, now) {
-        organism.frame(A, S.state === 'playing', now);
+        organism.frame(A);
         const s = organism.state();
-        library.pulse(s);
-        [s.bass, 1 - clamp(s.pulse), s.voice].forEach((v, i) =>
-          bands[i].style.setProperty('--level', v * 100 + '%')
-        );
+        library.frame(s, now);
+        const text = [s.section, s.fold, s.letters].filter(Boolean).join('  ·  ');
+        if (text && kind.textContent !== text) kind.textContent = text;
+        [s.bass, s.electric, s.voice].forEach((v, i) => bands[i].style.setProperty('--level', v * 100 + '%'));
       },
       escape() {
         if (body.classList.contains('gp-console')) terminal(false);
@@ -406,13 +409,13 @@ NOBODY.themes.genepool = (() => {
   const theme = {
     name: 'genepool',
     swatch: ['#02090d', '#83ffda', '#ffac75'],
-    blurb: 'Grow a song from its DNA. Follow its family tree and compare recipes.',
+    blurb: 'Watch a melody fold into an animal. Explore the menagerie.',
     strings: {
       boot: (n, v) => [
         ['NOBODY FM  /  88.8', ''],
         ['sequence   ', 'read'],
         ['membrane   ', 'forming'],
-        ['branches   ', 'traced'],
+        ['codons     ', 'folded'],
         ['nucleus    ', 'ready'],
         ['catalogue  ', n + ' tracks · ' + v + ' voices'],
         ['receiver   ', 'open'],
@@ -451,9 +454,7 @@ NOBODY.themes.genepool = (() => {
     hidden() {
       app?.organism.resize();
     },
-    libsReady() {
-      app?.organism.ready();
-    },
+    libsReady() {},
     resize() {
       app?.resize();
     },
