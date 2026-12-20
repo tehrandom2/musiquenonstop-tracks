@@ -98,7 +98,7 @@ Blackwater.collection = ({ c, node, btn, image, icon, mount, listen }) => {
     for (const a of list) {
       const tile = btn(null, a.title, () => go(a));
       const n = a.group ? a.albums.length + ' albums' : a.tracks.length + ' tracks';
-      tile.append(image(a, false, a.title), node('strong', '', a.title), node('small', '', n));
+      tile.append(image(a.group ? a.art || { title: a.title } : a, false, a.title), node('strong', '', a.title), node('small', '', n));
       rail.append(tile);
     }
   }
@@ -121,13 +121,14 @@ Blackwater.collection = ({ c, node, btn, image, icon, mount, listen }) => {
         const e = sets.get(a.collection);
         e.albums.push(a);
         e.tracks = e.tracks.concat(a.tracks);
-        if (!e.cover_400 && !e.cover_1400) Object.assign(e, { cover_400: a.cover_400, cover_1400: a.cover_1400 });
       } else {
-        const e = { slug: 'collection:' + a.collection, title: a.collection, group: true, albums: [a], tracks: a.tracks.slice(), cover_400: a.cover_400, cover_1400: a.cover_1400 };
+        const e = { slug: 'collection:' + a.collection, title: a.collection, group: true, albums: [a], tracks: a.tracks.slice() };
         sets.set(a.collection, e);
         entries.push(e);
       }
     }
+    // a collection wears the cover of the first album in it that has one (never the station's placeholder); none: its title on a plain ground
+    for (const e of entries) if (e.group) e.art = e.albums.find((x) => x.cover_400 || x.cover_1400) || null;
     index.replaceChildren();
     railKey = null;
     const top = btn('moon', 'All albums', () => go(null), 'All albums');
@@ -162,7 +163,7 @@ Blackwater.collection = ({ c, node, btn, image, icon, mount, listen }) => {
     record.hidden = !selected || !!coll;
     if (selected && !coll) {
       const a = selected;
-      record.append(image(a, true, a.title));
+      record.append(image(a.group ? a.art || { title: a.title } : a, true, a.title));
       record.append(btn('play', 'Play album', () => c.playAlbum(a.slug), 'Play album'));
     }
     const lit = (parentOf(selected) || selected)?.slug || '';

@@ -130,13 +130,14 @@ Apparition.library = function ({ c, field, mount, listen, button, cover, node, i
         const e = sets.get(a.collection);
         e.albums.push(a);
         e.tracks = e.tracks.concat(a.tracks);
-        if (!e.cover_400 && !e.cover_1400) Object.assign(e, { cover_400: a.cover_400, cover_1400: a.cover_1400 });
       } else {
-        const e = { slug: 'collection:' + a.collection, title: a.collection, group: true, albums: [a], tracks: a.tracks.slice(), cover_400: a.cover_400, cover_1400: a.cover_1400 };
+        const e = { slug: 'collection:' + a.collection, title: a.collection, group: true, albums: [a], tracks: a.tracks.slice() };
         sets.set(a.collection, e);
         entries.push(e);
       }
     }
+    // a collection wears the cover of the first album in it that has one (never the station's placeholder); none: its title on a plain ground
+    for (const e of entries) if (e.group) e.art = e.albums.find((x) => x.cover_400 || x.cover_1400) || null;
     const unique = (items) => Array.from(new Set(items.filter(Boolean))).sort();
     options('Mood', unique(all.flatMap((t) => moods(t))));
     options('Voice', ['Vocal', 'Instrumental']);
@@ -275,7 +276,7 @@ Apparition.library = function ({ c, field, mount, listen, button, cover, node, i
         });
         tile.classList.add('ap-tile');
         const count = a.group ? a.albums.length + ' albums · ' + songs.length + ' tracks' : songs.length + ' tracks';
-        tile.append(cover(c, a, a.title || a.slug), node('strong', '', a.title || a.slug), node('small', '', count));
+        tile.append(cover(c, a.group ? a.art || { title: a.title } : a, a.title || a.slug), node('strong', '', a.title || a.slug), node('small', '', count));
         wrap.append(tile);
         if (!a.group) {
           const pin = button('pin', pins.includes(a.slug) ? 'Unpin album' : 'Pin album', () => {
