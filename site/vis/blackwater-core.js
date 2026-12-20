@@ -115,8 +115,8 @@ NOBODY_VIS.blackwater = (() => {
   }
   // Thresholds for the drum shape, tuned on rendered tracks (site/tools/motion-replay.mjs).
   const DRUM = { from: 0.35, to: 0.6, decay: 0.7, click: 0.08, strong: 0.5, fresh: 0.5, deep: 0.6, span: 2, company: 2, lockout: 10 };
-  function score(audio, track) {
-    const { low, deep, level, bright } = envelopes(audio);
+  function score(audio, track, bands = envelopes(audio)) {
+    const { low, deep, level, bright } = bands;
     const n = low.length;
     if (n < 100) return null;
     const peak = (a) => Math.max(0.0001, a.slice().sort()[Math.floor(n * 0.95)]);
@@ -608,5 +608,5 @@ NOBODY_VIS.blackwater = (() => {
     };
     if (a && s.kick < 0.56) ring(w * wx.sun, s.kick);
   }
-  return { sea, score, weather, sample, sky, draw2d, clamp, random, horizon };
+  return { sea, score, envelopes, weather, sample, sky, draw2d, clamp, random, horizon };
 })();
