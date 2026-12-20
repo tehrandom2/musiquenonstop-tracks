@@ -1,0 +1,3 @@
+# generated analysis data (docs/features-format.md in the station repo): base64-encoded feature channels, not secrets.
+# only the noisy long-hex/base64 rules are skipped for these files; every other rule still applies.
+tracks/*/features.json
