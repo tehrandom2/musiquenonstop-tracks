@@ -43,8 +43,8 @@
   const st = NOBODY.st = {};
   // S is the station's state. it is exposed read-only as NOBODY.state for the screenshot and test harness.
   const S = NOBODY.state = {
-    tracks: [], bySlug: {}, num: {}, queue: [], picks: [], inspect: null, storyOpen: true, current: null, history: [], played: new Set(), albums: [], albumBySlug: {}, albumOfSlug: {},
-    state: 'standby', shuffle: false, repeat: false, hl: -1, filter: '', sort: 'newest',
+    tracks: [], bySlug: {}, num: {}, queue: [], picks: [], run: null, mode: { mode: 'radio', label: 'random radio' }, inspect: null, storyOpen: true, current: null, history: [], played: new Set(), albums: [], albumBySlug: {}, albumOfSlug: {},
+    state: 'standby', shuffle: true, repeat: false, hl: -1, filter: '', sort: 'newest',
     onAir: false, airSince: 0, visitor: 0, view: 'home', readoutTyper: null, whyTyper: null,
     deadTimer: 0, deadLeft: 60, idleTimer: 0, tuningToken: 0, scopeMode: 'bars', booted: false,
     konami: [], nameTaps: 0, nameTapAt: 0, twoAmDone: '', preloader: null, dialBusy: false, localOnly: !CFG.backend
@@ -107,6 +107,10 @@
         T.print('queued: ' + run.join(', '));
       },
       play: function (slug) { if (S.bySlug[slug]) playNow(slug); },
+      // where a track was started decides what follows it: inside an album or a collection it plays on in order, anywhere else the radio
+      playFromAlbum: function (album, slug) { if (S.bySlug[slug]) playNow(slug, { album: album }); },
+      playFromCollection: function (name, slug) { if (S.bySlug[slug]) playNow(slug, { collection: name }); },
+      mode: function () { return Object.assign({}, S.mode); }, radio: function () { st.radio(); },
       queue: function (slug) { st.queueAdd(slug); },
       open: function (slug) { if (S.bySlug[slug]) openTrack(slug); },
       find: function (words) { st.setFilter(words); },
@@ -127,7 +131,6 @@
       move: function (slug, i) { st.queueMove(slug, i); }, remove: function (slug) { st.queueRemove(slug); }, clear: function () { st.queueClear(); },
       playNext: function (slug) { st.playNext(slug); }, add: function (slug) { st.queueAppend(slug); },
       // one view (issue #240): a track's story drawn in the home view instead of the page
-      context: function () { return S.context ? Object.assign({}, S.context, { run: S.context.run.slice() }) : null; },
       inspect: function (slug) { st.inspect(slug); }, inspecting: function () { return S.inspect || null; }, story: function (slug) { return story(slug); },
       filter: function () { return S.filter; }, visible: function () { return (S.visible || []).map(function (b) { return b.dataset.slug; }); },
       hidden: function () { return st.hidden(); }, layout: function () { return S.layout || null; } };
@@ -291,53 +294,11 @@
     // a song of this browser's own that the index does not list yet stays playable by its slug, and out of the rotation (issue #226)
     Object.keys(S.mineExtra || {}).forEach(function (s) { if (!S.bySlug[s]) S.bySlug[s] = S.mineExtra[s]; });
     installAlbums(idx);
+    S.bagCat = null;
     el.trackCount.textContent = tracks.length + (tracks.length === 1 ? ' track' : ' tracks');
     drawAudition();
     if (TH()) TH().catalogue(tracks);
     return tracks.length;
-  }
-  /* the context a link sets (issue #243): the track, then the rest of its album from it (wrapping round), or the rest of its
-     project in the catalogue's order, then the twelve tracks nearest it (tempo, key, mood, project), then the rest of the rotation
-     shuffled. an automatic pick, so every track after the first asks inRotation (issue #111). S.context says what it is */
-  function contextRun(slug) {
-    const t = S.bySlug[slug]; if (!t) return [];
-    const al = S.albumOfSlug[slug];
-    let run = [], kind = 'similar', label = 'tracks like ' + slug;
-    if (al) { const i = al.tracks.indexOf(slug); run = al.tracks.slice(i + 1).concat(al.tracks.slice(0, i)).filter(inRotation); kind = 'album'; label = albumTitle(al) + ', in its order'; }
-    else if (t.project) {
-      const all = chronological().filter(function (s) { return S.bySlug[s].project === t.project && !S.albumOfSlug[s]; }), i = all.indexOf(slug);
-      run = all.slice(i + 1).concat(all.slice(0, i)).filter(inRotation);
-      if (run.length) { kind = 'project'; label = 'project:' + t.project; }
-    }
-    const out = [slug].concat(run);
-    S.context = { kind: kind, slug: slug, album: al ? al.slug : null, project: t.project || null, label: label, run: out.concat(nearest(t, out, 12)) };
-    return S.context.run.slice();
-  }
-  function albumContext(al) {
-    const out = al.tracks.slice();
-    S.context = { kind: 'album', slug: out[0], album: al.slug, project: null, label: albumTitle(al) + ', in its order', run: out.concat(nearest(S.bySlug[out[0]], out, 12)) };
-    return S.context.run.slice();
-  }
-  // the n tracks in rotation nearest t, leaving out those already in the run
-  function nearest(t, skip, n) {
-    if (!t) return [];
-    const words = function (x) { return String(x.mood || '').toLowerCase().split(/[^a-z]+/).filter(function (w) { return w.length > 3; }); };
-    const tw = words(t), mode = function (k) { return /minor/i.test(k || '') ? 'minor' : 'major'; };
-    const dist = function (u) {
-      let d = Math.abs((u.bpm || 0) - (t.bpm || 0)) / 12;
-      if (u.key && t.key) d += u.key === t.key ? 0 : mode(u.key) === mode(t.key) ? 0.6 : 1.2;
-      if (t.project && u.project === t.project) d -= 1.5;
-      if (!!u.voice !== !!t.voice) d += 0.8;
-      d -= 0.5 * words(u).filter(function (w) { return tw.indexOf(w) >= 0; }).length;
-      return d;
-    };
-    return rotation().filter(function (s) { return skip.indexOf(s) < 0; })
-      .map(function (s) { return [s, dist(S.bySlug[s])]; }).sort(function (a, b) { return a[1] - b[1] || (a[0] < b[0] ? -1 : 1); })
-      .slice(0, n).map(function (x) { return x[0]; });
-  }
-  function withContext(run) {
-    T.print('context: ' + S.context.label + ', then tracks like it.', 'mid');
-    return run.concat(shuffleRuns(rotation().filter(function (s) { return run.indexOf(s) < 0; })));
   }
   function chronological() { return S.tracks.slice().reverse().map(function (t) { return t.slug; }); }
   /* B-sides (issue #111): a track the index marks "side": "b" (gen/b-sides.json) stays on the site, and the listener may pick it, queue
@@ -345,6 +306,120 @@
      inRotation first. a catalogue with no A-side at all still plays, all of it, rather than go silent */
   function inRotation(slug) { const t = S.bySlug[slug]; return !!t && t.side !== 'b'; }
   function rotation() { const all = chronological(), on = all.filter(inRotation); return on.length ? on : all; }
+  /* the shuffle bag (docs/player-notes.md rules 1 and 2): every track in the rotation plays once per cycle, in a random order
+     (Fisher-Yates) spread so two tracks of one album never touch when another choice exists. the set of slugs played in this
+     cycle is kept in this browser; a page without storage starts a cycle each load. S.queue is the listener's picks, then the
+     next draws, so Up Next is exactly what plays */
+  const BAG_KEY = 'nobody.bag', AHEAD = 12;
+  function bagSet() {
+    if (!S.bag) {
+      S.bag = new Set();
+      try { const v = JSON.parse(localStorage.getItem(BAG_KEY) || '[]'); if (Array.isArray(v)) v.forEach(function (x) { if (typeof x === 'string') S.bag.add(x); }); } catch (e) {}
+    }
+    const live = rotation();
+    if (S.bagCat !== S.tracks) { S.bagCat = S.tracks; Array.from(S.bag).forEach(function (x) { if (live.indexOf(x) < 0) S.bag.delete(x); }); }
+    return S.bag;
+  }
+  function bagSave() { try { localStorage.setItem(BAG_KEY, JSON.stringify(Array.from(S.bag || []))); } catch (e) {} }
+  function bagPlayed(slug) { if (S.bySlug[slug] && rotation().indexOf(slug) >= 0) { bagSet().add(slug); bagSave(); } }
+  function sourceOf(slug) { const a = S.albumOfSlug[slug]; return a ? 'album:' + a.slug : 'track:' + slug; }
+  // the rotation in the catalogue's order, an album kept whole and in its order (shuffle off)
+  function catalogueOrder() {
+    const order = chronological(), first = function (r) { return Math.min.apply(null, r.map(function (s) { return order.indexOf(s); })); };
+    const runs = albumRuns(rotation()).sort(function (a, b) { return first(a) - first(b); });
+    return [].concat.apply([], runs);
+  }
+  // the next track the station would draw after the queue: null when this cycle has nothing left outside the queue
+  function drawOne() {
+    const inQ = {}; S.queue.forEach(function (s) { inQ[s] = true; });
+    const ok = function (s) { return !inQ[s] && s !== S.current; };
+    const notAud = function (s) { return !(S.aud && inSession(s)); };
+    let pool;
+    if (S.shuffle) {
+      const bag = bagSet();
+      pool = rotation().filter(function (s) { return ok(s) && !bag.has(s); });
+    } else pool = rotation().filter(ok);
+    if (S.aud && pool.some(notAud)) pool = pool.filter(notAud);
+    if (!pool.length) return null;
+    if (!S.shuffle) {
+      const ord = catalogueOrder().filter(function (s) { return pool.indexOf(s) >= 0; });
+      const tail = S.queue.filter(function (s) { return S.picks.indexOf(s) < 0; }).pop() || S.current, all = catalogueOrder();
+      const at = tail ? all.indexOf(tail) : -1;
+      let best = ord[0];
+      for (let i = 1; i <= all.length; i++) { const s = all[(at + i) % all.length]; if (pool.indexOf(s) >= 0) { best = s; break; } }
+      return best;
+    }
+    shuffleArray(pool);
+    const prev = S.queue.length ? S.queue[S.queue.length - 1] : S.current, ps = prev ? sourceOf(prev) : null;
+    return pool.find(function (s) { return sourceOf(s) !== ps; }) || pool[0];
+  }
+  // keep AHEAD draws after the listener's picks. at the end of a cycle with nothing queued, a new cycle starts (its first
+  // draw is never the track that just played, because the current track is never in the pool)
+  function fill() {
+    const ahead = function () { return S.queue.length - S.queue.filter(function (s) { return S.picks.indexOf(s) >= 0; }).length; };
+    let spent = 0;
+    while (ahead() < AHEAD && spent++ < 400) {
+      let s = drawOne();
+      if (!s && S.shuffle && !S.queue.length && S.bag && S.bag.size) { S.bag.clear(); bagSave(); s = drawOne(); }
+      if (!s) break;
+      S.queue.push(s);
+    }
+  }
+  /* resume (docs/player-nostalgia.md): the track, its time and where it was started (radio, an album, a collection) are kept in this
+     browser at most every 5 s and when the page goes. on the next tune-in within 7 days, with no link in the address, that track
+     plays on from 3 s before where it stopped, in that mode. a track that is gone, or a B-side that would play in the radio, is not resumed */
+  const RESUME_KEY = 'nobody.resume', RESUME_DAYS = 7;
+  function resumeSave() {
+    if (!S.onAir || !S.current || S.state !== 'playing' && S.state !== 'paused') return;
+    try { localStorage.setItem(RESUME_KEY, JSON.stringify({ slug: S.current, t: +(deck.currentTime || 0).toFixed(1), run: S.run ? S.run.ctx : null, at: Date.now() })); } catch (e) {}
+  }
+  function resumeRead() {
+    try {
+      const v = JSON.parse(localStorage.getItem(RESUME_KEY) || 'null');
+      if (!v || typeof v.slug !== 'string' || !S.bySlug[v.slug] || !(Date.now() - v.at < RESUME_DAYS * 864e5) || !(v.t >= 5)) return null;
+      if (!v.run && !inRotation(v.slug)) return null;
+      return v;
+    } catch (e) { return null; }
+  }
+  window.addEventListener('pagehide', resumeSave);
+  function topUp() { if (S.onAir && S.tracks.length && !S.aud) fill(); }
+  function keepers() { return S.queue.filter(function (s) { return S.picks.indexOf(s) >= 0 || !inRotation(s) || (S.run && S.run.left.indexOf(s) >= 0); }); }
+  /* where the song was started decides what follows it (the owner's rule). RADIO is the bag. ALBUM: a track started inside an album
+     view plays that album in its order from there. COLLECTION: a track started inside a collection view plays the collection's albums
+     in order from there. at the end of either the radio takes over, and says so. the listener's picks always play first.
+     S.run is { kind, title, list, left, pos } while a run is on, null for the radio; S.mode is what the Up Next lines show */
+  function runOf(ctx) {
+    if (!ctx) return null;
+    if (ctx.album && S.albumBySlug[ctx.album]) { const a = S.albumBySlug[ctx.album]; return { kind: 'album', title: albumTitle(a), list: a.tracks.slice(), ctx: { album: a.slug } }; }
+    if (ctx.collection) {
+      const list = [].concat.apply([], S.albums.filter(function (a) { return a.collection === ctx.collection; }).map(function (a) { return a.tracks; }));
+      if (list.length) return { kind: 'collection', title: ctx.collection, list: list, ctx: { collection: ctx.collection } };
+    }
+    return null;
+  }
+  // set the run (or the radio) for a track about to play: the run's rest goes after the listener's picks, the old run's rest goes away
+  function startRun(ctx, slug) {
+    const r = runOf(ctx), i = r ? r.list.indexOf(slug) : -1;
+    const old = S.run ? S.run.left : [];
+    S.queue = S.queue.filter(function (x) { return x !== slug && (S.picks.indexOf(x) >= 0 || !inRotation(x) || old.indexOf(x) < 0); });
+    if (i < 0) { S.run = null; return; }
+    r.pos = i + 1;
+    const keep = S.queue.filter(function (x) { return S.picks.indexOf(x) >= 0 || !inRotation(x); });
+    r.left = r.list.slice(i + 1).filter(function (x) { return keep.indexOf(x) < 0; });
+    S.queue = keep.concat(r.left);
+    S.run = r;
+  }
+  function runSync(slug) {
+    const r = S.run; if (!r) return;
+    const li = r.left.indexOf(slug); if (li >= 0) r.left.splice(li, 1);
+    if (li >= 0) r.pos = r.list.indexOf(slug) + 1;
+    else if (!r.left.length) { T.print('end of ' + r.title + '. back to the radio.', 'mid'); S.run = null; }
+  }
+  function modeInfo() {
+    const r = S.run;
+    if (!r) return { mode: 'radio', label: S.shuffle ? 'random radio' : 'radio, in order' };
+    return { mode: r.kind, label: r.title + ', ' + r.pos + ' of ' + r.list.length + (r.pos >= r.list.length && !r.left.length ? ', then the radio' : '') };
+  }
   function isBSide(t) { return !!t && t.side === 'b'; }
   /* auditions (issue #148): a track the index tags "audition": true (gen/auditions.json) is new and the owner has not decided it.
      the audition session (`audition`, or the button on the now-playing card) plays only those, newest first, says where each one
@@ -399,6 +474,8 @@
     const slug = typeof x === 'string' ? x : x && x.slug;
     return (slug && S.albumOfSlug[slug]) || null;
   }
+  // the tab says what is playing: the track's title, its album, the station (tuning, no signal and dead air keep their own words)
+  function tabTitle(t) { const a = albumOf(t); return (t.title || t.slug) + (a ? ' \u00b7 ' + albumTitle(a) : '') + ' \u00b7 nobody fm'; }
   function albumTitle(a) { return a ? (a.title || a.slug) : ''; }
   function trackNo(slug) { const a = albumOf(slug); return a ? a.tracks.indexOf(slug) + 1 : null; }
   // an album from an album, a track, or either one's slug (an album's slug first)
@@ -423,7 +500,7 @@
     const a = S.albumBySlug[slug]; if (!a) return false;
     if (!S.onAir) { S.pendingAlbum = slug; goOnAir(null); return true; }
     if (S.state === 'dead') return false;
-    S.queue = a.tracks.slice(1).concat(S.queue.filter(function (s) { return a.tracks.indexOf(s) < 0 && s !== S.current; }));
+    startRun({ album: a.slug }, a.tracks[0]);
     T.print('album: ' + albumTitle(a) + '. ' + a.tracks.length + (a.tracks.length === 1 ? ' track' : ' tracks') + ', in order.');
     tuneTo(a.tracks[0]);
     return true;
@@ -434,6 +511,8 @@
   NOBODY.albumOf = function (track) { return albumOf(track); };
   NOBODY.cover = function (x, size) { return coverUrl(x, size); };
   NOBODY.playAlbum = function (slug) { return playAlbum(slug); };
+  NOBODY.playFromAlbum = function (album, slug) { if (S.bySlug[slug]) playNow(slug, { album: album }); };
+  NOBODY.playFromCollection = function (name, slug) { if (S.bySlug[slug]) playNow(slug, { collection: name }); };
   NOBODY.inRotation = function (slug) { return inRotation(slug); };
 
   /* ---------------- boot (2.1, 7) ---------------- */
@@ -552,28 +631,32 @@
       else if (!ok) T.print('no audio graph in this browser. the analyser is guessing.', 'amber');
       if (MUTE) T.print('muted by the harness: gain to the speakers is 0. the analyser still reads.', 'amber');
       if (!S.tracks.length) { deadAir(); return; }
-      S.queue = rotation();
-      // a shared link (?play=<slug>) or the theme's opening track (config themeStart) starts the station, and its album plays on.
-      // the opening track is chosen (the listener's link, or the owner's own pick), so a B-side opens too; the album playing on
-      // from it is the station's, so it skips the B-sides (issue #111)
-      const shared = new URLSearchParams(location.search).get('play');
+      S.queue = [];
+      // a shared link (?play=<slug>) or the theme's opening track (config themeStart) starts the station. the opening track is
+      // chosen (the listener's link, or the owner's own pick), so a B-side opens too. after it: the bag, never its album or
+      // "tracks like it" (docs/player-notes.md rule 3)
+      const qp = new URLSearchParams(location.search), shared = qp.get('play') || qp.get('open');
       const open = shared && S.bySlug[shared] ? shared : (CFG.themeStart || {})[S.theme];
-      // a link sets the context (issue #243): its album in order, or its project, then tracks like it, then the rest shuffled;
-      // never the catalogue by date
-      if (open && S.bySlug[open] && !/^#\/(track|album)\//.test(location.hash)) S.queue = withContext(contextRun(open));
-      const m = /^#\/track\/([^/?]+)/.exec(location.hash);
-      if (m && S.bySlug[decodeURIComponent(m[1])]) S.queue = withContext(contextRun(decodeURIComponent(m[1])));
-      // an album's link (or playAlbum before the key): the album plays first, in its order (issue #73), then tracks like it
+      let first = open && S.bySlug[open] && !/^#\/(track|album)\//.test(location.hash) ? open : null;
+      const m = /^#\/track\/([^/?]+)/.exec(location.hash), mslug = m && S.bySlug[decodeURIComponent(m[1])] ? decodeURIComponent(m[1]) : null;
+      if (mslug) first = mslug;
+      // an album's link (or playAlbum before the key): the album plays first, in its order (issue #73), then the bag
       const ma = /^#\/album\/([^/?]+)/.exec(location.hash);
       const al = S.albumBySlug[S.pendingAlbum] || (ma && S.albumBySlug[decodeURIComponent(ma[1])]);
       S.pendingAlbum = null;
-      if (al) S.queue = withContext(albumContext(al));
+      S.run = null;
+      if (al) { first = al.tracks[0]; startRun({ album: al.slug }, first); }
       // `audition` before the key (issue #148): the session opens the station
       const aud = S.audStart ? auditions() : [];
       S.audStart = false;
-      if (aud.length) { startAudition(aud); S.queue = aud.slice(); }
+      if (aud.length) { S.run = null; startAudition(aud); S.queue = aud.slice(); first = S.queue.shift(); }
+      // a link in the address wins; otherwise the listener picks up where they left off
+      const linked = !!(shared || mslug || al || aud.length);
+      const back = !linked ? resumeRead() : null;
+      if (back) { first = back.slug; startRun(back.run, first); S.resume = { slug: first, t: back.t }; }
+      if (!first) { fill(); first = S.queue.shift(); }
       setChip('ON AIR');
-      tuneTo(S.queue.shift(), !!(m && S.bySlug[decodeURIComponent(m[1])]));
+      tuneTo(first, !!mslug);
       mineRequeue();   // a song of this browser's that is ready and not yet heard plays after the first track (issue #226)
       route();
     });
@@ -586,7 +669,7 @@
   }
 
   /* ---------------- the deck, the queue, tuning (2.3, 5.1) ---------------- */
-  function markRows() { renderRows(); tellQueue(); markAlbumRows(); carSync(); }
+  function markRows() { topUp(); renderRows(); tellQueue(); markAlbumRows(); carSync(); }
   // the album page's rows follow the deck like the catalogue's (issue #73)
   function markAlbumRows() {
     if (S.view !== 'album') return;
@@ -608,6 +691,7 @@
     cutFade();
     if (S.current && S.current !== slug) { S.played.add(S.current); S.history.push(S.current); }
     S.current = slug; S.state = 'tuning'; S.picked = !!picked;
+    bagPlayed(slug); runSync(slug);
     audSync(slug);
     tuningLook(slug, t);
     A.tuning = true;
@@ -668,6 +752,10 @@
       clearTimeout(failTimer);
       stopNoise();
       SY.rampIn();
+      if (S.resume) {
+        const r = S.resume; S.resume = null;
+        if (r.slug === slug) { try { deck.currentTime = Math.max(0, r.t - 3); } catch (e) {} T.print('picking up where you left off: ' + (t.title || slug) + ' at ' + fmt(r.t)); }
+      }
       const p = deck.play();
       if (p && p.catch) p.catch(function () { T.print('the browser wants a key before it plays. press one.', 'amber'); S.state = 'paused'; setChip('PAUSED'); });
       S.state = 'playing';
@@ -699,6 +787,7 @@
     const t = S.bySlug[slug], token = ++S.tuningToken, ms = Math.max(1200, Math.round(secs * 1000));
     if (S.current && S.current !== slug) { S.played.add(S.current); S.history.push(S.current); }
     S.current = slug; S.state = 'tuning'; S.picked = false;
+    bagPlayed(slug); runSync(slug);
     audSync(slug);
     tuningLook(slug, t);
     TH().playing(slug);
@@ -779,7 +868,7 @@
     // the typing finishes within 2 s whatever the prompt's length, or on any key (issue #43)
     S.readoutTyper = V.type(el.readoutText, t.prompt || t.idea || '', typingSpeed(t.prompt || t.idea || '', 60));
     S.readoutTyper.promise.then(function (finished) { if (finished) el.readout.classList.remove('typing'); });
-    document.title = 'nobody fm: ' + t.slug;
+    document.title = tabTitle(t);
     // the queue never runs dry while on air, so next up always has an answer (issue #87)
     if (!S.queue.length) refill();
     minePlayed(t.slug);
@@ -804,29 +893,14 @@
     if (!S.queue.length && !refill() && S.current) { replay('one track. it never stops: ' + S.current + ' again.'); return; }
     tuneTo(S.queue.shift());
   }
-  // the queue never runs dry: the rest of the rotation (B-sides never, issue #111), shuffled, an album kept whole and in its
-  // order (issue #87). false when there is nothing but the track on air
+  // the queue never runs dry: the next draws from the bag (B-sides never, issue #111). false when there is nothing but the track on air
   function refill() {
-    let rest = rotation().filter(function (s) { return s !== S.current; });
+    const wasAud = !!S.aud;
+    fill();
+    if (!S.queue.length) return false;
     // after the last audition (issue #148) the rotation picks up with a track from outside the session, so the session ends
-    if (S.aud && rest.some(function (s) { return !inSession(s); })) rest = rest.filter(function (s) { return !inSession(s); });
-    if (!rest.length) return false;
-    if (S.aud) S.aud.over = true;
-    S.queue = shuffleRuns(rest);
-    T.print(S.aud ? 'that is the last audition. the rotation picks up after it.' : 'queue empty. refilled, shuffled. nobody stops.');
+    if (wasAud) { S.aud.over = true; T.print('that is the last audition. the rotation picks up after it.'); }
     return true;
-  }
-  // a shuffle that never shuffles inside an album: each album in the list is one run in album order, each single a run of one
-  function shuffleRuns(list) { const runs = albumRuns(list); shuffleArray(runs); return [].concat.apply([], runs); }
-  // shuffle off: the runs back in the catalogue's order (each by its oldest track), the album on air first so it plays on
-  function orderRuns(list) {
-    const order = chronological(), cur = S.albumOfSlug[S.current];
-    const first = function (r) { return Math.min.apply(null, r.map(function (s) { return order.indexOf(s); })); };
-    const runs = albumRuns(list).sort(function (a, b) {
-      const ca = cur && S.albumOfSlug[a[0]] === cur ? 0 : 1, cb = cur && S.albumOfSlug[b[0]] === cur ? 0 : 1;
-      return (ca - cb) || (first(a) - first(b));
-    });
-    return [].concat.apply([], runs);
   }
   function albumRuns(list) {
     const runs = [], seen = {};
@@ -845,16 +919,17 @@
     S.played.delete(slug);
     const cur = S.current;
     S.current = null; // so tuneTo pushes nothing onto the history
-    // the track left behind comes back next, unless it is a B-side: then the rotation does (issue #111)
-    // in the audition session (issue #148), an audition comes back too
-    if (cur && (inRotation(cur) || inSession(cur))) { S.queue.unshift(cur); S.played.delete(cur); }
+    // a pick plays now and the bag carries on after it; in the audition session (issue #148), the audition left behind comes back next
+    if (cur && inSession(cur)) { S.queue.unshift(cur); S.played.delete(cur); }
+    // inside a run the track left behind comes back next in its place, after the listener's picks
+    else if (cur && S.run && S.run.list.indexOf(cur) >= 0 && S.run.left.indexOf(cur) < 0) { let np = 0; while (np < S.queue.length && S.picks.indexOf(S.queue[np]) >= 0) np++; S.run.left.unshift(cur); S.queue.splice(np, 0, cur); }
     tuneTo(slug, true);
   }
   function shuffleArray(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); const x = a[i]; a[i] = a[j]; a[j] = x; } }
-  function playNow(slug) {
+  function playNow(slug, ctx) {
     if (!S.bySlug[slug]) return;
-    if (S.current && S.current !== slug && (inRotation(S.current) || (inSession(S.current) && inSession(slug)))) S.queue.unshift(S.current);
-    S.queue = S.queue.filter(function (s) { return s !== slug; });
+    startRun(ctx, slug);
+    if (S.current && S.current !== slug && inSession(S.current) && inSession(slug)) S.queue.unshift(S.current);
     tuneTo(slug, true);
   }
   function togglePlay() {
@@ -870,6 +945,7 @@
     d.addEventListener('ended', function () { if (d !== deck) return; S.state = 'ended'; next(); });
     d.addEventListener('timeupdate', function () {
       if (d !== deck || (S.state !== 'playing' && S.state !== 'paused')) return;
+      if (Date.now() - (S.resumeSaved || 0) > 5000) { S.resumeSaved = Date.now(); resumeSave(); }
       drawProgress();
       positionState();
       continuity();
@@ -961,7 +1037,7 @@
   function saveData() { const c = navigator.connection; return !!(c && c.saveData); }
   function offAir() { return deck === decks[0] ? decks[1] : decks[0]; }
   // what plays when this track ends, or null when it is this one again (repeat) or nothing is known yet
-  function upNext() { if (S.repeat || !S.queue.length || S.queue[0] === S.current) return null; return S.queue[0]; }
+  function upNext() { topUp(); if (S.repeat || !S.queue.length || S.queue[0] === S.current) return null; return S.queue[0]; }
   function joinSecs() { return Math.max(0.05, Math.min(XF.secs, (deck.duration || 0) / 3)); }
   function continuity() {
     if (S.state !== 'playing' || deck.paused || !deck.duration || !isFinite(deck.duration) || saveData()) return;
@@ -1039,12 +1115,14 @@
     if (!t) return null;
     const a = albumOf(t), d = deck.duration;
     const info = { slug: slug, title: t.title || slug, album: a ? albumTitle(a) : null, n: a ? a.tracks.indexOf(slug) + 1 : null, of: a ? a.tracks.length : null };
+    info.mode = S.mode.mode; info.label = S.mode.label;
     info.in = d && isFinite(d) && S.state === 'playing' ? Math.max(0, +(d - deck.currentTime - (SY.deckConnected && !saveData() ? joinSecs() : 0)).toFixed(1)) : null;
     return info;
   }
   function drawNextUp() {
+    S.mode = modeInfo();
     const info = S.onAir && S.state !== 'dead' ? nextUpInfo() : null;
-    const key = (info ? info.slug : '') + (S.repeat ? ':repeat' : '');
+    const key = (info ? info.slug : '') + (S.repeat ? ':repeat' : '') + '|' + S.mode.label;
     if (key === S.nextUpKey) return;
     S.nextUpKey = key;
     el.nextUp.textContent = '';
@@ -1053,7 +1131,8 @@
       el.nextUp.appendChild(span(info.title));
       if (info.album) el.nextUp.appendChild(span('  ' + info.album + ' ' + info.n + '/' + info.of, 'mid'));
     }
-    el.nextUp.hidden = !info;
+    if (info || S.onAir) el.nextUp.appendChild(span((info ? '   ' : '') + '[' + S.mode.label + ']', 'mid mode'));
+    el.nextUp.hidden = !info && !S.onAir;
     const th = TH(); if (th && th.nextUp) th.nextUp(info);
   }
   NOBODY.nextUp = function () { return nextUpInfo(); };
@@ -1112,7 +1191,7 @@
       el.catEmpty.hidden = true;
       buildCatalogue();
       T.print('catalogue read. ' + n + ' tracks. ' + voiceCount() + ' has a voice.');
-      S.queue = rotation();
+      S.run = null; S.queue = []; fill();
       tuneTo(S.queue.shift());
     });
   }
@@ -1254,6 +1333,7 @@
     const th = TH();
     if (th && th.queue) {
       const m = mine(), list = S.queue.slice(0, 6);
+      S.mode = modeInfo(); list.mode = S.mode;
       list.mine = m; list.rotation = S.queue.filter(function (s) { return m.indexOf(s) < 0; }).slice(0, 12); list.current = S.current;
       th.queue(list, S.current);
     }
@@ -1324,7 +1404,7 @@
     el.headerMain.hidden = false; el.headerPage.hidden = true;
     if (S.whyTyper) { S.whyTyper.cancel(); S.whyTyper = null; }
     share(null, null, null);
-    if (was === 'album' || was === 'missing') document.title = S.state === 'tuning' ? 'nobody fm: tuning' : S.current ? 'nobody fm: ' + S.current : 'nobody fm';
+    if (was === 'album' || was === 'missing') document.title = S.state === 'tuning' ? 'nobody fm: tuning' : S.current ? tabTitle(S.bySlug[S.current]) : 'nobody fm';
     A.resize();
     // home pulls the camera back up (12.5); an album page is a page to the theme (12.0's transitions)
     if (S.onAir && S.state !== 'dead' && was !== 'home') TH().transition(was === 'track' || was === 'album' ? 'page' : was === 'missing' ? 'guestbook' : was, 'home', { slug: S.current });
@@ -1348,18 +1428,20 @@
   function albumBlock(t) {
     const a = albumOf(t), seg = t.segments || {};
     const box = div('album-block');
-    const img = document.createElement('img');
-    img.className = 'cover-art' + (hasArt(a) ? '' : ' placeholder');
-    img.src = coverUrl(t, 400); img.width = 400; img.height = 400; img.loading = 'lazy'; img.decoding = 'async';
-    img.alt = a ? 'cover of ' + albumTitle(a) : 'nobody fm placeholder cover';
-    img.addEventListener('error', function () { if (img.src.indexOf(PLACEHOLDER[400]) < 0) { img.src = PLACEHOLDER[400]; img.classList.add('placeholder'); } });
-    box.appendChild(img);
+    // art is an album's identity (docs/player-notes.md rule 6): a track with no album has none, and an album without art shows its name
+    if (a && hasArt(a)) {
+      const img = document.createElement('img');
+      img.className = 'cover-art';
+      img.src = coverUrl(t, 400); img.width = 400; img.height = 400; img.loading = 'lazy'; img.decoding = 'async';
+      img.alt = 'cover of ' + albumTitle(a);
+      box.appendChild(img);
+    } else if (a) box.appendChild(div('cover-plain')).appendChild(span(albumTitle(a)));
     const meta = div('album-meta');
     if (a) {
       const l1 = div('row'); l1.appendChild(span('ALBUM', 'label')); l1.appendChild(span(' track ' + trackNo(t.slug) + ' of ' + a.tracks.length, 'mid')); meta.appendChild(l1);
       const l2 = div(''); l2.appendChild(button(albumTitle(a), 'album-link', function () { openAlbum(a.slug); })); meta.appendChild(l2);
     } else {
-      const l1 = div('row'); l1.appendChild(span('SINGLE', 'label')); meta.appendChild(l1);
+      const l1 = div('row'); l1.appendChild(span('TRACK', 'label')); meta.appendChild(l1);
       meta.appendChild(span('no album. it stands on its own.', 'mid'));
     }
     if (seg.submitter) { const l3 = div(''); l3.appendChild(span('asked by ', 'mid')); l3.appendChild(span(seg.submitter, 'submitter')); meta.appendChild(l3); }
@@ -1378,12 +1460,13 @@
     p.appendChild(span(albumTitle(a), 'page-title'));
     const total = a.tracks.reduce(function (s, x) { return s + ((S.bySlug[x] || {}).duration || 0); }, 0);
     const box = div('album-block album-hero');
-    const img = document.createElement('img');
-    img.className = 'cover-art' + (hasArt(a) ? '' : ' placeholder');
-    img.src = coverUrl(a, 1400); img.srcset = coverUrl(a, 400) + ' 400w, ' + coverUrl(a, 1400) + ' 1400w'; img.sizes = phone() ? '100vw' : '360px';
-    img.width = 1400; img.height = 1400; img.decoding = 'async'; img.alt = 'cover of ' + albumTitle(a);
-    img.addEventListener('error', function () { if (img.src.indexOf(PLACEHOLDER[1400]) < 0) { img.removeAttribute('srcset'); img.src = PLACEHOLDER[1400]; img.classList.add('placeholder'); } });
-    box.appendChild(img);
+    if (hasArt(a)) {
+      const img = document.createElement('img');
+      img.className = 'cover-art';
+      img.src = coverUrl(a, 1400); img.srcset = coverUrl(a, 400) + ' 400w, ' + coverUrl(a, 1400) + ' 1400w'; img.sizes = phone() ? '100vw' : '360px';
+      img.width = 1400; img.height = 1400; img.decoding = 'async'; img.alt = 'cover of ' + albumTitle(a);
+      box.appendChild(img);
+    } else box.appendChild(div('cover-plain')).appendChild(span(albumTitle(a)));
     const meta = div('album-meta');
     meta.appendChild(span(a.tracks.length + (a.tracks.length === 1 ? ' track' : ' tracks') + '   ' + fmt(total) + (hasArt(a) ? '' : '   no cover yet'), 'mid'));
     if (phone()) { const pl = div('row'); pl.appendChild(span('#/album/' + slug, 'mid')); pl.appendChild(copyBtn); meta.appendChild(pl); }
@@ -1409,7 +1492,7 @@
       r.appendChild(sl);
       r.appendChild(span(' ' + pad(fmt(t.duration), 5) + (phone() ? '' : pad(t.bpm != null ? t.bpm + ' bpm' : '', 9) + pad(t.title || '', bs ? Math.max(0, tw - 7) : tw))));
       if (bs) { if (phone()) r.appendChild(span(' ')); r.appendChild(bsideTag(phone() ? 'b' : 'b-side')); if (!phone()) r.appendChild(span(' ')); }
-      r.addEventListener('click', function () { playNow(s); });
+      r.addEventListener('click', function () { playNow(s, { album: slug }); });
       list.appendChild(r);
     });
     p.appendChild(list);
@@ -1691,7 +1774,7 @@
   st.queueAdd = function (a) {
     const t = findTrack(a); if (!t) { T.error('nobody knows "' + a + '".'); return; }
     // the whole catalogue is already in the queue; "queue" means next, a second queue takes it out again
-    if (S.queue[0] === t.slug) { S.queue.shift(); S.picks = S.picks.filter(function (s) { return s !== t.slug; }); T.print('unqueued: ' + t.slug); }
+    if (S.queue[0] === t.slug && S.picks.indexOf(t.slug) >= 0) { S.queue.shift(); S.picks = S.picks.filter(function (s) { return s !== t.slug; }); T.print('unqueued: ' + t.slug); }
     else { S.queue = S.queue.filter(function (s) { return s !== t.slug; }); S.queue.unshift(t.slug); pick(t.slug, 0); T.print('queued next: ' + t.slug); }
     markRows();
   };
@@ -1722,8 +1805,8 @@
     T.print('cleared ' + m.length + ' of yours from the queue. the rotation plays on.'); markRows();
   };
   st.mine = function () { return mine(); };
-  // what the harness reads (issue #240, #243): the order the deck will play, yours, the context a link set
-  st.queueState = function () { return { current: S.current, queue: S.queue.slice(), mine: mine(), inspect: S.inspect || null, context: S.context ? { kind: S.context.kind, slug: S.context.slug, album: S.context.album, label: S.context.label, run: S.context.run.slice() } : null }; };
+  // what the harness reads (issue #240, #243): the order the deck will play, yours
+  st.queueState = function () { S.mode = modeInfo(); return { current: S.current, queue: S.queue.slice(), mode: S.mode.mode, label: S.mode.label, mine: mine(), inspect: S.inspect || null }; };
   /* one view (issue #240): a theme that answers story(info) draws a track's story in its home view, and a click on a track, `i`
      or #/track/<slug> inspects it there: the story shows it, the music does not change. S.inspect null means "follow what plays".
      the car view (issue #220) and a theme without the hook keep the page */
@@ -1763,15 +1846,16 @@
     if (hl && hl !== S.current && hl !== S.inspect) { inspect(hl); return; }
     S.storyOpen = S.storyOpen === false; tellStory();
   };
+  st.radio = function () { S.run = null; S.queue = keepers(); topUp(); T.print('radio. random, nobody stops.'); markRows(); };
   st.queueList = function () {
     if (!S.queue.length) { T.print('queue empty. it refills itself. nobody stops.', 'mid'); return; }
-    T.print('queue: ' + S.queue.slice(0, 6).join(', ') + (S.queue.length > 6 ? ' +' + (S.queue.length - 6) : ''));
+    T.print('queue (' + modeInfo().label + '): ' + S.queue.slice(0, 6).join(', ') + (S.queue.length > 6 ? ' +' + (S.queue.length - 6) : ''));
   };
   st.toggleShuffle = function () {
     S.shuffle = !S.shuffle;
-    S.queue = S.shuffle ? shuffleRuns(S.queue) : orderRuns(S.queue);
+    S.queue = keepers(); topUp();
     el.shuffleLabel.textContent = S.shuffle ? 'shuffle on' : 'shuffle off';
-    T.print('shuffle ' + (S.shuffle ? 'on. the queue is reordered.' : 'off. the queue is in order.'));
+    T.print('shuffle ' + (S.shuffle ? 'on. a random track, then another.' : 'off. the catalogue in order.'));
     tellQueue();
   };
   // the audition session (issue #148): `audition` starts it (or starts over), `audition off` ends it
@@ -1780,7 +1864,7 @@
     const list = auditions();
     if (!list.length) { T.print('nothing to audition: every new track is decided. the rotation plays on.', 'mid'); if (S.aud) endAudition('no auditions left. back to the rotation.'); if (!S.onAir) goOnAir(null); return; }
     if (!S.onAir) { S.audStart = true; goOnAir(null); return; }
-    startAudition(list);
+    S.run = null; startAudition(list);
     S.queue = list.slice(1);
     tuneTo(list[0], true);
   };
@@ -2397,7 +2481,7 @@
   st.escape = function () { if (!el.themes.hidden) { st.themePicker(false); return; } if (!el.help.hidden) { st.help(false); return; } if (S.view !== 'home') { st.home(); return; } if (S.inspect && storyTheme()) { st.inspect(null); return; } if (IFACE.kind && TH() && TH().escape) TH().escape(); };
   st.reboot = function () {
     T.print('power off.', 'mid');
-    deck.pause(); S.onAir = false; S.state = 'standby'; S.current = null; S.played = new Set(); S.history = []; S.queue = []; S.picks = []; S.inspect = null;
+    deck.pause(); S.onAir = false; S.state = 'standby'; S.current = null; S.played = new Set(); S.history = []; S.queue = []; S.picks = []; S.run = null; S.inspect = null;
     if (S.readoutTyper) S.readoutTyper.cancel();
     hideDead(); showHome(); st.help(false);
     T.clear();
@@ -2975,6 +3059,7 @@
       case 'Enter': if (hlSlug()) playNow(hlSlug()); break;
       case 'q': if (hlSlug()) st.queueAdd(hlSlug()); else T.print('highlight a row first: j and k.', 'mid'); break;
       case 's': st.toggleShuffle(); break;
+      case 'x': st.radio(); break;
       case 'r': if (S.state === 'dead') rereadNow(); else st.repeatOnce(); break;
       case '-': setVol(SY.volume - 1); break;
       case '=': case '+': setVol(SY.volume + 1); break;

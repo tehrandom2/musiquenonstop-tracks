@@ -53,6 +53,8 @@ Apparition.library = function ({ c, field, mount, listen, button, cover, node, i
     all = [],
     albums = [],
     expanded = null,
+    inner = null,
+    entries = [],
     pins = [],
     matches = [],
     like = null;
@@ -119,8 +121,22 @@ Apparition.library = function ({ c, field, mount, listen, button, cover, node, i
   function index() {
     all = c.tracks();
     albums = c.albums().sort((a, b) => Number(!!b.cover_400) - Number(!!a.cover_400));
-    const singles = all.filter((t) => !c.albumOf(t)).map((t) => t.slug);
-    if (singles.length) albums.push({ slug: '_singles', title: 'Singles', tracks: singles });
+    // albums that share a `collection` are one entry; a track with no album is a plain track, never an album
+    entries = [];
+    const sets = new Map();
+    for (const a of albums) {
+      if (!a.collection) entries.push(a);
+      else if (sets.has(a.collection)) {
+        const e = sets.get(a.collection);
+        e.albums.push(a);
+        e.tracks = e.tracks.concat(a.tracks);
+        if (!e.cover_400 && !e.cover_1400) Object.assign(e, { cover_400: a.cover_400, cover_1400: a.cover_1400 });
+      } else {
+        const e = { slug: 'collection:' + a.collection, title: a.collection, group: true, albums: [a], tracks: a.tracks.slice(), cover_400: a.cover_400, cover_1400: a.cover_1400 };
+        sets.set(a.collection, e);
+        entries.push(e);
+      }
+    }
     const unique = (items) => Array.from(new Set(items.filter(Boolean))).sort();
     options('Mood', unique(all.flatMap((t) => moods(t))));
     options('Voice', ['Vocal', 'Instrumental']);
@@ -179,7 +195,7 @@ Apparition.library = function ({ c, field, mount, listen, button, cover, node, i
           )) &&
         (!f.Mood || moods(t).includes(f.Mood)) &&
         (!f.Voice || !!t.voice === (f.Voice === 'Vocal')) &&
-        (!f.Album || (c.albumOf(t)?.slug || '_singles') === f.Album) &&
+        (!f.Album || c.albumOf(t)?.slug === f.Album) &&
         (!f.Project || t.project === f.Project) &&
         (!f.Brightness || metric(t, 'brightness_pct') >= bright === (f.Brightness === 'Brightest half')) &&
         (!f.Bass || metric(t, 'boominess_pct') >= bass === (f.Bass === 'Heavier half')) &&
@@ -230,50 +246,75 @@ Apparition.library = function ({ c, field, mount, listen, button, cover, node, i
     stats.textContent = like ? 'Like ' + (like.title || like.slug) : matches.length + ' tracks';
     if (!like && (mode === 'Albums' || mode === 'Pinned')) {
       const slugs = new Set(matches.map((t) => t.slug));
-      const groups = albums.filter((a) => a.tracks.some((s) => slugs.has(s)) && (mode !== 'Pinned' || pins.includes(a.slug)));
+      const groups = (mode === 'Pinned' ? albums : entries).filter(
+        (a) => a.tracks.some((s) => slugs.has(s)) && (mode !== 'Pinned' || pins.includes(a.slug))
+      );
       const total = groups.reduce((n, a) => n + a.tracks.filter((s) => slugs.has(s)).length, 0);
-      stats.textContent = groups.length + ' ' + (mode === 'Pinned' ? 'pinned' : 'collections') + ' · ' + total + ' tracks';
+      stats.textContent = groups.length + ' ' + (mode === 'Pinned' ? 'pinned' : 'albums') + ' · ' + total + ' tracks';
       const grid = node('div', mode === 'Pinned' ? 'ap-pinned' : 'ap-grid');
       content.append(grid);
-      groups.forEach((a) => {
+      const record = (a, parent, level) => {
         const songs = a.tracks.filter((s) => slugs.has(s));
+        const open = level ? inner === a.slug : expanded === a.slug;
         const wrap = node('article', 'ap-record');
         const tile = button(null, a.title || a.slug, () => {
-          if (mode === 'Pinned') {
+          if (!level && mode === 'Pinned') {
             expanded = a.slug;
+            inner = null;
             view('Albums');
             return;
           }
-          expanded = expanded === a.slug ? null : a.slug;
+          if (level) inner = inner === a.slug ? null : a.slug;
+          else {
+            expanded = expanded === a.slug ? null : a.slug;
+            inner = null;
+          }
           save();
           render(true);
-          if (expanded) content.querySelector('.ap-expanded')?.scrollIntoView({ block: 'nearest' });
+          if (level ? inner : expanded) Array.from(content.querySelectorAll('.ap-expanded')).pop()?.scrollIntoView({ block: 'nearest' });
         });
         tile.classList.add('ap-tile');
-        tile.append(cover(c, a), node('strong', '', a.title || a.slug), node('small', '', songs.length + ' tracks'));
-        const pin = button('pin', pins.includes(a.slug) ? 'Unpin album' : 'Pin album', () => {
-          if (pins.includes(a.slug)) pins = pins.filter((s) => s !== a.slug);
-          else pins = pins.slice(-1).concat(a.slug);
-          save();
-          if (!pins.length && mode === 'Pinned') mode = 'Albums';
-          render(true);
-        });
-        pin.ariaPressed = String(pins.includes(a.slug));
-        wrap.append(tile, pin);
-        grid.append(wrap);
-        if (a.slug === expanded || mode === 'Pinned') {
+        const count = a.group ? a.albums.length + ' albums · ' + songs.length + ' tracks' : songs.length + ' tracks';
+        tile.append(cover(c, a, a.title || a.slug), node('strong', '', a.title || a.slug), node('small', '', count));
+        wrap.append(tile);
+        if (!a.group) {
+          const pin = button('pin', pins.includes(a.slug) ? 'Unpin album' : 'Pin album', () => {
+            if (pins.includes(a.slug)) pins = pins.filter((s) => s !== a.slug);
+            else pins = pins.slice(-1).concat(a.slug);
+            save();
+            if (!pins.length && mode === 'Pinned') mode = 'Albums';
+            render(true);
+          });
+          pin.ariaPressed = String(pins.includes(a.slug));
+          wrap.append(pin);
+        }
+        parent.append(wrap);
+        if (open || (mode === 'Pinned' && !level)) {
           const group = node('section', 'ap-expanded');
           group.dataset.album = a.slug;
           const header = node('div', 'ap-bar');
           header.append(node('strong', '', a.title || a.slug));
-          if (a.slug !== '_singles') header.append(button('play', 'Play album', () => c.playAlbum(a.slug), 'Play album'));
-          if (mode !== 'Pinned') header.append(button('close', 'Collapse album', () => tile.click()));
+          if (!a.group) header.append(button('play', 'Play album', () => c.playAlbum(a.slug), 'Play album'));
+          if (mode !== 'Pinned') header.append(button('close', a.group ? 'Collapse collection' : 'Collapse album', () => tile.click()));
           group.append(header);
-          songs.forEach((s) => group.append(row(c.S.bySlug[s], true)));
+          if (a.group) {
+            const sub = node('div', 'ap-grid');
+            group.append(sub);
+            a.albums.filter((x) => x.tracks.some((s) => slugs.has(s))).forEach((x) => record(x, sub, 1));
+          } else {
+            const within = a.collection ? { collection: a.collection } : { album: a.slug };
+            songs.forEach((s) => group.append(row(c.S.bySlug[s], true, false, within)));
+          }
           if (mode === 'Pinned') wrap.append(group);
-          else grid.append(group);
+          else parent.append(group);
         }
-      });
+      };
+      groups.forEach((a) => record(a, grid, 0));
+      const loose = mode === 'Albums' ? matches.filter((t) => !c.albumOf(t)) : [];
+      if (loose.length) {
+        content.append(node('h3', 'ap-heading', 'Tracks'));
+        loose.forEach((t) => content.append(row(t)));
+      }
     } else if (!like && mode === 'Map') {
       const keys = node('div', 'ap-legend');
       keys.innerHTML = '<span>● Minor</span><span>◆ Major</span><span>○ Unknown</span>';
@@ -300,7 +341,7 @@ Apparition.library = function ({ c, field, mount, listen, button, cover, node, i
       for (const section of content.querySelectorAll('.ap-expanded'))
         section.scrollTop = albumScroll.get(section.dataset.album) || 0;
   }
-  function row(t, compact = false, handle = false) {
+  function row(t, compact = false, handle = false, within = null) {
     const r = node('div', 'ap-song' + (compact ? ' ap-compact' : ''));
     const s = t.slug,
       a = c.albumOf(t);
@@ -336,11 +377,11 @@ Apparition.library = function ({ c, field, mount, listen, button, cover, node, i
       };
       r.append(grip);
     }
-    const play = button(null, 'Play ' + (t.title || s), () => c.play(s));
+    const play = button(null, 'Play ' + (t.title || s), () => (within?.collection ? c.playFromCollection(within.collection, s) : within?.album ? c.playFromAlbum(within.album, s) : c.play(s)));
     play.classList.add('ap-play');
     const label = node('div', '');
     const number = t.segments?.track_no ?? (a ? a.tracks.indexOf(s) + 1 : null);
-    let detail = a?.title || t.project || 'Single';
+    let detail = a?.title || t.project || 'Track';
     if (compact) detail = [!handle && number ? '#' + number : null, t.bpm + ' BPM', t.key].filter(Boolean).join(' · ');
     else {
       if (innerWidth <= 700) detail = [t.bpm + ' BPM', t.key, detail].filter(Boolean).join(' · ');
@@ -391,13 +432,14 @@ Apparition.library = function ({ c, field, mount, listen, button, cover, node, i
     if (drawerEl.hidden) return;
     const y = queueList.scrollTop;
     queueList.replaceChildren();
+    queueList.append(node('p', 'ap-mode', 'Up next: ' + c.mode().label));
     if (!selected.size) queueList.append(node('p', 'ap-empty', 'Add tracks with + or drag through the map.'));
     let rotation = false;
     for (const s of c.queueList().slice(0, selected.size + 12)) {
       const inRotation = !selected.has(s);
       if (rotation !== inRotation) {
         rotation = inRotation;
-        queueList.append(node('h3', '', rotation ? 'Station rotation' : 'Your picks'));
+        queueList.append(node('h3', '', rotation ? 'After your picks' : 'Your picks'));
       }
       if (c.S.bySlug[s]) queueList.append(row(c.S.bySlug[s], true, true));
     }

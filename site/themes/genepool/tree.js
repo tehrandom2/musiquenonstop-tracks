@@ -233,16 +233,20 @@ Genepool.tree = ({ c, mount, node, btn, listen, art, nav, queue }) => {
     if (base === selected) base = null;
     open('recipe');
   }
-  function play(t) {
+  // a track started inside an album or a collection plays on in order from there; anywhere else it is the radio
+  function play(t, ctx) {
     close();
     if (c.current() === t.slug) c.el.fatPlay.click();
+    else if (ctx?.collection) c.playFromCollection(ctx.collection, t.slug);
+    else if (ctx?.album) c.playFromAlbum(ctx.album, t.slug);
     else c.play(t.slug);
   }
+  const within = (a) => (a.collection ? { collection: a.collection } : a.slug ? { album: a.slug } : null);
   function branch(t) {
     anchor = t;
     open('tree');
   }
-  function gesture(b, t, against) {
+  function gesture(b, t, against, ctx) {
     let start,
       held = false;
     b.onpointerdown = (e) => {
@@ -279,7 +283,7 @@ Genepool.tree = ({ c, mount, node, btn, listen, art, nav, queue }) => {
     b.onpointercancel = reset;
     b.ondragstart = b.oncontextmenu = (e) => e.preventDefault();
     b.onclick = (e) => {
-      if (!held || !e.detail) play(t);
+      if (!held || !e.detail) play(t, ctx);
     };
   }
   function enqueue(t) {
@@ -299,7 +303,7 @@ Genepool.tree = ({ c, mount, node, btn, listen, art, nav, queue }) => {
     core.vector(g, d, idle, 0.415 * n, n / 2, n / 2, 1, !large);
     return canvas;
   }
-  function row(t, detail, against, relation) {
+  function row(t, detail, against, relation, ctx) {
     const line = node('div', 'gp-row');
     const b = btn(null, 'Play ' + title(t));
     b.classList.add('gp-track');
@@ -307,7 +311,7 @@ Genepool.tree = ({ c, mount, node, btn, listen, art, nav, queue }) => {
     const caption = node('div');
     caption.append(node('strong', '', title(t)), node('small', '', detail || info(t)));
     b.append(view === 'tree' ? specimen(t) : art(t), caption);
-    gesture(b, t, against);
+    gesture(b, t, against, ctx);
     if (relation) b.prepend(node('em', '', relation));
     const compare = btn('compare', 'Compare recipe', () => inspect(t.slug, against));
     const add = btn('add', 'Add to queue', () => enqueue(t));
@@ -454,7 +458,7 @@ Genepool.tree = ({ c, mount, node, btn, listen, art, nav, queue }) => {
         body.append(row(t));
       }
     } else body.append(node('p', '', 'Swipe a track or press + to queue it here.'));
-    body.append(node('h4', '', 'Station rotation'));
+    body.append(node('h4', '', 'Up next · ' + c.mode().label));
     for (const slug of c.rotationList().slice(0, 30)) body.append(row(track(slug)));
   }
   function albums() {
@@ -475,16 +479,11 @@ Genepool.tree = ({ c, mount, node, btn, listen, art, nav, queue }) => {
         );
       header.append(btn('add', 'Queue album', () => c.addMany(album.tracks), 'Queue album'));
       body.append(header);
-      for (const slug of album.tracks) body.append(row(track(slug)));
+      for (const slug of album.tracks) body.append(row(track(slug), undefined, undefined, undefined, within(album)));
       return;
     }
     const grid = node('div', 'gp-albums');
-    const list = c.albums(),
-      singles = c
-        .tracks()
-        .filter((t) => !c.albumOf(t))
-        .map((t) => t.slug);
-    if (singles.length) list.push({ title: 'Singles', tracks: singles });
+    const list = c.albums();
     for (const a of list) {
       const b = btn(null, title(a), () => {
         album = a;

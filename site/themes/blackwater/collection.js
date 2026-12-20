@@ -13,7 +13,7 @@ Blackwater.collection = ({ c, node, btn, image, icon, mount, listen }) => {
     search = node('input', 'bw-query'),
     sort = node('select'),
     filter = node('select');
-  const back = btn('left', 'Back to collection', () => go(null), 'Collection');
+  const back = btn('left', 'Back', () => go(parentOf(selected)), 'Back');
   const pick = btn('list', 'Album index', () => panel.classList.toggle('bw-index-open'), 'Index');
   const closeBtn = btn('close', 'Close collection', close);
   const field = node('label', 'bw-field');
@@ -59,11 +59,14 @@ Blackwater.collection = ({ c, node, btn, image, icon, mount, listen }) => {
     run = node('div', 'bw-run');
   queueHead.append(
     node('h2', '', 'Up next'),
+    node('small', 'bw-mode'),
     btn(null, 'Clear picks', () => c.clear(), 'Clear picks'),
     btn('close', 'Close queue', () => showQueue(false))
   );
   drawer.append(queueHead, run);
   let albums = [],
+    entries = [],
+    railKey = null,
     selected = null,
     results = [],
     all = [],
@@ -88,6 +91,17 @@ Blackwater.collection = ({ c, node, btn, image, icon, mount, listen }) => {
     settings.set(key(), [search.value, filter.value, sort.value]);
     if (!rail.hidden) shelfPos = rail.scrollLeft;
   }
+  // an album that belongs to a collection opens out of it, and Back returns there
+  const parentOf = (a) => (a && !a.group ? entries.find((e) => e.group && e.albums.includes(a)) || null : null);
+  function fillRail(list) {
+    rail.replaceChildren();
+    for (const a of list) {
+      const tile = btn(null, a.title, () => go(a));
+      const n = a.group ? a.albums.length + ' albums' : a.tracks.length + ' tracks';
+      tile.append(image(a, false, a.title), node('strong', '', a.title), node('small', '', n));
+      rail.append(tile);
+    }
+  }
   function go(a) {
     remember();
     selected = a;
@@ -98,20 +112,31 @@ Blackwater.collection = ({ c, node, btn, image, icon, mount, listen }) => {
   function build() {
     all = c.tracks();
     albums = c.albums().sort((a, b) => Number(!!b.cover_400) - Number(!!a.cover_400));
-    const singles = all.filter((t) => !c.albumOf(t)).map((t) => t.slug);
-    if (singles.length) albums.push({ title: 'Singles', slug: '_singles', tracks: singles });
+    // albums that share a `collection` are one entry; a track with no album is a plain track, never an album
+    entries = [];
+    const sets = new Map();
+    for (const a of albums) {
+      if (!a.collection) entries.push(a);
+      else if (sets.has(a.collection)) {
+        const e = sets.get(a.collection);
+        e.albums.push(a);
+        e.tracks = e.tracks.concat(a.tracks);
+        if (!e.cover_400 && !e.cover_1400) Object.assign(e, { cover_400: a.cover_400, cover_1400: a.cover_1400 });
+      } else {
+        const e = { slug: 'collection:' + a.collection, title: a.collection, group: true, albums: [a], tracks: a.tracks.slice(), cover_400: a.cover_400, cover_1400: a.cover_1400 };
+        sets.set(a.collection, e);
+        entries.push(e);
+      }
+    }
     index.replaceChildren();
-    rail.replaceChildren();
+    railKey = null;
     const top = btn('moon', 'All albums', () => go(null), 'All albums');
     index.append(top);
-    for (const [i, a] of albums.entries()) {
+    for (const [i, a] of entries.entries()) {
       const b = btn(null, a.title, () => go(a), a.title);
       b.dataset.key = a.slug;
       b.prepend(node('small', '', String(i + 1).padStart(2, '0')));
       index.append(b);
-      const tile = btn(null, a.title, () => go(a));
-      tile.append(image(a), node('strong', '', a.title), node('small', '', a.tracks.length + ' tracks'));
-      rail.append(tile);
     }
     if (!panel.hidden) render(true);
     update();
@@ -119,18 +144,29 @@ Blackwater.collection = ({ c, node, btn, image, icon, mount, listen }) => {
   function render(restore = false) {
     const q = search.value.trim().toLowerCase(),
       f = filter.value;
+    const coll = selected?.group ? selected : null;
     const shelves = !q && !selected && f === 'All tracks' && sort.value === 'Release';
+    const strip = shelves || (!!coll && !q);
     back.hidden = !selected;
     heading.textContent = selected ? selected.title : q ? 'Search results' : shelves ? 'Collection' : 'Tracks';
-    rail.hidden = scroller.hidden = !shelves;
-    record.replaceChildren();
-    record.hidden = !selected;
-    if (selected) {
-      const a = selected;
-      record.append(image(a, true));
-      if (a.slug !== '_singles') record.append(btn('play', 'Play album', () => c.playAlbum(a.slug), 'Play album'));
+    rail.hidden = scroller.hidden = !strip;
+    tracks.hidden = !!coll && !q;
+    if (strip) {
+      const k = coll ? coll.slug : '';
+      if (railKey !== k) {
+        railKey = k;
+        fillRail(coll ? coll.albums : entries);
+      }
     }
-    for (const b of index.children) b.ariaPressed = String((b.dataset.key || '') === key());
+    record.replaceChildren();
+    record.hidden = !selected || !!coll;
+    if (selected && !coll) {
+      const a = selected;
+      record.append(image(a, true, a.title));
+      record.append(btn('play', 'Play album', () => c.playAlbum(a.slug), 'Play album'));
+    }
+    const lit = (parentOf(selected) || selected)?.slug || '';
+    for (const b of index.children) b.ariaPressed = String((b.dataset.key || '') === lit);
     const matches = (t) => [text(t), t.lyrics, t.prompt, t.slug].some((x) => x?.toLowerCase().includes(q));
     const source = selected ? selected.tracks.map((slug) => c.S.bySlug[slug]).filter(Boolean) : all;
     results = source.filter(
@@ -141,11 +177,11 @@ Blackwater.collection = ({ c, node, btn, image, icon, mount, listen }) => {
     else if (sort.value === 'Tempo') results.sort((a, b) => b.bpm - a.bpm);
     else if (!selected)
       results.sort((a, b) => String(b.rendered_at || b.date).localeCompare(String(a.rendered_at || a.date)));
-    label.textContent = (shelves ? albums.length + ' collections   /   ' : '') + results.length + ' tracks';
+    label.textContent = coll && !q ? coll.albums.length + ' albums' : (shelves ? entries.length + ' albums   /   ' : '') + results.length + ' tracks';
     tracks.replaceChildren();
     const table = node('div', 'bw-columns');
     table.append(
-      node('span', '', selected ? 'Track listing' : q ? 'Matches' : 'Recordings'),
+      node('span', '', selected ? 'Track listing' : q ? 'Matches' : 'Tracks'),
       node('span', '', 'BPM'),
       node('span', '', 'Energy'),
       node('span', '', 'Time')
@@ -167,11 +203,17 @@ Blackwater.collection = ({ c, node, btn, image, icon, mount, listen }) => {
     for (const t of results) {
       const a = c.albumOf(t),
         row = node('div', 'bw-song'),
-        play = btn(null, 'Play ' + text(t), () => c.play(t.slug)),
+        play = btn(null, 'Play ' + text(t), () =>
+          selected && !selected.group
+            ? selected.collection
+              ? c.playFromCollection(selected.collection, t.slug)
+              : c.playFromAlbum(selected.slug, t.slug)
+            : c.play(t.slug)
+        ),
         meta = node('div');
       row.dataset.slug = t.slug;
       let sub = [
-        a?.title || t.project || 'Single',
+        a?.title || t.project || 'Track',
         t.side === 'b' ? 'B-side' : t.voice ? 'Vocal' : 'Instrumental'
       ].join('  ·  ');
       if (q && !text(t).toLowerCase().includes(q)) {
@@ -184,7 +226,7 @@ Blackwater.collection = ({ c, node, btn, image, icon, mount, listen }) => {
         }
       }
       meta.append(node('strong', '', text(t)), node('small', '', sub));
-      const pic = image(a);
+      const pic = image(a, false, a?.title);
       pic.loading = 'lazy';
       play.append(pic, meta);
       const plus = btn('add', 'Add to queue', () => (c.mine().includes(t.slug) ? c.remove(t.slug) : c.add(t.slug)));
@@ -218,20 +260,21 @@ Blackwater.collection = ({ c, node, btn, image, icon, mount, listen }) => {
   function update() {
     const list = c.queueList(),
       picks = new Set(c.mine());
-    stack.replaceChildren(...list.slice(0, 3).map((slug) => image(c.albumOf(slug))));
+    stack.replaceChildren(...list.slice(0, 3).map((slug) => image(c.albumOf(slug), false, c.albumOf(slug)?.title)));
     queue.querySelector('span').textContent = 'Queue' + (picks.size ? ' · ' + picks.size : '');
     if (!panel.hidden) mark();
     if (drawer.hidden) return;
     const x = run.scrollLeft;
     run.replaceChildren();
-    queueHead.children[1].hidden = !picks.size;
+    queueHead.querySelector('.bw-mode').textContent = c.mode().label;
+    queueHead.children[2].hidden = !picks.size;
     for (const [i, slug] of list.entries()) {
       const t = c.S.bySlug[slug];
       if (!t) continue;
       const a = c.albumOf(t),
         card = node('div', 'bw-card'),
         play = btn(null, 'Play ' + text(t), () => c.play(slug));
-      const img = image(a);
+      const img = image(a, false, a?.title);
       img.loading = 'lazy';
       play.append(
         img,
@@ -270,7 +313,7 @@ Blackwater.collection = ({ c, node, btn, image, icon, mount, listen }) => {
   function escape() {
     if (!drawer.hidden) showQueue(false);
     else if (panel.classList.contains('bw-index-open')) panel.classList.remove('bw-index-open');
-    else if (selected) go(null);
+    else if (selected) go(parentOf(selected));
     else close();
   }
   search.oninput = () => {

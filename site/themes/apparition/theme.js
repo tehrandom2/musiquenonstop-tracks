@@ -41,38 +41,25 @@ NOBODY.themes.apparition = (() => {
     return b;
   }
   const { hash, clamp } = NOBODY_VIS.apparition;
-  const art = new Map();
-  function sleeve(c, album) {
-    if (album?.cover_400 || album?.cover_1400) return c.cover(album, 400);
-    const key = album?.slug || 'singles';
-    if (art.has(key)) return art.get(key);
-    const seed = hash(key),
-      h = seed % 360,
-      cv = node('canvas', '');
-    cv.width = cv.height = 400;
-    const g = cv.getContext('2d');
-    g.fillStyle = `hsl(${h} 48% 9%)`;
-    g.fillRect(0, 0, 400, 400);
-    g.translate(200, 200);
-    for (let i = 0; i < 128; i++) {
-      g.rotate(0.022 + (seed % 11) * 0.001);
-      g.strokeStyle = `hsla(${h + i * 0.64} 93% 70% / .72)`;
-      g.beginPath();
-      g.ellipse(0, Math.sin(i * 0.06) * 37, 170 - i * 0.5, 34 + (seed % 60), 0, 0, 2 * Math.PI);
-      g.stroke();
-    }
-    art.set(key, cv.toDataURL());
-    return art.get(key);
-  }
-  function cover(c, album) {
+  /* an album's cover is its art. an album without art shows its title on a plain ground, and a track with no album shows
+     nothing: no generated sleeve, no placeholder */
+  const hasArt = (album) => !!(album?.cover_400 || album?.cover_1400);
+  const plainGround = (album, title) => {
+    const plain = node('div', 'ap-cover ap-plain');
+    plain.append(node('span', '', title || album.title || album.slug));
+    return plain;
+  };
+  function cover(c, album, title) {
+    if (!album) return document.createComment('no album');
+    if (!hasArt(album)) return plainGround(album, title);
     const img = node('img', 'ap-cover');
     img.alt = '';
     if (!c.fileMode()) img.crossOrigin = 'anonymous';
     img.onerror = () => {
       img.onerror = null;
-      img.src = c.cover(null, 400);
+      img.replaceWith(plainGround(album, title));
     };
-    img.src = sleeve(c, album);
+    img.src = c.cover(album, 400);
     return img;
   }
   function sample(img, seed) {
@@ -463,21 +450,21 @@ NOBODY.themes.apparition = (() => {
       const t = c.S.bySlug[slug],
         a = c.albumOf(t);
       title.textContent = t.title || slug;
-      album.textContent = a?.title || t.project || 'Single';
+      album.textContent = a?.title || t.project || 'Track';
       specs.textContent = [t.bpm && t.bpm + ' BPM', t.key, t.voice ? 'Vocal' : innerWidth < 700 ? 'Inst.' : 'Instrumental']
         .filter(Boolean)
         .join('  ·  ');
-      info.querySelector('img')?.remove();
+      info.querySelector('.ap-cover')?.remove();
       const image = cover(c, a);
       info.prepend(image);
       field.track(t);
       sampled = field.inspect().palette;
       artSource = 'seed';
-      image.onload = () => {
+      if (image.tagName === 'IMG') image.onload = () => {
         if (controller.signal.aborted || c.current() !== slug) return;
         try {
           sampled = sample(image, hash(slug));
-          artSource = a?.cover_400 || a?.cover_1400 ? 'cover' : 'sleeve';
+          artSource = 'cover';
         } catch {
           /* local files can taint a sampling canvas */
         }
@@ -624,7 +611,7 @@ NOBODY.themes.apparition = (() => {
     },
     towerStop() {},
     towerState: () => 'waiting',
-    artwork: () => sleeve(app.c, null),
+    artwork: () => null,
     widget: () => ({ kind: 'jog', host: 'transmitter' }),
     state: () =>
       app && { widget: 'jog', ...app.field.inspect(), profile: app.deck.source(), color: app.source(), ...app.library.state() }

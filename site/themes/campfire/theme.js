@@ -848,7 +848,7 @@ NOBODY.themes = NOBODY.themes || {};
       const onAlbums = arms.length;
       sig.freqs.forEach(function (f, k) {
         const rest = sig.list.filter(function (s) { return s.freq === k && !taken[s.slug]; }).sort(function (a, b) { return when(b).localeCompare(when(a)) || a.slug.localeCompare(b.slug); });
-        if (rest.length) arms.push({ name: onAlbums ? f.name + ' · singles' : f.name, album: null, freq: k, stars: rest, date: '' });
+        if (rest.length) arms.push({ name: f.name, album: null, freq: k, stars: rest, date: '' });
       });
       // each arm's reading order: its spine, and after each star the remixes that branch off it
       const parentOf = function (s) { const t = meta[s.slug] || {}; return t.lineage && t.lineage.parent ? t.lineage.parent : null; };

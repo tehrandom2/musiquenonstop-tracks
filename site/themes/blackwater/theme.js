@@ -40,31 +40,30 @@ NOBODY.themes.blackwater = (() => {
     const { el } = c,
       body = document.body,
       ctrl = new AbortController(),
-      inserts = [],
-      art = new Map();
+      inserts = [];
     const listen = (target, key, fn, opts = {}) => target.addEventListener(key, fn, { ...opts, signal: ctrl.signal });
     function mount(parent, n) {
       inserts.push(n);
       parent.append(n);
       return n;
     }
-    function image(a, large = false) {
-      const img = node('img', 'bw-art'),
-        key = a?.slug || 'singles';
+    // an album's cover is its art. an album without art shows its title on a plain ground, and a track with no album shows
+    // nothing: no generated sky, no placeholder
+    function plain(a, title) {
+      const p = node('div', 'bw-art bw-plain');
+      p.append(node('span', '', title || a.title || a.slug));
+      return p;
+    }
+    function image(a, large = false, title = '') {
+      if (!a) return document.createComment('no album');
+      if (!(a.cover_400 || a.cover_1400)) return plain(a, title);
+      const img = node('img', 'bw-art');
       img.alt = '';
       if (!c.fileMode()) img.crossOrigin = 'anonymous';
-      if (a?.cover_400 || a?.cover_1400) img.src = c.cover(a, large ? 1400 : 400);
-      else {
-        if (!art.has(key)) {
-          const cv = node('canvas');
-          sky(cv, 360, 790, weather({ slug: key }));
-          art.set(key, cv.toDataURL('image/jpeg', 0.93));
-        }
-        img.src = art.get(key);
-      }
+      img.src = c.cover(a, large ? 1400 : 400);
       img.onerror = () => {
         img.onerror = null;
-        img.src = c.cover(null, 400);
+        img.replaceWith(plain(a, title));
       };
       return img;
     }
@@ -248,11 +247,11 @@ NOBODY.themes.blackwater = (() => {
           a = c.albumOf(t),
           cover = image(a);
         title.textContent = t.title || slug;
-        album.textContent = a?.title || t.project || 'Single';
+        album.textContent = a?.title || t.project || 'Track';
         meta.textContent = [t.bpm && t.bpm + ' BPM', t.key, t.voice ? 'Vocal' : 'Instrumental']
           .filter(Boolean)
           .join('  /  ');
-        info.querySelector('img')?.remove();
+        info.querySelector('.bw-art')?.remove();
         info.prepend(cover);
         duration = t.duration || 0;
         progress(0, duration);

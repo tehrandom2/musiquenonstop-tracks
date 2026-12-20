@@ -251,6 +251,8 @@ body[data-interface]:not([data-interface=""]) .glass .band, body[data-interface]
 .page .album-block { display: flex; gap: 0 2ch; align-items: flex-start; margin: calc(var(--row) * .5) 0; }
 .page .album-block .cover-art { display: block; flex: 0 0 auto; width: calc(var(--row) * 6); height: auto; aspect-ratio: 1 / 1; object-fit: cover; }
 .page .album-hero .cover-art { width: min(360px, 40%); }
+.page .album-block .cover-plain { flex: 0 0 auto; width: calc(var(--row) * 6); aspect-ratio: 1 / 1; display: flex; align-items: center; justify-content: center; padding: 1ch; box-sizing: border-box; text-align: center; overflow: hidden; border: 1px solid currentColor; }
+.page .album-hero .cover-plain { width: min(360px, 40%); }
 .page .album-meta { flex: 1 1 auto; min-width: 0; }
 .page .album-meta .row { justify-content: flex-start; gap: 0 1ch; }
 .page .album-meta .bk { white-space: normal; text-align: left; }
