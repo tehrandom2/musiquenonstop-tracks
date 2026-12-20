@@ -15,7 +15,10 @@
     "head-nod-scrap-metal-waltz",
     "head-nod-last-shift-out"
   ],
-  "cover": null,
+  "cover": {
+    "400": "cover-400.webp",
+    "1400": "cover-1400.webp"
+  },
   "credits": [
     {
       "role": "asked by",

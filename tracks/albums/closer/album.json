@@ -10,7 +10,10 @@
     "closer-low-hum-drift",
     "closer-rubber-moon"
   ],
-  "cover": null,
+  "cover": {
+    "400": "cover-400.webp",
+    "1400": "cover-1400.webp"
+  },
   "credits": [
     {
       "role": "asked by",

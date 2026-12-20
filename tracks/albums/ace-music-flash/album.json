@@ -1,6 +1,6 @@
 {
   "slug": "ace-music-flash",
-  "title": "ace music flash",
+  "title": "Night Freight",
   "project": "ace-music",
   "description": "Tracks the owner kept from ACE Music V1 Flash in December 2026: nine of ten made for his taste, and two more he picked on the model bench. Wubs and drops, odd hybrids, night-drive electronics and songs with a hook. Made with ACE Music (acemusic.ai).",
   "tracks": [
@@ -16,7 +16,10 @@
     "mirage-signal",
     "hard-reset"
   ],
-  "cover": null,
+  "cover": {
+    "400": "cover-400.webp",
+    "1400": "cover-1400.webp"
+  },
   "credits": [
     {
       "role": "asked by",

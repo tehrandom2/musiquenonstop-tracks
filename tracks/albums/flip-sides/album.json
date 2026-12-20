@@ -1,6 +1,6 @@
 {
   "slug": "flip-sides",
-  "title": "flip sides",
+  "title": "Flip Sides",
   "project": "ace-music",
   "description": "ACE Music Flash takes on three songs, kept by the owner as tracks of their own; the originals stay as they are. Made with ACE Music (acemusic.ai).",
   "tracks": [
@@ -8,7 +8,10 @@
     "sugar-sub",
     "press-three-for-a-person"
   ],
-  "cover": null,
+  "cover": {
+    "400": "cover-400.webp",
+    "1400": "cover-1400.webp"
+  },
   "credits": [
     {
       "role": "asked by",

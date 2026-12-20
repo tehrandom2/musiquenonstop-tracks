@@ -1,6 +1,6 @@
 {
   "slug": "greytide-schooldesk",
-  "title": "greytide · school desk",
+  "title": "Greytide: School Desk",
   "project": "greytide",
   "description": "the school desk table of an earlier tabletop game soundtrack: the waves first, then the builds. I did not render them for the station; I brought them in under their own dates, 10 pieces.",
   "tracks": [
@@ -26,5 +26,6 @@
       "name": "nobody fm: one machine rendering locally"
     }
   ],
-  "licence": "music generated locally from text prompts, no samples or reference audio, no third-party rights claimed"
+  "licence": "music generated locally from text prompts, no samples or reference audio, no third-party rights claimed",
+  "collection": "Greytide"
 }

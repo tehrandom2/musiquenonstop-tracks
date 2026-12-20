@@ -10,7 +10,10 @@
     "frontier-harness-ace-4",
     "frontier-harness-ace-5"
   ],
-  "cover": null,
+  "cover": {
+    "400": "cover-400.webp",
+    "1400": "cover-1400.webp"
+  },
   "credits": [
     {
       "role": "asked by",

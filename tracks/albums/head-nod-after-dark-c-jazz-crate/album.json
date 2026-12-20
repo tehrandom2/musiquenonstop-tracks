@@ -15,7 +15,10 @@
     "head-nod-cratedigger",
     "head-nod-closing-time-keys"
   ],
-  "cover": null,
+  "cover": {
+    "400": "cover-400.webp",
+    "1400": "cover-1400.webp"
+  },
   "credits": [
     {
       "role": "asked by",
@@ -26,5 +29,6 @@
       "name": "nobody fm: one machine rendering locally"
     }
   ],
-  "licence": "music generated locally from text prompts, no samples or reference audio, no third-party rights claimed"
+  "licence": "music generated locally from text prompts, no samples or reference audio, no third-party rights claimed",
+  "collection": "Head Nod After Dark"
 }

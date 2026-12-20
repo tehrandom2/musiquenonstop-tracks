@@ -13,7 +13,10 @@
     "advanced-studios-theme-r5-5",
     "advanced-studios-theme-r5-6"
   ],
-  "cover": null,
+  "cover": {
+    "400": "cover-400.webp",
+    "1400": "cover-1400.webp"
+  },
   "credits": [
     {
       "role": "asked by",

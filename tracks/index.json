@@ -1,6 +1,6 @@
 {
   "station": "nobody fm",
-  "written": "2026-12-17T01:19:48-05:00",
+  "written": "2026-12-20T17:15:49-05:00",
   "tracks": [
     {
       "slug": "mirage-signal",
@@ -48244,8 +48244,9 @@
   "albums": [
     {
       "slug": "shoosting-disc-1",
-      "title": "shoosting · disc 1",
+      "title": "Shoosting: Disc 1",
       "project": "shoosting",
+      "collection": "Shoosting",
       "cover_400": "albums/shoosting-disc-1/cover-400.webp",
       "cover_1400": "albums/shoosting-disc-1/cover-1400.webp",
       "tracks": [
@@ -48279,8 +48280,9 @@
     },
     {
       "slug": "shoosting-disc-2",
-      "title": "shoosting · disc 2",
+      "title": "Shoosting: Disc 2",
       "project": "shoosting",
+      "collection": "Shoosting",
       "cover_400": "albums/shoosting-disc-2/cover-400.webp",
       "cover_1400": "albums/shoosting-disc-2/cover-1400.webp",
       "tracks": [
@@ -48324,8 +48326,9 @@
     },
     {
       "slug": "shoosting-disc-3",
-      "title": "shoosting · disc 3",
+      "title": "Shoosting: Disc 3",
       "project": "shoosting",
+      "collection": "Shoosting",
       "cover_400": "albums/shoosting-disc-3/cover-400.webp",
       "cover_1400": "albums/shoosting-disc-3/cover-1400.webp",
       "tracks": [
@@ -48364,8 +48367,9 @@
     },
     {
       "slug": "shoosting-claudes-choice",
-      "title": "shoosting · claude's choice",
+      "title": "Shoosting: Claude's Choice",
       "project": "shoosting",
+      "collection": "Shoosting",
       "cover_400": "albums/shoosting-claudes-choice/cover-400.webp",
       "cover_1400": "albums/shoosting-claudes-choice/cover-1400.webp",
       "tracks": [
@@ -48399,8 +48403,9 @@
     },
     {
       "slug": "greytide-bootlegs",
-      "title": "greytide · bootlegs",
+      "title": "Greytide: Bootlegs",
       "project": "greytide",
+      "collection": "Greytide",
       "cover_400": null,
       "cover_1400": null,
       "tracks": [
@@ -48428,8 +48433,9 @@
     },
     {
       "slug": "greytide-attic",
-      "title": "greytide · attic",
+      "title": "Greytide: Attic",
       "project": "greytide",
+      "collection": "Greytide",
       "cover_400": null,
       "cover_1400": null,
       "tracks": [
@@ -48459,8 +48465,9 @@
     },
     {
       "slug": "greytide-workbench",
-      "title": "greytide · workbench",
+      "title": "Greytide: Workbench",
       "project": "greytide",
+      "collection": "Greytide",
       "cover_400": "albums/greytide-workbench/cover-400.webp",
       "cover_1400": "albums/greytide-workbench/cover-1400.webp",
       "tracks": [
@@ -48494,8 +48501,9 @@
     },
     {
       "slug": "greytide-bathroom",
-      "title": "greytide · bathroom",
+      "title": "Greytide: Bathroom",
       "project": "greytide",
+      "collection": "Greytide",
       "cover_400": "albums/greytide-bathroom/cover-400.webp",
       "cover_1400": "albums/greytide-bathroom/cover-1400.webp",
       "tracks": [
@@ -48529,8 +48537,9 @@
     },
     {
       "slug": "greytide-bed",
-      "title": "greytide · bed",
+      "title": "Greytide: Bed",
       "project": "greytide",
+      "collection": "Greytide",
       "cover_400": "albums/greytide-bed/cover-400.webp",
       "cover_1400": "albums/greytide-bed/cover-1400.webp",
       "tracks": [
@@ -48564,8 +48573,9 @@
     },
     {
       "slug": "greytide-couch",
-      "title": "greytide · couch",
+      "title": "Greytide: Couch",
       "project": "greytide",
+      "collection": "Greytide",
       "cover_400": "albums/greytide-couch/cover-400.webp",
       "cover_1400": "albums/greytide-couch/cover-1400.webp",
       "tracks": [
@@ -48599,8 +48609,9 @@
     },
     {
       "slug": "greytide-desk",
-      "title": "greytide · desk",
+      "title": "Greytide: Desk",
       "project": "greytide",
+      "collection": "Greytide",
       "cover_400": "albums/greytide-desk/cover-400.webp",
       "cover_1400": "albums/greytide-desk/cover-1400.webp",
       "tracks": [
@@ -48634,8 +48645,9 @@
     },
     {
       "slug": "greytide-gamestore",
-      "title": "greytide · game store",
+      "title": "Greytide: Game Store",
       "project": "greytide",
+      "collection": "Greytide",
       "cover_400": "albums/greytide-gamestore/cover-400.webp",
       "cover_1400": "albums/greytide-gamestore/cover-1400.webp",
       "tracks": [
@@ -48669,8 +48681,9 @@
     },
     {
       "slug": "greytide-garage",
-      "title": "greytide · garage",
+      "title": "Greytide: Garage",
       "project": "greytide",
+      "collection": "Greytide",
       "cover_400": "albums/greytide-garage/cover-400.webp",
       "cover_1400": "albums/greytide-garage/cover-1400.webp",
       "tracks": [
@@ -48704,8 +48717,9 @@
     },
     {
       "slug": "greytide-kitchen",
-      "title": "greytide · kitchen",
+      "title": "Greytide: Kitchen",
       "project": "greytide",
+      "collection": "Greytide",
       "cover_400": "albums/greytide-kitchen/cover-400.webp",
       "cover_1400": "albums/greytide-kitchen/cover-1400.webp",
       "tracks": [
@@ -48739,8 +48753,9 @@
     },
     {
       "slug": "greytide-picnic",
-      "title": "greytide · picnic",
+      "title": "Greytide: Picnic",
       "project": "greytide",
+      "collection": "Greytide",
       "cover_400": "albums/greytide-picnic/cover-400.webp",
       "cover_1400": "albums/greytide-picnic/cover-1400.webp",
       "tracks": [
@@ -48774,8 +48789,9 @@
     },
     {
       "slug": "greytide-pub",
-      "title": "greytide · pub",
+      "title": "Greytide: Pub",
       "project": "greytide",
+      "collection": "Greytide",
       "cover_400": "albums/greytide-pub/cover-400.webp",
       "cover_1400": "albums/greytide-pub/cover-1400.webp",
       "tracks": [
@@ -48809,8 +48825,9 @@
     },
     {
       "slug": "greytide-sill",
-      "title": "greytide · window sill",
+      "title": "Greytide: Window Sill",
       "project": "greytide",
+      "collection": "Greytide",
       "cover_400": "albums/greytide-sill/cover-400.webp",
       "cover_1400": "albums/greytide-sill/cover-1400.webp",
       "tracks": [
@@ -48844,8 +48861,9 @@
     },
     {
       "slug": "greytide-carseat",
-      "title": "greytide · car seat",
+      "title": "Greytide: Car Seat",
       "project": "greytide",
+      "collection": "Greytide",
       "cover_400": "albums/greytide-carseat/cover-400.webp",
       "cover_1400": "albums/greytide-carseat/cover-1400.webp",
       "tracks": [
@@ -48879,8 +48897,9 @@
     },
     {
       "slug": "greytide-sandpit",
-      "title": "greytide · sandpit",
+      "title": "Greytide: Sandpit",
       "project": "greytide",
+      "collection": "Greytide",
       "cover_400": "albums/greytide-sandpit/cover-400.webp",
       "cover_1400": "albums/greytide-sandpit/cover-1400.webp",
       "tracks": [
@@ -48914,8 +48933,9 @@
     },
     {
       "slug": "greytide-schooldesk",
-      "title": "greytide · school desk",
+      "title": "Greytide: School Desk",
       "project": "greytide",
+      "collection": "Greytide",
       "cover_400": null,
       "cover_1400": null,
       "tracks": [
@@ -48945,8 +48965,9 @@
     },
     {
       "slug": "greytide-treehouse",
-      "title": "greytide · treehouse",
+      "title": "Greytide: Treehouse",
       "project": "greytide",
+      "collection": "Greytide",
       "cover_400": "albums/greytide-treehouse/cover-400.webp",
       "cover_1400": "albums/greytide-treehouse/cover-1400.webp",
       "tracks": [
@@ -48980,8 +49001,9 @@
     },
     {
       "slug": "interloper-ai",
-      "title": "interloper ai",
+      "title": "Interloper AI",
       "project": null,
+      "collection": null,
       "cover_400": "albums/interloper-ai/cover-400.webp",
       "cover_1400": "albums/interloper-ai/cover-1400.webp",
       "tracks": [
@@ -49022,6 +49044,7 @@
       "slug": "sick-drop-demo",
       "title": "Sick Drop Demo",
       "project": "fastaf",
+      "collection": null,
       "cover_400": "albums/sick-drop-demo/cover-400.webp",
       "cover_1400": "albums/sick-drop-demo/cover-1400.webp",
       "tracks": [
@@ -49053,8 +49076,9 @@
       "slug": "advanced-studios",
       "title": "Advanced Studios",
       "project": "advanced-studios-game",
-      "cover_400": null,
-      "cover_1400": null,
+      "collection": null,
+      "cover_400": "albums/advanced-studios/cover-400.webp",
+      "cover_1400": "albums/advanced-studios/cover-1400.webp",
       "tracks": [
         "assembly-line-2",
         "assembly-line",
@@ -49082,6 +49106,7 @@
       "slug": "greytide",
       "title": "Greytide",
       "project": "greytide",
+      "collection": "Greytide",
       "cover_400": null,
       "cover_1400": null,
       "tracks": [
@@ -49246,8 +49271,9 @@
       "slug": "joe-s-castle",
       "title": "Joe's Castle",
       "project": "joes-castle",
-      "cover_400": null,
-      "cover_1400": null,
+      "collection": null,
+      "cover_400": "albums/joe-s-castle/cover-400.webp",
+      "cover_1400": "albums/joe-s-castle/cover-1400.webp",
       "tracks": [
         "sir-brickalot",
         "joes-castle-dead-zone",
@@ -49278,6 +49304,7 @@
       "slug": "transmissions-on-a-ghostline",
       "title": "Transmissions on a Ghostline",
       "project": "assembly-sessions",
+      "collection": null,
       "cover_400": "albums/transmissions-on-a-ghostline/cover-400.webp",
       "cover_1400": "albums/transmissions-on-a-ghostline/cover-1400.webp",
       "tracks": [
@@ -49313,8 +49340,9 @@
       "slug": "closer",
       "title": "Closer",
       "project": "closer-preview",
-      "cover_400": null,
-      "cover_1400": null,
+      "collection": null,
+      "cover_400": "albums/closer/cover-400.webp",
+      "cover_1400": "albums/closer/cover-1400.webp",
       "tracks": [
         "closer-through-the-wall",
         "closer-two-chord-halo",
@@ -49339,8 +49367,9 @@
       "slug": "frontier-harness-ace-takes",
       "title": "Frontier Harness: ACE Takes",
       "project": "frontier-harness-ace",
-      "cover_400": null,
-      "cover_1400": null,
+      "collection": null,
+      "cover_400": "albums/frontier-harness-ace-takes/cover-400.webp",
+      "cover_1400": "albums/frontier-harness-ace-takes/cover-1400.webp",
       "tracks": [
         "frontier-harness-ace-1",
         "frontier-harness-ace-2",
@@ -49365,8 +49394,9 @@
       "slug": "head-nod-after-dark-a-dusty-keys",
       "title": "Head Nod After Dark: A, Dusty Keys",
       "project": "head-nod-preview",
-      "cover_400": null,
-      "cover_1400": null,
+      "collection": "Head Nod After Dark",
+      "cover_400": "albums/head-nod-after-dark-a-dusty-keys/cover-400.webp",
+      "cover_1400": "albums/head-nod-after-dark-a-dusty-keys/cover-1400.webp",
       "tracks": [
         "head-nod-velvet-dust",
         "head-nod-back-booth",
@@ -49396,8 +49426,9 @@
       "slug": "head-nod-after-dark-b-woozy-haze",
       "title": "Head Nod After Dark: B, Woozy Haze",
       "project": "head-nod-preview",
-      "cover_400": null,
-      "cover_1400": null,
+      "collection": "Head Nod After Dark",
+      "cover_400": "albums/head-nod-after-dark-b-woozy-haze/cover-400.webp",
+      "cover_1400": "albums/head-nod-after-dark-b-woozy-haze/cover-1400.webp",
       "tracks": [
         "head-nod-haze-engine",
         "head-nod-melted-signal",
@@ -49427,8 +49458,9 @@
       "slug": "head-nod-after-dark-c-jazz-crate",
       "title": "Head Nod After Dark: C, Jazz Crate",
       "project": "head-nod-preview",
-      "cover_400": null,
-      "cover_1400": null,
+      "collection": "Head Nod After Dark",
+      "cover_400": "albums/head-nod-after-dark-c-jazz-crate/cover-400.webp",
+      "cover_1400": "albums/head-nod-after-dark-c-jazz-crate/cover-1400.webp",
       "tracks": [
         "head-nod-brushwork",
         "head-nod-low-brass-memory",
@@ -49458,8 +49490,9 @@
       "slug": "last-rites",
       "title": "Last Rites",
       "project": "head-nod-preview",
-      "cover_400": null,
-      "cover_1400": null,
+      "collection": null,
+      "cover_400": "albums/last-rites/cover-400.webp",
+      "cover_1400": "albums/last-rites/cover-1400.webp",
       "tracks": [
         "head-nod-iron-hymn",
         "head-nod-furnace-prayer",
@@ -49487,10 +49520,11 @@
     },
     {
       "slug": "ace-music-flash",
-      "title": "ace music flash",
+      "title": "Night Freight",
       "project": "ace-music",
-      "cover_400": null,
-      "cover_1400": null,
+      "collection": null,
+      "cover_400": "albums/ace-music-flash/cover-400.webp",
+      "cover_1400": "albums/ace-music-flash/cover-1400.webp",
       "tracks": [
         "night-freight-signal",
         "low-battery",
@@ -49523,10 +49557,11 @@
     },
     {
       "slug": "flip-sides",
-      "title": "flip sides",
+      "title": "Flip Sides",
       "project": "ace-music",
-      "cover_400": null,
-      "cover_1400": null,
+      "collection": null,
+      "cover_400": "albums/flip-sides/cover-400.webp",
+      "cover_1400": "albums/flip-sides/cover-1400.webp",
       "tracks": [
         "vowel-machine",
         "sugar-sub",

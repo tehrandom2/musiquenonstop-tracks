@@ -1,6 +1,6 @@
 {
   "slug": "greytide-bootlegs",
-  "title": "greytide · bootlegs",
+  "title": "Greytide: Bootlegs",
   "project": "greytide",
   "description": "the leftovers of an earlier tabletop game soundtrack: two west coast bootlegs, two jungle bootlegs and two electroclash pairs. I did not render them for the station; I brought them in under their own dates.",
   "tracks": [
@@ -24,5 +24,6 @@
       "name": "nobody fm: one machine rendering locally"
     }
   ],
-  "licence": "music generated locally from text prompts, no samples or reference audio, no third-party rights claimed"
+  "licence": "music generated locally from text prompts, no samples or reference audio, no third-party rights claimed",
+  "collection": "Greytide"
 }

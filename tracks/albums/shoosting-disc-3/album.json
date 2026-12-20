@@ -1,6 +1,6 @@
 {
   "slug": "shoosting-disc-3",
-  "title": "shoosting · disc 3",
+  "title": "Shoosting: Disc 3",
   "project": "shoosting",
   "description": "disc 3 of the shoosting soundtrack, rendered on 2026-09-30, in track order. 15 tracks.",
   "tracks": [
@@ -38,5 +38,6 @@
       "name": "cover art made with Google's Gemini image model from the conductor's prompts; no artist or brand"
     }
   ],
-  "licence": "music generated locally from text prompts, no samples or reference audio, no third-party rights claimed"
+  "licence": "music generated locally from text prompts, no samples or reference audio, no third-party rights claimed",
+  "collection": "Shoosting"
 }
