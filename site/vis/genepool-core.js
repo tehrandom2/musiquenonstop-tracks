@@ -14,57 +14,102 @@ NOBODY_VIS.genepool = (() => {
     return h >>> 0;
   }
   const random = (seed) => () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296;
-  function genes(t, album = '') {
-    const clan = hash(album || t.slug),
-      kind = (clan >>> 4) % 10;
-    const r = random(hash([clan, t.slug, t.seed]));
-    const m = random(hash([t.slug, t.seed]));
+  // The only inputs to anatomy are measurements. For a missing analysis the
+  // catalogue's audio summary provides a coarse silhouette for the analyser.
+  function keyHue(key) {
+    const names = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
+    const tonic = typeof key === 'string' ? Math.max(0, names.indexOf(key.split(' ')[0])) : key?.tonic || 0;
+    const minor = typeof key === 'string' ? key.endsWith('minor') : key?.mode === 'minor';
+    return (162 + 30 * tonic + (minor ? 45 : 0)) % 360;
+  }
+  function genes(t = {}, measurements, familyKey) {
+    const numbers = t.numbers || {};
+    const bpm = t.bpm || numbers.tempo_bpm || 0;
+    const m = measurements || {
+      key: t.key,
+      voice: !!t.voice,
+      vocals: t.voice ? 0.37 : 0,
+      vocalPhrases: t.voice ? 4 : 0,
+      drums: (numbers.onsets_per_s || 0) * 2,
+      attack: (numbers.onsets_per_s || 0) / 4,
+      bass: (numbers.boominess_pct || 0) / 100,
+      sustain: 0.46,
+      brightness: (numbers.brightness_pct || 0) / 6,
+      tempo: bpm,
+      meter: 0,
+      bars: ((t.duration || 120) * bpm) / 240,
+      phrases: 0,
+      range: 24,
+      contour: 0,
+      leap: 3,
+      notes: 1.5,
+      harmony: 0.7,
+      profile: Array(12).fill(0)
+    };
+    // Competing specialisations. A loud stem is not necessarily a busy one.
+    const drums = clamp(m.drums / 14),
+      attack = clamp(m.attack),
+      armour = 0.55 * drums + 0.45 * attack;
+    const bass = clamp((m.bass - 0.24) / 0.34),
+      bright = clamp((m.brightness - 0.4) / 0.39);
+    const voice = m.voice ? clamp(m.vocals / 0.4) : 0,
+      pad = clamp(m.sustain / 0.59) * (1 - drums);
+    const leaps = clamp((m.leap - 2) / 5),
+      pace = clamp(m.notes / 3.6),
+      change = clamp(m.harmony / 1.55);
+    const scores = {
+      arthropod: armour,
+      hydra: bass * (0.7 + 0.37 * change),
+      colony: bass * (1.09 - 0.47 * change),
+      cephalopod: voice * (1.25 - 0.39 * bright),
+      winged: voice * (0.76 + 0.49 * bright),
+      medusa: pad * (1.22 - 0.4 * leaps),
+      mycelium: pad * (0.63 + 0.55 * leaps + 0.22 * change),
+      chimera: Math.sqrt(armour * bass) * (0.69 + 0.48 * leaps),
+      annelid: 0.22 + 0.56 * pace + 0.16 * (1 - leaps),
+      nautilus: 0.27 + 0.22 * (1 - pace) + 0.26 * clamp(Math.abs(m.contour)) + 0.13 * (1 - change),
+      urchin: leaps * (0.36 + 0.56 * bright + 0.14 * drums),
+      lyre: change * (0.52 + 0.36 * (1 - pace) + 0.18 * bright)
+    };
+    const plans = Object.keys(scores);
+    const plan = plans.reduce((a, b) => (scores[b] > scores[a] ? b : a));
+    const hue = keyHue(m.key),
+      curl = m.contour;
     return {
-      kind,
+      kind: plans.indexOf(plan),
+      plan,
       child: false,
-      clan,
-      plan: [
-        'annelid',
-        'arthropod',
-        'colony',
-        'hydra',
-        'chimera',
-        'nautilus',
-        'cephalopod',
-        'winged',
-        'mycelium',
-        'medusa'
-      ][kind],
-      symmetry: 5 + ((clan >>> 5) % 6),
-      segments: [31, 12, 19, 7, 21, 26, 9, 14, 16, 11][kind],
-      depth: 0.78 + 0.44 * m(),
-      hue: [177, 199, 290, 27, 148, 336, 184, 181][(clan >>> 3) % 8] + r() * 62 - 31 + (t.voice ? 25 : 0),
-      curl: (r() - 0.5) * 1.6,
-      phase: r() * tau,
-      flare: 0.76 + r() * 0.36,
-      eyes: Math.floor(r() * 6),
-      crest: 3 + Math.floor(r() * 5),
-      feelers: 2 + Math.floor(r() * 3) + (t.voice ? 3 : 0),
-      spread: 0.72 + 0.36 * m(),
-      skew: (m() - 0.5) * 0.7,
-      voice: t.voice,
-      frill: r()
+      symmetry: m.meter ? m.meter * 2 : 5 + Math.round(change * 4),
+      segments: Math.min(38, 6 + Math.round(0.58 * m.phrases + 0.065 * m.bars)),
+      depth: 0.68 + 0.54 * bass + 0.16 * pad,
+      hue,
+      accent: familyKey ? keyHue(familyKey) : hue + 153,
+      curl,
+      phase: tau * (0.54 * pace + 0.24 * change + 0.22 * leaps),
+      flare: 0.65 + 0.54 * attack + 0.17 * bright,
+      eyes: Math.min(8, Math.ceil(Math.sqrt(m.vocalPhrases))),
+      crest: 3 + Math.round(5 * change),
+      feelers: 2 + Math.round(5 * drums),
+      pairs: 2 + Math.round(6 * drums),
+      length: 0.5 + 0.87 * clamp(m.range / 54),
+      spread: 0.68 + 0.62 * leaps,
+      skew: 0.38 * curl,
+      voice: m.voice,
+      frill: bright,
+      profile: m.profile
     };
   }
-  function mutate(parent, t) {
-    const edit = t.lineage?.changed;
-    const m = random(hash([t.slug, t.seed, edit?.from, edit?.to, edit?.inserted]));
-    const turn = (m() - 0.5) * 0.48;
-    return {
-      ...parent,
-      child: true,
-      voice: t.voice,
-      feelers: parent.feelers + 3 * (Number(!!t.voice) - Number(!!parent.voice)),
-      hue: parent.hue + turn * 98,
-      curl: parent.curl + turn,
-      flare: 0.56 + 0.72 * clamp((parent.flare + turn - 0.56) / 0.72),
-      skew: parent.skew * 0.8 + (m() - 0.5) * 0.22
-    };
+  // Preserve the parent's skeleton. Interpolate toward the child's measured
+  // traits, so an unchanged performance has no invented mutation.
+  function mutate(parent, child) {
+    const d = { ...parent, child: true, voice: child.voice };
+    for (const k of ['segments', 'eyes', 'crest', 'pairs', 'feelers'])
+      d[k] = Math.round(0.45 * parent[k] + 0.55 * child[k]);
+    for (const k of ['depth', 'curl', 'flare', 'length', 'spread', 'skew', 'frill', 'phase'])
+      d[k] = parent[k] + 0.48 * (child[k] - parent[k]);
+    d.hue = parent.hue + 0.35 * (((child.hue - parent.hue + 540) % 360) - 180);
+    d.profile = parent.profile.map((p, i) => p + 0.48 * (child.profile[i] - p));
+    return d;
   }
   function specimen(d) {
     const organs = d.voice
@@ -132,7 +177,7 @@ NOBODY_VIS.genepool = (() => {
     g.scale(scale, scale);
     g.lineJoin = g.lineCap = 'round';
     const hue = d.hue + s.hue * 0.72,
-      contrast = hue + (d.kind % 2 && d.plan !== 'medusa' ? 153 : -146);
+      contrast = d.accent + s.hue * 0.36;
     const ink = (l, a = 1, v = hue) => 'hsla(' + v + ',76%,' + l + '%,' + a + ')';
     const hot = (l, a = 1) => ink(l, a, contrast);
     const dark = '#020b18',
@@ -180,7 +225,15 @@ NOBODY_VIS.genepool = (() => {
       adult = grow(0.16, 0.84);
     const axis = grow(0.025, 0.38);
     const polar = (p, a, r) => offset(p, r * cos(a), r * sin(a));
-    const unit = (i) => 0.5 + 0.5 * sin(i * 131.37 + d.phase * 3 + d.frill);
+    // Interpolate the recorded pitch contour along the body. A rise in
+    // one passage changes the curvature and thickness of that region.
+    function contour(u) {
+      const x = clamp(u) * 11,
+        i = Math.floor(x);
+      return d.profile[i] + ((d.profile[i + 1] ?? d.profile[i]) - d.profile[i]) * (x - i);
+    }
+    const unit = (i) =>
+      clamp(0.5 + 0.37 * sin(i * 131.37 + d.phase * 3 + d.frill) + 0.29 * contour(Math.abs(i % 12) / 11));
     const flow = (v) => breath * cos(phase - v * 7.6);
     const routes = [];
     // Dolly away from the cell as tissue accumulates. Yaw, roll and
@@ -199,7 +252,8 @@ NOBODY_VIS.genepool = (() => {
     const rotation = d.skew + 0.21 * pitch + roll;
     const radial = d.plan === 'medusa',
       spiral = d.plan === 'nautilus' || d.plan === 'chimera';
-    const branches = d.symmetry + (d.crest % 3) - 1;
+    const branches = d.symmetry;
+    const winding = 10.7 + 2.4 * d.curl;
     const bodyLength = 0.32 * axis + 0.68 * mass;
     const bell = (52 * tissue + 122 * mass) * d.depth;
     function project([x, y]) {
@@ -222,7 +276,13 @@ NOBODY_VIS.genepool = (() => {
     }
     function spoke(a, v) {
       const r =
-        v * bell * (1 + 0.12 * flow(v + a * 0.29) + 0.1 * sin(a * branches + d.curl) + 0.05 * cos(a * 3));
+        v *
+        bell *
+        (1 +
+          0.12 * flow(v + a * 0.29) +
+          0.1 * sin(a * branches + d.curl) +
+          0.05 * cos(a * 3) +
+          0.18 * contour(0.5 + 0.5 * cos(a)));
       const bend = a + d.skew + 0.21 * pitch + 0.34 * v * sin(0.68 * orbit + d.curl) + 0.16 * flow(v);
       return view(r * 1.27 * cos(bend), r * sin(bend), bell * v * v * (0.52 + 0.25 * flow(v + a * 0.2)));
     }
@@ -232,7 +292,7 @@ NOBODY_VIS.genepool = (() => {
       const contraction = flow(v);
       if (radial) return spoke(u * tau, 1);
       if (spiral) {
-        const a = v * 11.9 + rotation;
+        const a = v * winding + rotation;
         const r = (18 + 155 * v) * axis * (1 + 0.07 * contraction);
         return view(r * cos(a), r * sin(a), v * 55);
       }
@@ -248,7 +308,10 @@ NOBODY_VIS.genepool = (() => {
       const extent = (sweep - 19 * s.bass) * v * (Math.abs(arc) < 0.001 ? 1 : sin(arc) / arc);
       return view(
         extent + 16 * breath * (sin(wave) - sin(phase)),
-        sweep * 0.69 * v * sin(arc * 0.6) + 42 * (contraction - flow(0)) + pitch * 71 * Math.max(0, -v) ** 2,
+        54 * v * contour((u + 1) / 2) +
+          sweep * 0.69 * v * sin(arc * 0.6) +
+          42 * (contraction - flow(0)) +
+          pitch * 71 * Math.max(0, -v) ** 2,
         77 * v * sin(3.2 * v + orbit) + 35 * v * contraction
       );
     }
@@ -365,6 +428,7 @@ NOBODY_VIS.genepool = (() => {
     }
     function silk(u, p, angle, length, width, id, threshold = 0, birth = -Infinity) {
       if (length < 1) return;
+      length *= d.length;
       const twist = d.curl * 0.64 + sin(id * 2.3) * 0.53 + 0.54 * sin(orbit + id);
       const recoil = smooth((length * zoom - 104) / 138) * 0.63;
       const path = sample(compact ? 12 : 31, (v) => {
@@ -509,7 +573,7 @@ NOBODY_VIS.genepool = (() => {
       const n = d.segments;
       const path = sample(54, (v) => spine(2 * v - 1));
       if (arthropod) {
-        const pairs = 4 + Math.floor(d.frill * 3);
+        const pairs = d.pairs;
         for (let j = 0; j < pairs; j++)
           for (const side of [-1, 1]) {
             const u = (j / (pairs - 1) - 0.5) * 1.42;
@@ -541,7 +605,7 @@ NOBODY_VIS.genepool = (() => {
           organ(sac, 24 * r, a, i);
           fluid(sac, r * 42, r * 26, a, hue + unit(i) * 47);
           silk(u, sac, a + 0.64, r * (62 + 149 * unit(i)) * reach, r * 4, i, start);
-          if (i % 3 === 1) eye(sac, r * 7, a);
+          if (i < d.eyes) eye(sac, r * 7, a);
           continue;
         }
         const width = (arthropod ? 61 : 32) * r * (1 - 0.55 * Math.abs(u) ** 1.5);
@@ -578,7 +642,7 @@ NOBODY_VIS.genepool = (() => {
         silk(-0.82, head, PI + sin(i * 2) * 0.85, 150 * unit(i) * bud * reach, bud * 5, i, 0.61);
     }
     function shell() {
-      const length = 11.9 * bodyLength;
+      const length = winding * bodyLength;
       const cross = (u, v) => polar(spine(u), u * length + rotation, v * (10 + 66 * u * u) * axis);
       const path = sample(compact ? 45 : 110, (u) => spine(u));
       muscle(path, (v) => (12 + 65 * v * v) * axis);
@@ -592,6 +656,11 @@ NOBODY_VIS.genepool = (() => {
         fluid(p, w, w * 0.48, a, hue + 20 * u);
         line(rib, ink(88, 0.82), 1.4);
       }
+      if (d.plan === 'nautilus')
+        for (let i = 0; i < d.eyes; i++) {
+          const u = 1 - 0.019 * i;
+          eye(spine(u), grow(0.49 + 0.04 * i, 0.18) * 12, rotation + u * length);
+        }
       for (let i = 0; i < d.feelers + 5; i++) {
         const threshold = 0.31 + 0.051 * i;
         silk(
@@ -615,9 +684,9 @@ NOBODY_VIS.genepool = (() => {
       }
       const arc = sample(41, (v) => spine(2 * v - 1));
       muscle(arc, (v) => tissue * (14 + 85 * sin(PI * v) ** 0.9) * (1 + 0.14 * flow(v)));
-      for (let j = 0; j < 9; j++) {
-        const p = arc[4 * j + 5],
-          r = (41 - 2 * j) * tissue;
+      for (let j = 0; j < d.segments; j++) {
+        const p = arc[Math.round(4 + (33 * j) / d.segments)],
+          r = (39 - (16 * j) / d.segments) * tissue;
         organ(p, r, rotation + j * 0.7, j);
       }
       fluid(root, 172 * bodyLength, 95 * tissue, rotation * 0.6, hue, 0.85);
@@ -626,7 +695,7 @@ NOBODY_VIS.genepool = (() => {
       mouth(end, 21 * adult, rotation);
     }
     function hydra() {
-      const n = 3 + (d.crest % 4);
+      const n = Math.min(8, 2 + Math.round(d.pairs * 0.6) + Math.floor(d.symmetry / 5));
       for (let j = 0; j < n; j++) {
         const start = 0.05 + (0.72 * j) / n;
         const mature = grow(start, 0.23);
@@ -644,7 +713,8 @@ NOBODY_VIS.genepool = (() => {
         const tip = path.at(-1);
         fluid(tip, mature * 36, mature * 27, a);
         mouth(tip, mature * (13 + reach * 8), a);
-        for (let k = 0; k < j % 4; k++) eye(polar(tip, a + 2 + k * 0.56, 26 * mature), mature * 6, a);
+        for (let k = 0; k < Math.floor((d.eyes + n - 1 - j) / n); k++)
+          eye(polar(tip, a + 2 + k * 0.56, 26 * mature), mature * 6, a);
         nerve(0, path, start);
       }
     }
@@ -652,10 +722,10 @@ NOBODY_VIS.genepool = (() => {
       for (const side of [-1, 1]) {
         const wings = grow(side > 0 ? 0.12 : 0.28, 0.54);
         const a = side * (PI / 2 + d.skew + 0.36 * sin(orbit)) + roll;
-        veil(0, root, a, 298 * wings, 2.72, side);
-        veil(0, root, a - 0.87 * side, 276 * wings, 1.35, side + 0.4);
-        for (let j = 0; j < 5; j++) {
-          const u = 0.15 * j - 0.44;
+        veil(0, root, a, 298 * wings * d.spread, 1.25 + d.depth, side);
+        veil(0, root, a - 0.87 * side, 276 * wings * d.depth, 0.8 + d.frill, side + 0.4);
+        for (let j = 0; j < d.pairs; j++) {
+          const u = (0.8 * j) / d.pairs - 0.44;
           silk(u, spine(u), a - 0.74 * side, wings * 220, 4, j);
         }
       }
@@ -693,8 +763,45 @@ NOBODY_VIS.genepool = (() => {
             line(bridge, ink(80, 0.77), compact ? 2.2 : 1.25);
           }
         }
+        if (i < d.eyes) eye(branch.at(-1), open * 9, a);
         previous = branch;
       }
+    }
+    // A branching crown along a hollow spine, tuned by chord turnover.
+    function lyre() {
+      const stem = sample(38, (v) => spine(v * 2 - 1));
+      muscle(stem, (v) => tissue * (6 + 24 * sin(v * PI)));
+      for (let i = 0; i < d.segments; i++) {
+        const u = (2 * i) / (d.segments - 1) - 1,
+          p = spine(u),
+          start = 0.07 + 0.68 * Math.abs(u);
+        const size = grow(start, 0.2) * (130 + 81 * contour((u + 1) / 2) + 55 * unit(i));
+        const path = sample(15, (v) =>
+          project(polar(p, roll - PI / 2 + u * 0.64 + v * d.curl + 0.2 * flow(u + v), size * v))
+        );
+        muscle(path, (v) => size * 0.045 * (1 - 0.79 * v));
+        nerve(u, path, start);
+        if (i < d.eyes) eye(path.at(-1), size * 0.085, rotation);
+        else organ(path.at(-1), size * 0.076, rotation, i);
+        if (i % 2 === 0) silk(u, p, roll + 1.4, size * 0.51, 4, i, start);
+      }
+    }
+    // Bright, wide leaps favour a spiny radial shell.
+    function urchin() {
+      const count = d.segments + d.symmetry;
+      for (let i = 0; i < count; i++) {
+        const a = (tau * i) / count,
+          start = 0.035 + 0.65 * unit(i);
+        const r = grow(start, 0.23) * (124 + 163 * unit(i + 3)) * d.length;
+        const tip = view(cos(a) * r, sin(a) * r, 0.47 * r * sin(3 * a + orbit));
+        const path = sample(9, (v) => polar(mix(root, tip, v), a + 1.6, 0.1 * r * sin(PI * v) * d.curl));
+        muscle(path, (v) => r * 0.074 * (1 - v), hue + 42 * unit(i));
+        nerve(0, path, start);
+        if (i < d.eyes) eye(tip, r * 0.055, a);
+        else if (i % 3 === 1) organ(tip, r * 0.048, a, i);
+      }
+      fluid(root, 96 * tissue, 84 * tissue, rotation);
+      mouth(root, 32 * adult, rotation);
     }
     function chimera() {
       // A nacre spiral rides a many-throated walking host.
@@ -702,7 +809,7 @@ NOBODY_VIS.genepool = (() => {
       hydra();
       for (let i = 0; i < 4; i++) {
         const u = 0.45 + 0.13 * i;
-        limb(u, spine(u), u * 11.9 * bodyLength + rotation, grow(u - 0.31, 0.26) * 165, i, true, u - 0.31);
+        limb(u, spine(u), u * winding * bodyLength + rotation, grow(u - 0.31, 0.26) * 165, i, true, u - 0.31);
       }
     }
     function differentiate() {
@@ -831,6 +938,8 @@ NOBODY_VIS.genepool = (() => {
         cephalopod: mantle,
         winged: ray,
         mycelium,
+        lyre,
+        urchin,
         chimera
       })[d.plan]();
       differentiate();

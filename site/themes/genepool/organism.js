@@ -30,14 +30,21 @@ Genepool.organism = (c, host, onProfile) => {
     loading = true;
     follow = core.live(d);
     dirty = true;
-    Genepool.sound.load(c, t).then((data) => {
-      if (request !== token) return;
-      loading = false;
-      dirty = true;
-      if (!data) return;
-      profile = data;
-      onProfile(data);
-    });
+    const parents = Genepool.ancestry(c, t).slice(0, -1);
+    Promise.all([Genepool.sound.load(c, t), ...parents.map((p) => Genepool.sound.preview(c, p))]).then(
+      ([data]) => {
+        if (request !== token) return;
+        loading = false;
+        dirty = true;
+        d = Genepool.genome(c, t);
+        if (!data) {
+          follow = core.live(d);
+          return;
+        }
+        profile = data;
+        onProfile(data);
+      }
+    );
   }
   function frame(A) {
     const time = scrub ?? (c.deck.currentTime || 0);

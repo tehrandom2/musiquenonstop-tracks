@@ -13,6 +13,114 @@ Genepool.sound = (() => {
     for (let i = 0; i < 12; i++) if (F.at('chroma.' + i, t) > F.at('chroma.' + root, t)) root = i;
     return { root, quality: F.key?.mode?.slice(0, 3) };
   }
+  // Downbeats are timestamps. Count beat starts in each complete bar and
+  // take the median, ignoring pick-ups and a possible short final bar.
+  function meter(F) {
+    const beats = F.events('beats'),
+      bars = F.events('downbeats'),
+      counts = [];
+    let i = 0;
+    for (let b = 1; b < bars.length; b++) {
+      while (i < beats.length && beats[i] < bars[b - 1] - 0.025) i++;
+      const start = i;
+      while (i < beats.length && beats[i] < bars[b] - 0.025) i++;
+      if (i - start >= 2 && i - start <= 12) counts.push(i - start);
+    }
+    return counts.sort((a, b) => a - b)[Math.floor(counts.length / 2)] || 0;
+  }
+  function traits(F) {
+    const duration = F.duration,
+      notes = F.events('notes');
+    // Undo each stem's per-track normalisation before comparing recordings.
+    function mean(name) {
+      let sum = 0,
+        n = 0;
+      for (let t = 0; t < duration; t += 0.1) {
+        sum += F.at(name, t);
+        n++;
+      }
+      return (sum / (n || 1)) * (F.doc.scale?.[name] ?? 1);
+    }
+    let lo = Infinity,
+      hi = -Infinity,
+      travel = 0,
+      direction = 0,
+      last = -Infinity,
+      vocalPhrases = 0,
+      rests = 0;
+    const profile = Array(12).fill(0),
+      counts = Array(12).fill(0);
+    for (const [i, n] of notes.entries()) {
+      lo = Math.min(lo, n.midi);
+      hi = Math.max(hi, n.midi);
+      const bin = Math.min(11, Math.floor((12 * n.t) / duration));
+      profile[bin] += n.midi;
+      counts[bin]++;
+      if (i) {
+        const prev = notes[i - 1],
+          delta = n.midi - prev.midi;
+        travel += Math.abs(delta);
+        direction += Math.sign(delta);
+        if (n.t - prev.t - prev.dur > 0.52) rests++;
+      }
+      if (n.src === 'vocals') {
+        if (n.t - last > 1.35 || F.between('phrases', last, n.t + 0.001).length) vocalPhrases++;
+        last = n.t + n.dur;
+      }
+    }
+    const range = notes.length ? hi - lo : 0;
+    const steps = Math.max(1, notes.length - 1);
+    const drums =
+      F.pulse >= 0.35
+        ? ['kick', 'snare', 'hat'].reduce((n, key) => n + F.events(key).length, 0) / duration
+        : 0;
+    return {
+      meter: meter(F),
+      bars: F.events('downbeats').length,
+      tempo: F.tempo || 0,
+      phrases: F.events('phrases').length || rests + Math.ceil(notes.length / 12),
+      drums,
+      attack: clamp(mean('drums.onset') / (F.doc.scale?.['drums.onset'] ? 3 : 1)),
+      bass: mean('bass.slow'),
+      sustain: mean('other.slow'),
+      brightness: mean('other.centroid'),
+      vocals: mean('vocals.slow'),
+      voice: F.voice,
+      vocalPhrases,
+      notes: notes.length / duration,
+      range,
+      leap: travel / steps,
+      contour: Math.tanh((7 * direction) / steps),
+      harmony: F.events('chords').length / duration,
+      key: F.key,
+      profile: profile.map((v, i) => (counts[i] && range ? (2 * (v / counts[i] - lo)) / range - 1 : 0))
+    };
+  }
+  const measured = new WeakMap();
+  function remember(t, F) {
+    const m = traits(F);
+    measured.set(t, m);
+    return m;
+  }
+  function allowed(c) {
+    return !c.fileMode() && !globalThis.navigator?.connection?.saveData;
+  }
+  // The shared loader evicts after six tracks. Share requests still in
+  // flight across overlapping pages and the deck, then release the file.
+  const pending = new WeakMap();
+  function request(c, t) {
+    if (!pending.has(t))
+      pending.set(
+        t,
+        NOBODY_VIS.features.load(c.src(t.slug)).finally(() => pending.delete(t))
+      );
+    return pending.get(t);
+  }
+  async function preview(c, t) {
+    if (measured.has(t) || !allowed(c)) return;
+    const F = await request(c, t);
+    if (F?.duration > 0 && !measured.has(t)) remember(t, F);
+  }
   function code(F) {
     const notes = F.notes(0, F.duration),
       codons = [];
@@ -52,6 +160,7 @@ Genepool.sound = (() => {
     const { bass, pitch, voice, reach, hue, grain, phase, orbit, mass, level } = vectors;
     const sustenance = new Float32Array(n);
     const pulse = F.pulse >= 0.35;
+    const stride = 4 * (meter(F) || 4);
     const melody = F.voice ? 'vocals' : 'other';
     const stem = melody + '.slow';
     const lag = (a, i, v, seconds) =>
@@ -76,7 +185,7 @@ Genepool.sound = (() => {
       // A breath without a metrical grid follows the energy and harmonic motion.
       angle +=
         (pulse
-          ? (Math.PI * 2 * (F.tempo || 0)) / 60 / 16
+          ? (Math.PI * 2 * (F.tempo || 0)) / 60 / stride
           : 0.42 * reach[i] +
             0.21 * F.at('other.slow', t) +
             0.42 * Math.abs(pitch[i]) +
@@ -195,10 +304,11 @@ Genepool.sound = (() => {
     return { at, level, codons, organs, domains, hits, sections: F.events('sections').map((s) => s.t) };
   }
   async function load(c, t) {
-    if (c.fileMode() || navigator.connection?.saveData) return null;
-    const F = await NOBODY_VIS.features.load(c.src(t.slug));
+    if (!allowed(c)) return null;
+    const F = await request(c, t);
     if (!F || !(F.duration > 0)) return null;
+    remember(t, F);
     return compile(F);
   }
-  return { load, compile, residue };
+  return { load, compile, residue, traits, preview, remember, measurement: (t) => measured.get(t) };
 })();

@@ -80,16 +80,23 @@ Genepool.catalogue = (tracks, albumOf) => {
   return { parent, ancestors, lineage, match };
 };
 // Inherit each generation's changes, even across releases.
-Genepool.genome = (c, t) => {
+Genepool.ancestry = (c, t) => {
   const line = [t],
     seen = new Set(line);
   for (let p = c.S.bySlug[t.lineage?.parent]; p && !seen.has(p); p = c.S.bySlug[p.lineage?.parent]) {
     line.push(p);
     seen.add(p);
   }
-  const founder = line.pop();
+  return line.reverse();
+};
+Genepool.genome = (c, t) => {
+  const line = Genepool.ancestry(c, t);
+  // A family tint comes from the opening recording's key, never the album ID.
+  const opener = c.albumOf(line[0])?.tracks?.[0];
+  const family = c.S.bySlug[opener]?.key;
   const core = NOBODY_VIS.genepool;
-  return line.reverse().reduce(core.mutate, core.genes(founder, c.albumOf(founder)?.slug));
+  const dna = (entry) => core.genes(entry, Genepool.sound.measurement(entry), family);
+  return line.map(dna).reduce(core.mutate);
 };
 // Follow offspring immediately after their parent, including a child
 // released on a different record. Preserve that record's entry as well.
@@ -149,14 +156,16 @@ Genepool.menagerie = ({ c, body, head, node, btn, art, listen, close }) => {
       limit = size(),
       list = [];
     let batch = [];
+    // Keep the measured founder on the same page as a remix, including
+    // second-generation edits. Never fetch extra records off screen.
     for (const t of group) {
-      const parent = c.S.bySlug[t.lineage?.parent];
-      if (batch.length === limit || (parent && !batch.includes(parent) && batch.length === limit - 1)) {
+      const line = Genepool.ancestry(c, t);
+      const family = line.length > limit ? [line[0], ...line.slice(1 - limit)] : line;
+      if (batch.length + family.filter((p) => !batch.includes(p)).length > limit) {
         list.push(batch);
         batch = [];
       }
-      if (parent && parent !== t && !batch.includes(parent)) batch.push(parent);
-      batch.push(t);
+      for (const entry of family) if (!batch.includes(entry)) batch.push(entry);
     }
     if (batch.length) list.push(batch);
     // Fill a short final view with neighbours from the previous one.
@@ -168,7 +177,8 @@ Genepool.menagerie = ({ c, body, head, node, btn, art, listen, close }) => {
     }
     return list;
   }
-  // One representative per anatomy. Prefer album founders, then singles.
+  // Spread the first view across predicted plans using catalogue summaries.
+  // Only the final selection loads measured anatomy.
   function diversity(focus) {
     const plans = new Map();
     function add(t) {
@@ -176,7 +186,12 @@ Genepool.menagerie = ({ c, body, head, node, btn, art, listen, close }) => {
       if (!plans.has(plan)) plans.set(plan, t);
     }
     add(focus);
-    for (let i = 1; i <= families.length; i++) {
+    // Previously visited specimens already have exact plans.
+    for (const t of c.tracks()) {
+      if (plans.size >= size()) break;
+      if (!t.lineage?.parent && Genepool.sound.measurement(t)) add(t);
+    }
+    for (let i = 1; i <= families.length && plans.size < size(); i++) {
       const group = families[(index + i) % families.length];
       const t = group.find((t) => c.albumOf(t) && !t.lineage?.parent);
       if (t) add(t);
@@ -184,10 +199,42 @@ Genepool.menagerie = ({ c, body, head, node, btn, art, listen, close }) => {
     }
     if (plans.size < size())
       for (const t of c.tracks()) {
-        add(t);
+        if (!t.lineage?.parent) add(t);
         if (plans.size === size()) break;
       }
-    return [...plans.values()];
+    const chosen = [
+      focus,
+      ...Genepool.ancestry(c, focus).slice(0, -1),
+      ...[...plans.values()].slice(1)
+    ].slice(0, size());
+    // Several estimates may coincide before any files have arrived.
+    // Fill remaining slots with the most dissimilar audio summaries.
+    const distance = (a, b) => {
+      const x = a.numbers || {},
+        y = b.numbers || {};
+      return (
+        Number(!!a.voice !== !!b.voice) +
+        Math.abs(x.onsets_per_s - y.onsets_per_s || 0) / 3 +
+        Math.abs(x.brightness_pct - y.brightness_pct || 0) / 4 +
+        Math.abs(x.boominess_pct - y.boominess_pct || 0) / 36 +
+        Math.abs(a.bpm - b.bpm || 0) / 80
+      );
+    };
+    while (chosen.length < size()) {
+      let best,
+        gap = -1;
+      for (const t of c.tracks()) {
+        if (t.lineage?.parent || chosen.includes(t)) continue;
+        const nearest = Math.min(...chosen.map((other) => distance(t, other)));
+        if (nearest > gap) {
+          best = t;
+          gap = nearest;
+        }
+      }
+      if (!best) break;
+      chosen.push(best);
+    }
+    return chosen;
   }
   const toggle = btn(null, 'Switch between all life and this lineage', () => {
     overview = !overview;
@@ -317,7 +364,7 @@ Genepool.menagerie = ({ c, body, head, node, btn, art, listen, close }) => {
         'span',
         '',
         overview
-          ? page.length + ' body plans'
+          ? page.length + ' creatures'
           : list.length > 1
             ? 'Group ' + (pageIndex + 1) + ' / ' + list.length
             : page.length === 1
@@ -405,7 +452,23 @@ Genepool.menagerie = ({ c, body, head, node, btn, art, listen, close }) => {
         g.setLineDash(parent ? [] : [5, 9]);
         g.stroke();
       }
-    for (const item of visible) paint(item);
+    // Only the displayed entries request analyses. Coalesce children with
+    // their visible parents and ignore late results after a page change.
+    const ready = new Map();
+    for (const item of visible) {
+      paint(item);
+      ready.set(item.t, Genepool.sound.preview(c, item.t));
+    }
+    for (const item of visible) {
+      Promise.all(Genepool.ancestry(c, item.t).map((t) => ready.get(t))).then(() => {
+        if (!item.button.isConnected) return;
+        item.d = Genepool.genome(c, item.t);
+        item.s = core.specimen(item.d);
+        item.button.dataset.plan = item.d.plan;
+        item.button.style.setProperty('--hue', item.d.hue);
+        paint(item);
+      });
+    }
   }
   function paint({ g, d, s }, signal) {
     const { width, height } = g.canvas;
@@ -684,15 +747,35 @@ Genepool.tree = ({ c, mount, node, btn, listen, art, nav, queue }) => {
   function enqueue(t) {
     if (t.slug !== c.current()) c.add(t.slug);
   }
+  const previewDraw = new WeakMap();
+  const observer = new IntersectionObserver((entries) => {
+    for (const { target, isIntersecting } of entries) {
+      if (!isIntersecting || !target.isConnected) continue;
+      observer.unobserve(target);
+      const t = track(target.dataset.slug);
+      if (t)
+        Promise.all(Genepool.ancestry(c, t).map((entry) => Genepool.sound.preview(c, entry))).then(() => {
+          if (target.isConnected) previewDraw.get(target)?.();
+        });
+    }
+  });
   // In the tree the node itself is a specimen, even on a record where
   // every track has the same sleeve. Use the root's skeleton for descendants.
   function specimen(t, large = false) {
     const canvas = node('canvas', 'gp-cover gp-specimen');
-    const core = NOBODY_VIS.genepool,
-      d = Genepool.genome(c, t);
+    const core = NOBODY_VIS.genepool;
     const n = large ? 580 : 116;
     canvas.width = canvas.height = n;
-    core.draw(canvas.getContext('2d'), d, core.specimen(d), n, n, !large);
+    function draw() {
+      const d = Genepool.genome(c, t),
+        g = canvas.getContext('2d');
+      g.clearRect(0, 0, n, n);
+      core.draw(g, d, core.specimen(d), n, n, !large);
+    }
+    draw();
+    canvas.dataset.slug = t.slug;
+    previewDraw.set(canvas, draw);
+    observer.observe(canvas);
     return canvas;
   }
   function row(t, detail, against, relation) {
@@ -937,6 +1020,7 @@ Genepool.tree = ({ c, mount, node, btn, listen, art, nav, queue }) => {
     }
   }
   function render() {
+    observer.disconnect();
     body.replaceChildren();
     body.scrollTop = 0;
     if (view !== 'player') ({ tree, recipe, queue: drawer, albums: pool.open, search: find })[view]();

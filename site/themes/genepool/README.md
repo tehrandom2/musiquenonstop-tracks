@@ -6,10 +6,9 @@ Media Session and crossfades.
 
 ## Explore
 
-- **Menagerie** opens on **All life**, with one recording per body plan.
+- **Menagerie** opens on **All life**, a cross-section of recordings.
   Choose **View lineage** to explore the centre specimen’s family.
-  Each album has its own genome. Volumes in a collection share one
-  browsing group and retain their individual genomes. Solid
+  Volumes in a collection share one browsing group. Solid
   links connect remixes to parents. Dotted links show album kin. Singles
   without a family live alone. Hover, focus or hold to see a label.
 - Swipe, scroll or press left and right to move through groups. The outer
@@ -50,12 +49,18 @@ helices, slower lines form sheets and gaps over 520 ms create loops.
 The root and chord quality determine turn, colour and pairing. Completed
 codons leave ribs behind even after they leave the visible strand.
 
-- The album selects an annelid, arthropod, colony, many-headed hydra,
-  medusa, nautilus, cephalopod, winged animal, mycelial network or
-  chimera. Each recording has its own curvature, eyes and frill.
-  Remixes inherit successive changes to the founder, including mutations
-  seeded by the recipe edit. Menagerie previews show the mature plan
-  without fetching other recordings’ analyses.
+- The recording competes across twelve body plans. Dense drum attacks
+  favour armour. Sustained pads favour bells or fungal nets, bass favours
+  colonies and hydras, and a strong vocal favours wings or tentacles.
+  Chord turnover, note density and interval leaps distinguish the other plans.
+- Bar and phrase counts set segmentation, meter sets radial symmetry and
+  drum density sets limb count. Vocal phrases add eyes. Pitch range sets
+  feeler length and the melody shapes the spine and curl. Key and mode
+  colour the body. The album opener's key supplies a shared accent.
+  Remixes inherit their parent's skeleton and blend each measured trait
+  with the parent's value, generation by generation.
+- The menagerie starts with catalogue estimates and requests analyses
+  only for the displayed creatures. It retains compact measurements for reuse.
 - A single cell divides as notes and sustained energy accumulate. When
   both signals are available, 48% of growth comes from notes weighted
   by velocity and duration. The rest follows the integrated mix and
@@ -65,7 +70,7 @@ codons leave ribs behind even after they leave the visible strand.
   lays down shell plates. Drops add claws, breaks add eyes on membranes
   and vocal phrases grow ciliated tendrils. Section energy sets reach.
 - Sustained bass contracts the segments. A wave travels along the body
-  every sixteen beats. Pitch steers the leading edge. Melody level
+  every four bars. Pitch steers the leading edge. Melody level
   extends tendrils and spectral brightness picks out membrane details.
   Integrated signal energy carries the viewpoint around a projected
   skeleton as it coils. The view pulls back as the cell grows.
