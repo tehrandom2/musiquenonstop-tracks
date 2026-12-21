@@ -1,5 +1,6 @@
 // APPARITION × RESONANCE. The station still owns playback, volume and queue order.
 NOBODY.themes.apparition = (() => {
+  'use strict'; // an undeclared name throws instead of becoming a window global that outlives the theme
   const paths = {
     play: 'M6 4L20 12 6 20Z',
     pause: 'M5 4h5v16H5zM14 4h5v16h-5z',
@@ -91,6 +92,7 @@ NOBODY.themes.apparition = (() => {
   function transport(c, field, wheel, wave, hint, listen) {
     const { el, fmt } = c;
     let profile,
+      version = 0,
       decoded,
       abort,
       pos = 0,
@@ -126,8 +128,11 @@ NOBODY.themes.apparition = (() => {
       }
       g.fillStyle = '#effffb';
       g.fillRect(head, 0, 2, h);
-      start.textContent = fmt(pos);
-      end.textContent = fmt(duration);
+      // only when the text changes: the bits re-read the page on every change
+      const a = fmt(pos),
+        b = fmt(duration);
+      if (start.textContent !== a) start.textContent = a;
+      if (end.textContent !== b) end.textContent = b;
       wheel.style.setProperty('--spin', angle + pos * 6 + 'deg');
       wheel.setAttribute('aria-valuenow', Math.round(pos));
       wheel.setAttribute('aria-valuemax', Math.ceil(duration));
@@ -152,6 +157,7 @@ NOBODY.themes.apparition = (() => {
         }
         for (let i = 0; i < bars; i++) profile[i] /= peak;
         decoded = true;
+        version++;
         draw();
       } catch {
         /* The live analyser writes buckets under the head. */
@@ -232,6 +238,7 @@ NOBODY.themes.apparition = (() => {
         finish();
         abort?.abort();
         decoded = false;
+        version++;
         profile = new Float32Array(bars);
         duration = t.duration || 0;
         pos = angle = 0;
@@ -243,11 +250,16 @@ NOBODY.themes.apparition = (() => {
           pos = t;
           duration = d;
         }
-        if (profile && !decoded && d) profile[Math.floor((t / d) * bars)] = c.A.loud;
+        if (profile && !decoded && d) {
+          const i = Math.floor((t / d) * bars);
+          if (profile[i] !== c.A.loud) version++;
+          profile[i] = c.A.loud;
+        }
         draw();
       },
       fraction,
       draw,
+      bars: () => ({ canvas, profile, bars, version, pos, duration }),
       dispose() {
         abort?.abort();
         wave.replaceChildren();
@@ -306,6 +318,7 @@ NOBODY.themes.apparition = (() => {
     wheel.setAttribute('role', 'slider');
     wheel.setAttribute('aria-label', 'Seek');
     wheel.title = 'Spin to seek · outer edge for fine control';
+    wheel.dataset.bitsQuiet = '1'; // its spin is a style change every frame; the bits draw the wheel themselves
     const toggle = button('play', 'Play or pause', () => el.fatPlay.click());
     const hint = node('output', 'ap-time');
     const hub = node('div', 'ap-hub');
@@ -318,6 +331,126 @@ NOBODY.themes.apparition = (() => {
     main.append(info, controls);
     const field = Apparition.scene(c, host, wheel, el.progress);
     const deck = transport(c, field, wheel, el.progress, hint, listen);
+    // the interface is drawn in bits: the DOM keeps hit testing, focus and screen readers, its text goes transparent
+    for (const b of [toggle, ...controls.querySelectorAll(':scope > .ap-button')]) b.dataset.bits = 'ring';
+    let waves = { sig: '', list: [] };
+    // every part of the page that is drawn in bits: the player, the browser and queue, and the overlays (terminal,
+    // request form, track pages, help, themes)
+    const ROOTS = '#header, #transmitter, .ap-browser, .ap-drawer, #terminal, #make, #page, #help, #themes';
+    const shown = (n) => {
+      if (n.hidden) return false;
+      const st = getComputedStyle(n);
+      return st.display !== 'none' && st.visibility !== 'hidden' && parseFloat(st.opacity) > 0.05;
+    };
+    const ui = Apparition.bitsUI({
+      scene: field,
+      roots: () => Array.from(document.querySelectorAll(ROOTS)).filter(shown),
+      watch: () => Array.from(document.querySelectorAll(ROOTS)),
+      overlay: '#terminal, #make, #page, #help, #themes',
+      extra: (h) => {
+        if (!document.body.classList.contains('ap-bits')) return [];
+        const out = [];
+        // marks drawn by pseudo-elements, which the walker cannot see: the on-air dot and the theme menu's chevron
+        const chip = el.chip.getBoundingClientRect();
+        if (chip.width && getComputedStyle(el.chip).display !== 'none') {
+          const cx = chip.left + 3.5,
+            cy = chip.top + chip.height / 2 - 1;
+          const dot = [];
+          for (const [dx, dy] of [[0, 0], [-1.5, 0], [1.5, 0], [0, -1.5], [0, 1.5], [-1, -1], [1, -1], [-1, 1], [1, 1]]) dot.push(...h.snapTo(cx + dx * 1.4, cy + dy * 1.4, 2));
+          out.push({ key: 'chip|' + Math.round(cx) + ',' + Math.round(cy), pts: Float32Array.from(dot), rgb: [0.62, 1, 0.88, 1], ver: 0, size: 2.2 / h.dpr });
+        }
+        const tb = el.themeBtn?.getBoundingClientRect();
+        if (tb?.width) {
+          const x = tb.right - 19,
+            y = tb.top + tb.height / 2 - 1;
+          out.push({ key: 'chev|' + Math.round(x) + ',' + Math.round(y) + '|' + h.pitch, pts: h.along([[x - 3.5, y - 1.8], [x, y + 1.7], [x + 3.5, y - 1.8]], h.step * 0.7, false), rgb: [0.95, 0.96, 1, 0.9], ver: 0, size: h.size });
+        }
+        // the frame round the build: four corner marks round the object on the stage, re-formed with every new object
+        const box = field.objectBox();
+        if (box && !field.holding() && !document.body.classList.contains('ap-browsing')) {
+          const pad = innerWidth < 700 ? 10 : 18,
+            x0 = Math.max(6, box[0] - pad),
+            y0 = box[1] - pad,
+            x1 = Math.min(innerWidth - 6, box[2] + pad),
+            y1 = box[3] + pad;
+          const len = Math.min(30, Math.max(12, (x1 - x0) * 0.12));
+          const pts = [];
+          for (const c3 of [
+            [[x0, y0 + len], [x0, y0], [x0 + len, y0]],
+            [[x1 - len, y0], [x1, y0], [x1, y0 + len]],
+            [[x1, y1 - len], [x1, y1], [x1 - len, y1]],
+            [[x0 + len, y1], [x0, y1], [x0, y1 - len]]
+          ])
+            pts.push(...h.along(c3, h.step * 1.6, false));
+          out.push({ key: 'frame|' + [x0, y0, x1, y1].map(Math.round) + '|' + h.pitch, pts: Float32Array.from(pts), rgb: [0.62, 1, 0.88, 0.5], ver: 0, size: h.size });
+        }
+        if (document.body.classList.contains('ap-browsing')) return out;
+        const b = deck.bars(),
+          r = b.canvas.getBoundingClientRect(),
+          j = wheel.getBoundingClientRect();
+        if (r.width && b.profile) {
+          const stepX = r.width < 550 ? 3 : 4,
+            headX = r.width * (b.pos / (b.duration || 1)),
+            col = Math.floor(headX / stepX);
+          const sig = [r.left | 0, r.top | 0, r.width | 0, r.height | 0, b.version, col, h.pitch].join();
+          if (sig !== waves.sig) {
+            const list = [];
+            for (let x = 0; x < r.width; x += stepX) {
+              const level = b.profile[Math.floor((x * b.bars) / r.width)];
+              const size = Math.max(2, r.height * level * 0.89),
+                played = x <= headX,
+                px = h.snap(r.left + x + 1, 0)[0],
+                pts = [];
+              for (let y = r.top + (r.height - size) / 2; y <= r.top + (r.height + size) / 2; y += h.step) pts.push(px, h.snap(0, y)[1]);
+              list.push({ key: 'w|' + (x / stepX) + '|' + Math.round(size) + '|' + +played + '|' + h.pitch, pts: Float32Array.from(pts), rgb: played ? [0.62, 1, 0.88, 0.95] : [0.47, 0.5, 0.56, 0.9], ver: 0, size: h.size });
+            }
+            waves = { sig, list };
+          }
+          out.push(...waves.list);
+          // the playhead is one set of bits that is handed along the bar
+          const hx = h.snap(r.left + headX, 0)[0],
+            pts = [];
+          for (let y = r.top; y <= r.bottom; y += h.step) pts.push(hx, h.snap(0, y)[1], hx + h.pitch / h.dpr, h.snap(0, y)[1]);
+          out.push({ key: 'head', pts: Float32Array.from(pts), rgb: [0.94, 1, 0.98, 1], ver: Math.round(hx * h.dpr), size: h.size });
+        }
+        if (j.width) {
+          const cx = j.x + j.width / 2,
+            cy = j.y + j.height / 2,
+            rr = j.width / 2;
+          out.push({ key: 'jog|' + [cx, cy, rr].map(Math.round) + '|' + h.pitch, pts: h.ring(cx, cy, rr - 1), rgb: [0.5, 0.56, 0.62, 0.9], ver: 0, size: h.size });
+          const ticks = [];
+          for (let a = 0; a < 72; a++) {
+            const th = (a * Math.PI) / 36,
+              q = h.snap(cx + (rr - 6) * Math.cos(th), cy + (rr - 6) * Math.sin(th));
+            ticks.push(q[0], q[1]);
+          }
+          out.push({ key: 'jogt|' + [cx, cy, rr].map(Math.round) + '|' + h.pitch, pts: Float32Array.from(ticks), rgb: [0.4, 0.44, 0.5, 0.8], ver: 0, size: h.size });
+          const frac = b.duration ? b.pos / b.duration : 0,
+            arc = [],
+            dθ = (h.step * 1.4) / (rr - 12);
+          const seen = new Set();
+          for (let a = 0; a * dθ < frac * Math.PI * 2; a++) {
+            const th = -Math.PI / 2 + a * dθ,
+              q = h.snap(cx + (rr - 12) * Math.cos(th), cy + (rr - 12) * Math.sin(th)),
+              id = q.join();
+            if (!seen.has(id)) (seen.add(id), arc.push(q[0], q[1]));
+          }
+          out.push({ key: 'arc|' + [cx, cy, rr].map(Math.round) + '|' + h.pitch, pts: Float32Array.from(arc), rgb: [0.62, 1, 0.88, 1], ver: arc.length, size: h.size });
+        }
+        return out;
+      }
+    });
+    field.attach(ui);
+    ui.disable(); // bitsMode turns it on when the scene has a GPU (and off for the car view)
+    let bitsOn = false;
+    // everything is bits whenever the scene has a GPU, overlays included; only the car view keeps its own plain layout
+    const bitsMode = () => {
+      const want = field.state.ui && document.documentElement.dataset.view !== 'car';
+      if (want === bitsOn) return;
+      bitsOn = want;
+      body.classList.toggle('ap-bits', want);
+      want ? ui.enable() : ui.disable();
+    };
     const library = Apparition.library({ c, field, mount, listen, button, cover, node, icon, deck });
     const actions = node('div', 'ap-actions');
     actions.append(
@@ -477,6 +610,8 @@ NOBODY.themes.apparition = (() => {
     return {
       c,
       field,
+      ui,
+      bitsMode,
       library,
       deck,
       playing,
@@ -493,12 +628,13 @@ NOBODY.themes.apparition = (() => {
         watch.disconnect();
         clearTimeout(timer);
         if (immersive && document.fullscreenElement) document.exitFullscreen().catch(() => {});
+        ui.dispose();
         field.release();
         deck.dispose();
         library.dispose();
         inserts.forEach((n) => n.remove());
         el.vol.querySelector('.vol-rail').removeAttribute('aria-orientation');
-        body.classList.remove('ap-vanish', 'ap-console', 'ap-browsing', 'ap-queued');
+        body.classList.remove('ap-vanish', 'ap-console', 'ap-browsing', 'ap-queued', 'ap-bits', 'ap-scrolling');
         el.dial.textContent = '';
         el.tower.textContent = '';
         el.stationName.textContent = el.stationName2.textContent = 'NOBODY FM';
@@ -547,6 +683,8 @@ NOBODY.themes.apparition = (() => {
     search() {
       app.library.search();
     },
+    // for the checks in site/tools and the handoff harnesses: the live scene and interface
+    debug: () => app && { field: app.field, ui: app.ui },
     escape() {
       app.escape();
     },
@@ -580,6 +718,8 @@ NOBODY.themes.apparition = (() => {
     frame(A, S, now) {
       if (app) {
         A.baselineText(A.live);
+        app.bitsMode();
+        if (app.ui.enabled) app.ui.tick(now);
         app.field.frame(A, S.state === 'playing', now);
       }
     },
@@ -614,7 +754,17 @@ NOBODY.themes.apparition = (() => {
     artwork: () => null,
     widget: () => ({ kind: 'jog', host: 'transmitter' }),
     state: () =>
-      app && { widget: 'jog', ...app.field.inspect(), profile: app.deck.source(), color: app.source(), ...app.library.state() }
+      app && {
+        widget: 'jog',
+        ...app.field.inspect(),
+        bits: app.ui.enabled,
+        uiDots: app.ui.count(),
+        scan: app.ui.stats(),
+        pitch: app.ui.pitch(),
+        profile: app.deck.source(),
+        color: app.source(),
+        ...app.library.state()
+      }
   };
   return theme;
 })();

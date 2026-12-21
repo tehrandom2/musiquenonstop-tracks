@@ -31,41 +31,28 @@ route to add distinct picks in order. With the map focused, arrows select,
 Enter plays and Q queues. Drag a queue handle or focus it and use up and down.
 Moving a station track into the picks makes it yours.
 
-## Rendering and integration
+## Rendering and integration (v2, the replicator)
 
-`vis/apparition-core.js` generates a pair of seeded surfaces over stable particle
-indices. The scene uses the station's pinned Three.js shader pipeline, or draws
-the same surface on Canvas 2D. The desktop budget starts at 100,000 particles,
-the narrow layout at 24,000. Sustained slow frames reduce the draw range down
-to 8,000. The Canvas budgets are 18,000 and 8,000. Reduced motion suppresses
-rotation and transitions. The embeddable `vis/apparition.js` uses the software
-projection with the caller's frequency bytes and clock.
+One pool of bits (`scene.js`), 120,000 on desktop and 24,000 on a phone, holds everything on the page: the object the
+song is building (`vis/apparition-objects.js`, 27 procedural objects, one per analysed section however long it is), the
+interface drawn as bits and the loose matter they form from. `bits-ui.js` reads the live DOM: type and icons (each dot
+weighted by its ink, so small type stays clean), every border, every panel fill as a fine screen of faint dots (kept
+clear of the letters), the volume rail, the covers sampled into coloured dots and the catalogue map read from its canvas;
+the terminal, the request form, track pages, help and the theme picker are drawn the same way. The DOM stays in place,
+transparent, for hit testing, keyboard, focus rings and screen readers. The waveform, playhead, wheel and the frame round
+the object come from the theme and have a reserve of their own in the pool. While the browser is up no object is built,
+and its half of the pool is lent to the page.
 
-The deck clock and track BPM keep the pulse going between kicks. Repeated bass
-and loudness attacks gradually align the beat. Each beat lifts the surface and
-nudges the turn, with a stronger nudge every four beats. The turn builds with
-intensity and settles on pause. The outward ring never follows the clock: it
-leaves only on a thump, a fast rise in bass over the bass floor of the quarter
-second before, above a level gate and a short lockout. Threads need the
-catalogue's voice flag and sustained midrange with percussion discounted. A
-few fixed roots on the surface pay out strands of particles that retract
-between phrases, and an instrumental never shows one. Run
-`node site/tools/check-apparition-pulse.mjs` to check timing, thumps, threads,
-silence, seeking and reduced motion without audio.
-`node site/tools/motion-replay.mjs` replays a song through both cores and scores
-rings, droplets, swells and threads against events found in the audio.
-`node site/tools/motion-strips.mjs` captures before and after frame strips in
-muted headless Chromium.
-
-The station supplies the analyser, cover URLs, queue, playback and Media Session.
-The theme receives a fraction-based seek, a batch queue action, and the optional
-home search shortcut. The existing volume rail supports vertical hit testing.
-The contract additions are in design section 12.0.
-
-Space Grotesk, JetBrains Mono and Unbounded use the station's local OFL 1.1
-subsets. See [font licences](../../vendor/LICENSES.md).
-
-With the four-track test catalogue and local server from the site README, run
-`node site/tools/shoot.mjs --themes apparition --only apparition,vis` with the
-appropriate Chrome path. The checks cover both sizes, a lyrics-only match, a
-map stroke, related tracks and switching away and back with picks intact.
+`vis/apparition-drive.js` turns the per-track feature file (`docs/features-format.md`) into a lock schedule. Progress
+is the section's accumulated activity: melody notes, bass energy and harmony on a track with a pulse; melody and harmony
+alone on a beatless one (pulse under 0.35); nothing at all while the mix is silent, so silence holds. Drum onsets snap a
+shell whose white accent is over before the bit locks; `bass.slow` sets how solid the layer is; the chord sets the colour;
+the object completes exactly at its section's end. A locked bit never moves, resizes or changes colour. Loose matter
+streams along a curl-noise field whose speed follows `mix.level`. Play, pause, seeking and the browser switch blow
+everything apart and re-form it. Reduced motion fades in place, nothing flies (Canvas 2D too). Without WebGL the objects
+draw on Canvas 2D, batched by colour, the page keeps plain type, and the slow-frame budget sheds bits on both renderers
+(on WebGL without making a new renderer). Disposal removes every listener, disposes geometry, material and renderer and
+releases the WebGL context. Without a feature file the objects follow the section clock and the live analyser sets the
+drift speed. Development: `?features=<base url>` reads `<base>/<slug>/features.json`, honoured only when the page is
+served from localhost or 127.0.0.1; `tools/apparition-clip.mjs` makes a clip with the feature curves under it,
+`tools/apparition-heap.mjs` checks the heap and the browser scope's memory are steady.

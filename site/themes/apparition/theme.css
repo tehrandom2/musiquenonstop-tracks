@@ -3,7 +3,7 @@
 @font-face{font-family:Unbounded;src:url(../../vendor/unbounded-variable.woff2);font-weight:200 900}
 :root {
   --gutter:clamp(18px,3.2vw,72px); --chw:.6; --big:0px; --fs:calc(16px + var(--big)); --lh:1.45; --row:calc(var(--fs) * var(--lh)); --print-fs:var(--fs);
-  --ink:#f3f6ff; --soft:#acb5c6; --mint:#9effdf; --edge:#ffffff24; --panel:#101319; --bar:92px;
+  --ink:#f3f6ff; --soft:#acb5c6; --mint:#9effdf; --edge:#ffffff24; --panel:#101319; --bar:80px;
   --mono:JetBrains,monospace; --face:Space,sans-serif;
   --car-bg:#04070a; --car-ink:var(--ink); --car-accent:var(--mint); --car-face:var(--face); --car-title-face:Unbounded,sans-serif;
   --car-body-face:var(--face); --car-line:var(--edge); --car-btn:var(--panel); --car-btn-ink:var(--ink);
@@ -55,24 +55,25 @@ body:not(.ap-browsing) .ap-nav button:first-child,.ap-browsing .ap-nav button:la
 .header-main .right{gap:0}
 
 /* The instrument */
-#transmitter{width:min(1350px,94vw);box-sizing:border-box;margin:auto auto clamp(24px,4.8vh,64px);padding:21px 34px 24px;
-  background:linear-gradient(115deg,#151921eb,#0d1017e8 49%,#14171fe8);border:1px solid #ffffff26;border-radius:32px;
+/* the console rests low and compact: the stage above it belongs to the object */
+#transmitter{width:min(1350px,94vw);box-sizing:border-box;margin:auto auto clamp(14px,3vh,40px);padding:12px 30px 8px;
+  background:linear-gradient(115deg,#151921eb,#0d1017e8 49%,#14171fe8);border:1px solid #ffffff26;border-radius:26px;
   box-shadow:inset 0 1px #ffffff0a,0 16px 60px #0008;z-index:4}
 .ap-transport{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:20px}
-.ap-info{display:flex;text-align:left;justify-content:start;max-width:100%;gap:21px;height:auto}
+.ap-info{display:flex;text-align:left;justify-content:start;max-width:100%;gap:16px;height:auto}
 .ap-meta{min-width:0}
 .ap-meta>*{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.ap-meta strong{font:580 clamp(20px,1.48vw,28px)/1.5 Unbounded,sans-serif;letter-spacing:-.035em}
-.ap-album{font-size:18px;color:#c5cbda}
+.ap-meta strong{font:580 clamp(18px,1.35vw,24px)/1.35 Unbounded,sans-serif;letter-spacing:-.035em}
+.ap-album{font-size:16px;color:#c5cbda}
 .ap-meta small,.ap-song time,.ap-measure,.ap-bpm,.ap-key,.ap-summary,.ap-tile small,.ap-legend,.ap-probe,.ap-list h3{font:13px var(--mono);color:var(--soft)}
-.ap-meta small{margin-top:12px;letter-spacing:.035em}
+.ap-meta small{margin-top:6px;letter-spacing:.035em}
 .ap-cover{display:block;width:46px;height:46px;flex:none;object-fit:cover;border-radius:7px}
-.ap-info .ap-cover{width:100px;height:100px;border-radius:14px;box-shadow:0 5px 26px #0008}
-.ap-controls{gap:23px}
-.ap-controls>.ap-button{width:54px;height:54px;border-radius:50%}
+.ap-info .ap-cover{width:72px;height:72px;border-radius:12px;box-shadow:0 5px 26px #0008}
+.ap-controls{gap:18px}
+.ap-controls>.ap-button{width:48px;height:48px;border-radius:50%}
 .ap-controls>.ap-button:hover{background:#ffffff10}
-.ap-controls>.ap-button svg{width:26px;height:26px}
-.ap-hub{width:152px;height:152px;position:relative;display:grid;place-items:center}
+.ap-controls>.ap-button svg{width:24px;height:24px}
+.ap-hub{width:112px;height:112px;position:relative;display:grid;place-items:center}
 .ap-jog,.ap-jog:before,.ap-jog:after,.ap-hub button{border-radius:50%}
 .ap-jog{position:absolute;inset:0;touch-action:none;cursor:grab;
  background:radial-gradient(circle,#0b0e13 43%,transparent 44%),repeating-radial-gradient(circle,#11151b66 0 1px,#ffffff09 1px 2px),
@@ -85,24 +86,24 @@ body:not(.ap-browsing) .ap-nav button:first-child,.ap-browsing .ap-nav button:la
 .ap-hub button{position:relative;width:55%;height:55%;background:linear-gradient(#cbffed,#83eeca);color:#081710;box-shadow:inset 0 2px #fff8,0 3px 0 #3c8872,0 4px 17px #0008}
 .ap-hub button:hover{filter:brightness(1.13);color:#081710}
 .ap-hub button:active{transform:translateY(2px)}
-.ap-hub button svg{width:33px;height:33px;stroke:none}
+.ap-hub button svg{width:28px;height:28px;stroke:none}
 .ap-time{display:none;position:absolute;bottom:115%;background:#112822;border:1px solid #85f1c366;padding:9px 15px;border-radius:25px;color:var(--mint);font:15px var(--mono);white-space:nowrap}
 .ap-seeking .ap-time{display:block}
 .ap-seeking .ap-jog{cursor:grabbing}
-.ap-actions{justify-content:flex-end;margin-right:78px;gap:12px}
+.ap-actions{justify-content:flex-end;margin-right:70px;gap:12px}
 .ap-actions button{font-size:16px;padding:0 14px;border:1px solid var(--edge);border-radius:24px}
 .ap-actions button:first-child svg{color:#bba3ff}
 .ap-actions button:last-child svg{color:var(--mint)}
-#transmitter>.row:first-child{position:absolute;right:33px;top:39px;min-height:0;margin:0}
-#vol{position:relative;display:flex;flex-direction:column-reverse;width:40px;height:118px;gap:8px}
+#transmitter>.row:first-child{position:absolute;right:28px;top:16px;min-height:0;margin:0}
+#vol{position:relative;display:flex;flex-direction:column-reverse;width:40px;height:98px;gap:6px}
 #vol .vol-spk{display:block}
 #vol .vol-mute{justify-content:center;min-height:34px;width:44px}
-#volRail{width:78px;min-width:78px;height:32px;flex:none;transform:rotate(-90deg);margin-bottom:22px}
+#volRail{width:62px;min-width:62px;height:32px;flex:none;transform:rotate(-90deg);margin-bottom:15px}
 #vol .vol-track{background:#474f57;height:4px;margin-top:-2px}
 #volFill{background:var(--mint)}
 #volHandle{width:9px;height:22px;border-radius:3px;margin:-11px 0 0 -4px;background:linear-gradient(90deg,#aaa,#f6ffff);box-shadow:0 1px 4px #000}
 #volRead{position:absolute;bottom:100%;left:50%;transform:translateX(-50%);font:12px var(--mono);text-align:center}
-#progress,#dial{display:flex;align-items:center;justify-content:center;gap:21px;height:51px;margin:18px 0 0;font:14px var(--mono);color:var(--soft)}
+#progress,#dial{display:flex;align-items:center;justify-content:center;gap:18px;height:34px;margin:6px 0 0;font:14px var(--mono);color:var(--soft)}
 #progress time:first-child,#dial{color:var(--mint)}
 .ap-wave{height:100%;min-width:0;width:100%;cursor:ew-resize;touch-action:none}
 #failRow,#mineLine,#audRow{margin-bottom:14px;white-space:normal}
@@ -206,13 +207,13 @@ body:not(.ap-browsing) .ap-nav button:first-child,.ap-browsing .ap-nav button:la
 .overlay .help-body pre{overflow:auto}
 @media(max-width:1150px) {
  #chip{display:none}
- .ap-info{gap:12px}.ap-info .ap-cover{width:74px;height:74px}
- .ap-controls{gap:10px}.ap-hub{width:126px;height:126px}
+ .ap-info{gap:12px}.ap-info .ap-cover{width:64px;height:64px}
+ .ap-controls{gap:10px}.ap-hub{width:104px;height:104px}
  .ap-meta small{font-size:12px;letter-spacing:0}
  .ap-actions{margin-right:48px;gap:5px}
  .ap-actions button{padding:0 9px}
- #transmitter{padding:18px 22px}
- #transmitter>.row:first-child{right:18px;top:24px}
+ #transmitter{padding:10px 20px 8px}
+ #transmitter>.row:first-child{right:18px;top:14px}
  .ap-grid{grid-template-columns:repeat(auto-fill,minmax(180px,1fr))}
 }
 @media(max-width:940px) {
@@ -238,24 +239,24 @@ body:not(.ap-browsing) .ap-nav button:first-child,.ap-browsing .ap-nav button:la
  .ap-browsing .ap-nav{display:none}
  .ap-tools{order:3;gap:0}
  .ap-tools button{min-width:37px}
- #transmitter{padding:18px 18px 16px;border-radius:26px;margin-bottom:max(16px,env(safe-area-inset-bottom));width:calc(100vw - 24px)}
- .ap-transport{display:flex;flex-direction:column;gap:16px}
+ #transmitter{padding:12px 14px 8px;border-radius:22px;margin-bottom:max(12px,env(safe-area-inset-bottom));width:calc(100vw - 24px)}
+ .ap-transport{display:flex;flex-direction:column;gap:8px}
  .ap-info{width:100%;padding-right:42px;box-sizing:border-box}
- .ap-info img.ap-cover{width:65px;height:65px;border-radius:10px}
+ .ap-info img.ap-cover{width:54px;height:54px;border-radius:10px}
  .ap-meta strong{font-size:18px}
  .ap-album{font-size:15px}
  .ap-meta small{margin-top:3px;display:block;font-size:11px}
- .ap-actions{margin:0;position:absolute;top:16px;right:14px;flex-direction:column}
+ .ap-actions{margin:0;position:absolute;top:10px;right:12px;flex-direction:column}
  .ap-actions button{height:37px;min-width:38px;border:0}
  .ap-actions button:last-child{order:-1}
  .ap-actions svg{width:22px;height:22px}
  .ap-controls{gap:6px}
  .ap-controls>.ap-button{width:46px}
- .ap-hub{width:clamp(106px,15vh,138px);height:clamp(106px,15vh,138px)}
+ .ap-hub{width:clamp(92px,12vh,116px);height:clamp(92px,12vh,116px)}
  .ap-hub button svg{width:27px;height:27px}
- #progress,#dial{gap:10px;font-size:12px;height:40px;margin-top:15px}
- #transmitter>.row:first-child{right:13px;top:auto;bottom:71px;width:38px}
- #vol{height:95px;gap:2px}
+ #progress,#dial{gap:10px;font-size:12px;height:34px;margin-top:6px}
+ #transmitter>.row:first-child{right:13px;top:auto;bottom:52px;width:38px}
+ #vol{height:88px;gap:2px}
  #volRail{width:58px;min-width:58px;margin-bottom:13px}
  .ap-time{bottom:calc(100% + 90px);z-index:2}
  .ap-browser{bottom:84px}
@@ -331,3 +332,26 @@ body:not(.ap-browsing) .ap-nav button:first-child,.ap-browsing .ap-nav button:la
  .ap-actions button:last-child[data-count]:after{content:attr(data-count);position:absolute;right:-4px;top:-4px;background:var(--mint);color:black;border-radius:14px;padding:1px 5px;font:11px var(--mono)}
  .ap-browsing .ap-actions button:last-child[data-count]:after{right:6px;top:9px}
 }
+
+/* APPARITION v2: the interface is drawn in bits (bits-ui.js): type, icons, frames, fills, covers, the map, the volume
+   rail, overlays included. The DOM keeps its place, transparent, for hit testing, keyboard, focus rings and screen readers.
+   While a list scrolls (ap-scrolling) the plain DOM shows; a class is set for a moment while the bits read the surfaces'
+   real colours (ap-reading) and is never painted. */
+.ap-bitlayer{position:fixed;inset:0;z-index:1;pointer-events:none}
+.ap-bits .ap-bitlayer{z-index:30}
+.ap-bits :is(#header,#transmitter,.ap-browser,.ap-drawer,#terminal,#make,#page,#help,#themes),
+.ap-bits :is(#header,#transmitter,.ap-browser,.ap-drawer,#terminal,#make,#page,#help,#themes) *{transition:none!important}
+.ap-bits:not(.ap-scrolling) :is(#header,#transmitter,.ap-browser,.ap-drawer,#terminal,#make,#page,#help,#themes) *{-webkit-text-fill-color:transparent}
+.ap-bits:not(.ap-scrolling) :is(#header,#transmitter,.ap-browser,.ap-drawer,#terminal,#make,#page,#help,#themes) svg{visibility:hidden}
+.ap-bits :is(#header,#transmitter,.ap-browser,.ap-drawer,#terminal,#make,#page,#help,#themes) ::placeholder{-webkit-text-fill-color:transparent}
+.ap-bits:not(.ap-scrolling):not(.ap-reading) :is(#header,#transmitter,.ap-browser,.ap-drawer,#terminal,#make,#page,#help,#themes),
+.ap-bits:not(.ap-scrolling):not(.ap-reading) :is(#header,#transmitter,.ap-browser,.ap-drawer,#terminal,#make,#page,#help,#themes) *:not(option){background:none!important;border-color:transparent!important;box-shadow:none!important}
+.ap-bits:not(.ap-scrolling):not(.ap-reading) :is(#header,#transmitter,.ap-browser,.ap-drawer,#terminal,#make,#page,#help,#themes) :is(img:not([data-bits-raw]),canvas[data-bits=canvas]){opacity:0}
+.ap-bits:not(.ap-scrolling):not(.ap-reading) #chip:before,.ap-bits:not(.ap-scrolling):not(.ap-reading) .theme-btn:after{visibility:hidden}
+.ap-bits select option{-webkit-text-fill-color:#fff;color:#fff;background:#12161d}
+.ap-bits .ap-wave{opacity:0}
+.ap-bits .ap-browser{animation:none}
+.ap-bits .ap-jog{background:none;box-shadow:none}
+.ap-bits .ap-jog:before,.ap-bits .ap-jog:after{display:none}
+.ap-bits .ap-hub button{background:none;box-shadow:none;color:var(--mint);filter:none}
+.ap-bits .ap-hub button:hover{filter:none}

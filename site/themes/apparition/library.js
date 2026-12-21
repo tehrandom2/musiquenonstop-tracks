@@ -1,3 +1,4 @@
+'use strict'; // the whole file: an undeclared name throws instead of becoming a window global
 // The library keeps its own views and scroll positions. The queue always comes
 // from the station, including edits by the terminal and changes at a crossfade.
 Apparition.library = function ({ c, field, mount, listen, button, cover, node, icon, deck }) {
@@ -323,6 +324,7 @@ Apparition.library = function ({ c, field, mount, listen, button, cover, node, i
       const read = node('div', 'ap-probe');
       mapCanvas = node('canvas', 'ap-map');
       mapCanvas.tabIndex = 0;
+      mapCanvas.dataset.bits = 'canvas'; // the bits read the map from this canvas
       mapCanvas.ariaLabel = 'Tempo by key. Arrows to select, Enter plays, Q queues.';
       content.append(keys, mapCanvas, read);
       bindMap(read);
@@ -465,6 +467,7 @@ Apparition.library = function ({ c, field, mount, listen, button, cover, node, i
     mapCanvas.height = h * dpr;
     const g = mapCanvas.getContext('2d');
     g.scale(dpr, dpr);
+    mapCanvas.dataset.v = (+mapCanvas.dataset.v || 0) + 1; // a redraw: the bits read the map again
     const labels = ['C', 'C♯', 'D', 'D♯', 'E', 'F', 'F♯', 'G', 'G♯', 'A', 'A♯', 'B', '?'];
     const min = Math.floor(Math.min(...all.map((t) => t.bpm), 60) / 10) * 10;
     const max = Math.ceil(Math.max(...all.map((t) => t.bpm), 180) / 10) * 10;

@@ -81,7 +81,21 @@ NOBODY_VIS.features = (() => {
   }
   function load(url) {
     if (!url) return Promise.resolve(null);
-    const u = String(url).replace(/[^/?#]+\.mp3(?=$|[?#])/, 'features.json');
+    let u = String(url).replace(/[^/?#]+\.mp3(?=$|[?#])/, 'features.json');
+    // development only: ?features=<base url> looks for <base>/<slug>/features.json instead. It is honoured only when the
+    // page itself is served from this machine (localhost or 127.0.0.1); on any other host the parameter is ignored.
+    const base = (() => {
+      try {
+        if (!/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) return null;
+        return new URLSearchParams(location.search).get('features');
+      } catch {
+        return null;
+      }
+    })();
+    if (base) {
+      const m = /([^/?#]+)\/features\.json(?:$|[?#])/.exec(u);
+      if (m) u = base.replace(/\/?$/, '/') + m[1] + '/features.json';
+    }
     if (!/features\.json(?:$|[?#])/.test(u)) return Promise.resolve(null);
     if (cache.has(u)) return cache.get(u);
     const p = fetch(u, { cache: 'force-cache' })

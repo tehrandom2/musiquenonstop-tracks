@@ -8,7 +8,7 @@ const SHELL = [
   'themes/phosphor/theme.css', 'themes/phosphor/theme.js', 'themes/city/theme.css', 'themes/city/theme.js',
   'themes/tapedeck/theme.css', 'themes/tapedeck/theme.js', 'themes/arena/theme.css', 'themes/arena/theme.js', 'vis/arena-core.js',
   'themes/campfire/theme.css', 'themes/campfire/theme.js',
-  'themes/apparition/theme.css', 'vis/apparition-core.js', 'themes/apparition/scene.js', 'themes/apparition/library.js', 'themes/apparition/theme.js',
+  'themes/apparition/theme.css', 'vis/apparition-core.js', 'vis/apparition-objects.js', 'vis/apparition-drive.js', 'themes/apparition/scene.js', 'themes/apparition/bits-ui.js', 'themes/apparition/library.js', 'themes/apparition/theme.js',
   'vis/features.js', 'themes/blackwater/theme.css', 'vis/blackwater-core.js', 'themes/blackwater/ocean.js', 'themes/blackwater/collection.js', 'themes/blackwater/theme.js',
   'themes/genepool/theme.css', 'vis/genepool-core.js', 'themes/genepool/sound.js', 'themes/genepool/organism.js', 'themes/genepool/tree.js', 'themes/genepool/theme.js',
   'vendor/vt323.woff2', 'vendor/jetbrains-mono-variable.woff2', 'vendor/orbitron-variable.woff2', 'vendor/space-grotesk-variable.woff2',
