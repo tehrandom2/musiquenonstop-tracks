@@ -1110,7 +1110,7 @@ NOBODY_VIS.genepool = (() => {
         line(trail, ink(81, 0.85 * power), 1 + 1.6 * power);
         glow(head, 17, hot(61, 0.72 * power));
         dot(head, 3 + 3 * power, 'rgba(1,12,22,' + 0.82 * power + ')');
-        dot(head, 1.7 + 2.6 * power, ink(84, power));
+        dot(head, 1.7 + 2.6 * power, ink(93, power));
       }
     }
     g.restore();
