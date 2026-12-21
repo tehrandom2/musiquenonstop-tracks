@@ -157,7 +157,7 @@ NOBODY_VIS.genepool = (() => {
       s.orbit += dt * (low + mid) * 0.13;
       s.phase += dt * (0.6 * s.bass + 0.5 * mid);
       s.mass = clamp(s.mass + dt * (low + mid) * 0.009);
-      s.hits = s.hits.filter((h) => time - h.t < 0.6);
+      s.hits = s.hits.filter((h) => time - h.t < 0.65);
       if (low > floor + 0.14 && air > 0.06 && (!s.hits.length || time - s.hits.at(-1).t > 0.2))
         s.hits.push({ t: time, strength: low, band: 0, route: route++ });
       floor = follow(floor, low, 0.12);
@@ -168,6 +168,38 @@ NOBODY_VIS.genepool = (() => {
   const mix = (a, b, f) => [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f];
   const offset = (p, x, y) => [p[0] + x, p[1] + y];
   const sample = (n, fn) => Array.from({ length: n + 1 }, (_, i) => fn(i / n));
+  // Measure once per frame. Use the actual joints in the wake so a
+  // short trail never cuts across a loop or between neighbouring folds.
+  function conductor(path) {
+    const distance = [0];
+    for (let i = 1; i < path.length; i++)
+      distance.push(distance[i - 1] + Math.hypot(path[i][0] - path[i - 1][0], path[i][1] - path[i - 1][1]));
+    const length = distance.at(-1);
+    function at(x) {
+      if (x >= length) return { point: path.at(-1), index: path.length - 1 };
+      let i = 1;
+      while (distance[i] <= x) i++;
+      return {
+        point: mix(path[i - 1], path[i], (x - distance[i - 1]) / (distance[i] - distance[i - 1])),
+        index: i
+      };
+    }
+    return (hit, time) => {
+      const age = time - hit.t,
+        travel = [0.61, 0.46, 0.32][hit.band];
+      if (age < 0 || age >= travel + 0.04) return null;
+      // Keep the head visible on arrival before fading it at the tip.
+      const progress = clamp(age / travel),
+        power = clamp(hit.strength) * (1 - smooth((age - travel) / 0.04));
+      const head = at(progress * length),
+        tail = at(Math.max(0, progress * length - Math.min(56, 0.18 * length)));
+      return {
+        head: head.point,
+        trail: [tail.point, ...path.slice(tail.index, head.index), head.point],
+        power
+      };
+    };
+  }
   function draw(g, d, s, w, h, compact = false) {
     const upright = h > w * 1.12;
     const scale = Math.min((upright ? h : w) / 990, (upright ? w : h) / 570);
@@ -236,6 +268,7 @@ NOBODY_VIS.genepool = (() => {
       clamp(0.5 + 0.37 * sin(i * 131.37 + d.phase * 3 + d.frill) + 0.29 * contour(Math.abs(i % 12) / 11));
     const flow = (v) => breath * cos(phase - v * 7.6);
     const routes = [];
+    const hasChain = s.codons.length && s.codons[0].t <= s.time;
     // Dolly away from the cell as tissue accumulates. Yaw, roll and
     // parallax follow integrated energy, never individual transients.
     const orbit = d.phase + s.orbit;
@@ -315,10 +348,10 @@ NOBODY_VIS.genepool = (() => {
         77 * v * sin(3.2 * v + orbit) + 35 * v * contraction
       );
     }
-    // The first routes are the channels between daughter cells. Keep birth
-    // thresholds on each path so an advancing spark stays on its original nerve.
+    // Use the original tissue nerves only before translation starts or
+    // when running on live analyser bands without a melody file.
     function nerve(u, path, threshold = 0, birth = -Infinity) {
-      if (compact) return;
+      if (compact || hasChain) return;
       const cord =
         path[0][0] === root[0] && path[0][1] === root[1]
           ? []
@@ -911,7 +944,7 @@ NOBODY_VIS.genepool = (() => {
           fluid(p, r, r * 0.84, a, hue + 17);
         }
         const q = polar(root, a, radius * 0.92);
-        routes.push({ path: [root, p, q], threshold: 0, birth: -Infinity });
+        if (!compact && !hasChain) routes.push({ path: [root, p, q], threshold: 0, birth: -Infinity });
         line([root, p, q], ink(88, 0.46), 1.1);
       }
       fluid(root, radius * (1 + 0.12 * tissue), radius * 0.94, rotation, hue, 0.92 - 0.33 * adult);
@@ -948,8 +981,8 @@ NOBODY_VIS.genepool = (() => {
     embryo();
     if (radial) mouth(root, adult * 24, rotation);
     if (!compact) {
-      chain();
-      for (const hit of s.hits) electricity(hit);
+      const path = chain();
+      if (s.hits.length) electricity(path);
     }
     function chain() {
       const n = s.codons.findLastIndex((c) => c.t <= s.time);
@@ -982,15 +1015,12 @@ NOBODY_VIS.genepool = (() => {
         return project(rib);
       }
       let prev;
-      const tether = anchor(front - 0.3);
-      const cord = sample(18, (v) => polar(mix(root, tether, v), rotation, 16 * sin(v * PI)));
-      line(cord, ink(80, 0.75), 1.6);
-      for (let j = 3; j < 18; j += 3) dot(cord[j], 1.64, hot(78));
+      const strand = [];
       for (let i = first; i <= n; i++) {
         const c = s.codons[i];
         const fold = smooth((s.time - c.t - 0.18) / 1.25);
         const color = ink(74, 0.95, contrast + c.root * 4);
-        const size = clamp((i - front + 6) / 3);
+        const size = clamp((i - front + 7) / 4);
         if (!size) continue;
         const points = [],
           other = [],
@@ -999,8 +1029,12 @@ NOBODY_VIS.genepool = (() => {
           if (note.t > s.time) break;
           const growth = smooth((s.time - note.t) / Math.min(0.42, note.dur));
           const from = c.notes[Math.max(0, j - 1)].size;
+          // Retract the fading end continuously as the six-codon window
+          // advances. The tether follows the first remaining residue.
+          const trim = Math.max(0, (front - 6 - i) * 3 - j);
+          if (trim >= 1) continue;
           for (let k = 0; k <= 12; k++) {
-            const sub = (growth * k) / 12;
+            const sub = growth * (trim + ((1 - trim) * k) / 12);
             const f = (j + sub) / 3;
             const height = (10 + (from + (note.size - from) * sub) * 9) * size * fold;
             const p = anchor(i + f);
@@ -1023,6 +1057,13 @@ NOBODY_VIS.genepool = (() => {
         }
         if (!points.length) continue;
         if (prev) line([prev, points[0]], white, 1.8 * size);
+        else {
+          const tether = sample(18, (v) => polar(mix(root, points[0], v), rotation, 16 * sin(v * PI)));
+          line(tether, ink(80, 0.75), 1.6);
+          for (let j = 3; j < 18; j += 3) dot(tether[j], 1.64, hot(78));
+          strand.push(...tether);
+        }
+        strand.push(...points);
         const sheet = c.fold === 'sheet';
         if (sheet) line([...points, ...other.slice().reverse()], null, 0, hot(56, 0.24));
         for (let j = 0; j < points.length; j += sheet ? 3 : 4) line([points[j], other[j]], color, 1.3 * size);
@@ -1042,40 +1083,37 @@ NOBODY_VIS.genepool = (() => {
         glow(prev, 27, hot(66, 0.76));
       }
       g.restore();
+      return strand;
     }
-    // Distance along the actual route, so a packet keeps its speed at joints.
-    function electricity(hit) {
-      // Restrict each event to tissue already present at the instant of
-      // the hit. Later growth cannot reroute an impulse midway.
-      const available = routes.filter((r) => r.birth <= hit.t && r.threshold <= (hit.mass ?? mass));
-      const path = available[hit.route % available.length]?.path;
-      if (!path) return;
-      const distances = [0];
-      for (let i = 1; i < path.length; i++)
-        distances.push(
-          distances.at(-1) + Math.hypot(path[i][0] - path[i - 1][0], path[i][1] - path[i - 1][1])
-        );
-      const f = (s.time - hit.t) / [0.61, 0.46, 0.32][hit.band];
-      if (f < 0 || f >= 1) return;
-      function point(z) {
-        const at = clamp(z) * distances.at(-1);
-        let i = 1;
-        while (i < path.length - 1 && distances[i] < at) i++;
-        return mix(path[i - 1], path[i], (at - distances[i - 1]) / (distances[i] - distances[i - 1] || 1));
+    function electricity(strand) {
+      const travel = strand && conductor(strand);
+      const packets = [];
+      let flash = 0;
+      for (const hit of s.hits) {
+        let follow = travel;
+        if (!follow) {
+          const available = routes.filter((r) => r.birth <= hit.t && r.threshold <= (hit.mass ?? mass));
+          const nerve = available[hit.route % available.length];
+          if (!nerve) continue;
+          follow = conductor(nerve.path);
+        }
+        const packet = follow(hit, s.time);
+        if (!packet || !packet.power) continue;
+        packets.push(packet);
+        flash = Math.max(flash, packet.power);
       }
-      const p = point(f),
-        power = hit.strength * (1 - f ** 5);
-      const streak = sample(14, (v) => point(f - 0.32 * (1 - v)));
-      g.save();
-      g.globalCompositeOperation = 'lighter';
-      line(path, ink(74, power * 0.53), 1.6);
-      line(streak, hot(63, 0.38 * power), 12);
-      line(streak, ink(91, power), 1 + power * 3);
-      glow(p, 41, hot(65, power));
-      dot(p, 2 + power * 5, ink(96, power));
-      g.restore();
+      // Bound the flash even on simultaneous hits. Source-over preserves
+      // detail where the strand crosses itself or the transparent body.
+      if (strand && flash) line(strand, ink(76, 0.1 * flash), 1.2);
+      for (const { head, trail, power } of packets) {
+        line(trail, hot(60, 0.27 * power), 6);
+        line(trail, ink(81, 0.85 * power), 1 + 1.6 * power);
+        glow(head, 17, hot(61, 0.72 * power));
+        dot(head, 3 + 3 * power, 'rgba(1,12,22,' + 0.82 * power + ')');
+        dot(head, 1.7 + 2.6 * power, ink(84, power));
+      }
     }
     g.restore();
   }
-  return { clamp, smooth, hash, random, genes, mutate, specimen, live, draw };
+  return { clamp, smooth, hash, random, genes, mutate, specimen, live, conductor, draw };
 })();

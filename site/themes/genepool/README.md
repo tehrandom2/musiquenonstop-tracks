@@ -74,9 +74,11 @@ codons leave ribs behind even after they leave the visible strand.
   extends tendrils and spectral brightness picks out membrane details.
   Integrated signal energy carries the viewpoint around a projected
   skeleton as it coils. The view pulls back as the cell grows.
-- Kick, snare and hat events send light along different nerves. Below
-  0.35 pulse confidence there are no packets. Melody and harmony carry
-  the motion through beatless passages.
+- Each kick, snare and hat sends one packet from the nucleus along the
+  tether and the full folded strand to its growing tip. The journeys take
+  610, 460 and 320 ms respectively. Before the first residue appears,
+  packets follow the cell's nerves. Below 0.35 pulse confidence there
+  are no packets. Melody and harmony carry beatless passages.
 
 The theme compiles the shared feature file once per track. The canvas
 reads the resulting envelopes and event history at the deck position.
