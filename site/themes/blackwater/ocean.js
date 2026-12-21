@@ -10,8 +10,26 @@ Blackwater.ocean = function (c, host) {
   const common = `
  uniform float clock,aspect,horizon,eye,power,bass,mass,voice,high,kick,lift,crash,head,grab,wind,depth,chop,gloss;
  uniform sampler2D ripples;
+ uniform float touchX[4],touchD[4],touchAge[4],touchPower[4],touchSize[4];
  vec2 project(vec2 p){return vec2(2.*p.x-1.,1.-2.*(p.y+horizon));}
  float bell(float d){return exp(-d*d);}
+ // Where an input struck the water. The struck point bobs and sinks back, and a packet of short waves runs out
+ // from it, a broad one faster than a fine one, losing height as its ring spreads. x is height, y the slope.
+ vec2 touched(float u,float d){
+   vec2 sum=vec2(0.);
+   for(int i=0;i<4;i++){
+     float size=touchSize[i],age=touchAge[i],life=3.2*sqrt(size);
+     if(age>=life) continue;
+     float dist=length(vec2((u-touchX[i])*aspect,(d-touchD[i])*2.5))/size;
+     float r=.3*age/sqrt(size);
+     float front=dist-r;
+     float fade=touchPower[i]*(1.-smoothstep(.45*life,life,age))/(1.+9.*r);
+     float packet=bell(front*(front>0.?17.:5.));
+     float bob=bell(dist*10.)*cos(age*8.)*exp(-age*2.4);
+     sum+=fade*vec2(packet*sin(front*60.)+.8*bob,packet*cos(front*60.)*1.8);
+   }
+   return sum;
+ }
  `;
   const vertex =
     common +
@@ -28,6 +46,7 @@ Blackwater.ocean = function (c, host) {
    float dist=length(vec2(x,d*2.5));
    float front=dist-kick*1.28;
    float impact=bell(front*9.)*sin(front*32.)*exp(-kick*2.6);
+   // grab is the handle's crest: held up, then falling, overshooting below the level and settling.
    float pull=bell((u-head)*aspect*9.)*grab;
    float crest=bell((d-.118)*10.);
    vec2 drift=vec2(wind,.77)*t;
@@ -49,6 +68,8 @@ Blackwater.ocean = function (c, host) {
    float raised=lift*crest*(.45+.039*ridge+.032*swell.x);
    // The handle lifts only the water beneath it, even with the music suspended.
    surface+=raised+pull*bell((d-.042)*22.)*.117+crash*crest*(.021*ridge+.08+swell.x*.19);
+   // Struck water stands up nearer the eye than at the horizon.
+   surface+=touched(u,d).x*.03*(.3+1.4*d)*smoothstep(0.,.025,d);
    wave=vec4(p,impact,raised);
    field=vec4(u,d-surface,d,pull);
    gl_Position=vec4(project(field.xy),.95-2.*d,1.);
@@ -75,7 +96,11 @@ Blackwater.ocean = function (c, host) {
    n.y+=wave.z*.28;
    float pull=field.w;
    n.y+=pull*.49*sin(95.*length(vec2((u-head)*aspect,1.7*d))-t*6.);
-   float rough=power*chop+crash*.58+pull;
+   vec2 struck=touched(u,d);
+   n.y+=struck.y*.42;
+   n.x+=struck.y*.09;
+   float stir=min(1.4,abs(struck.x)*1.1+abs(struck.y)*.35);
+   float rough=power*chop+crash*.58+abs(pull)+stir;
    float amount=rough*smoothstep(.0,.055,d);
 
    // Reflect a vector from the tilted surface into the same environment as the sky.
@@ -93,7 +118,11 @@ Blackwater.ocean = function (c, host) {
    // Narrow, branching submerged light along the ridges.
    float filaments=bell((a.x+b.y*.54+f.y*.12)*46.);
    col+=mix(tint,vec3(.51,.9,1.),.36)*voice*voice*power*filaments*(.12+.54*light);
-   col+=pull*(.44+sin(d*93.+t)*.11)*vec3(.69,.92,1.);
+   col+=max(pull,0.)*(.44+sin(d*93.+t)*.11)*vec3(.69,.92,1.);
+   // the trough the falling crest leaves is darker than the level water
+   col*=1.-.6*max(-pull,0.)*bell((d-.042)*14.);
+   // a struck ring carries a thin line of light on its crests
+   col+=mix(tint,vec3(.7,.9,1.),.5)*max(struck.y,0.)*.3*(.35+.65*light+.4*smoothstep(.1,.5,d));
    col+=vec3(.58,.82,1.)*extra.x*(.34+.4*light);
    col+=tint*extra.y*(.1+.3*light);
    col*=1.-.22*extra.y*smoothstep(.5,0.,light);
@@ -113,7 +142,27 @@ Blackwater.ocean = function (c, host) {
    col+=tint*crash*smoothstep(.0,.31,n.y+wave.z*.06)*bell((d-.16)*7.)*1.84;
    gl_FragColor=vec4(col,1.);
  }`;
+  // Spray rises continuously with the treble: the louder the top end, the higher and denser it climbs.
   const sprayVertex =
+    common +
+    `
+ varying float opacity;
+ void main(){
+   float stepTime=clock*(.55+position.z*.31)+position.y;
+   float k=fract(stepTime);
+   float height=4.*k*(1.-k);
+   float u=position.x;
+   float ridge=sin(u*aspect*14.+clock)+.42*sin(u*aspect*37.-1.9*clock)+.29*sin(u*aspect*87.+clock*3.);
+   float top=lift*(.45+.039*ridge);
+   float energy=high*high*1.18;
+   float d=.034+position.z*.18-top-energy*height*(.11+position.y*.33);
+   u+=k*(position.z-.5)*.076;
+   opacity=smoothstep(0.,.14,k)*(1.-smoothstep(.66,1.,k))*min(1.,energy*2.1);
+   gl_Position=vec4(project(vec2(u,d)),0.,1.);
+   gl_PointSize=1.+position.z*position.z*3.4;
+ }`;
+  // On top of it, a sudden treble strike throws a few drops of its own.
+  const strikeVertex =
     common +
     `
  uniform float sprayAge[8];
@@ -128,7 +177,7 @@ Blackwater.ocean = function (c, host) {
    float life=.8+.4*position.z;
    float k=age/life;
    float chosen=fract(position.y*8.);
-   if(k>=1.||chosen>.14+.3*strength){
+   if(k>=1.||chosen>.05+.12*strength){
      opacity=0.;
      gl_PointSize=0.;
      gl_Position=vec4(2.,2.,2.,1.);
@@ -141,7 +190,7 @@ Blackwater.ocean = function (c, host) {
    float top=lift*(.45+.039*ridge);
    float throwUp=(.05+.2*strength)*(.4+.6*spread);
    float d=.034+position.z*.18-top-throwUp*arc;
-   opacity=smoothstep(0.,.1,k)*(1.-smoothstep(.62,1.,k))*min(1.,.55+strength);
+   opacity=.7*smoothstep(0.,.1,k)*(1.-smoothstep(.62,1.,k))*min(1.,.55+strength);
    gl_Position=vec4(project(vec2(u,d)),0.,1.);
    gl_PointSize=1.7+position.z*position.z*3.2;
  }`;
@@ -188,6 +237,7 @@ Blackwater.ocean = function (c, host) {
     uniforms,
     ocean,
     spray,
+    strikes,
     mesh,
     cover,
     last = 0,
@@ -229,6 +279,7 @@ Blackwater.ocean = function (c, host) {
     ))
       uniforms[key] = { value: 0 };
     for (const key of ['sprayAge', 'sprayPower', 'sprayX']) uniforms[key] = { value: new Float32Array(8) };
+    for (const key of ['touchX', 'touchD', 'touchAge', 'touchPower', 'touchSize']) uniforms[key] = { value: new Float32Array(4) };
     const material = new T.ShaderMaterial({
       uniforms,
       vertexShader: vertex,
@@ -237,28 +288,33 @@ Blackwater.ocean = function (c, host) {
     });
     ocean = new T.Mesh(new T.PlaneGeometry(), material);
     ocean.frustumCulled = false;
-    const rand = random(54),
-      points = new T.BufferGeometry();
-    points.setAttribute('position', new T.BufferAttribute(Float32Array.from({ length: 4800 }, rand), 3));
-    spray = new T.Points(
-      points,
-      new T.ShaderMaterial({
-        uniforms,
-        vertexShader: sprayVertex,
-        fragmentShader: sprayFragment,
-        transparent: true,
-        depthTest: false,
-        depthWrite: false,
-        blending: T.AdditiveBlending
-      })
-    );
-    spray.frustumCulled = false;
-    scene.add(ocean, spray);
+    const rand = random(54);
+    const drops = (vertexShader) => {
+      const points = new T.BufferGeometry();
+      points.setAttribute('position', new T.BufferAttribute(Float32Array.from({ length: 4800 }, rand), 3));
+      const m = new T.Points(
+        points,
+        new T.ShaderMaterial({
+          uniforms,
+          vertexShader,
+          fragmentShader: sprayFragment,
+          transparent: true,
+          depthTest: false,
+          depthWrite: false,
+          blending: T.AdditiveBlending
+        })
+      );
+      m.frustumCulled = false;
+      return m;
+    };
+    spray = drops(sprayVertex);
+    strikes = drops(strikeVertex);
+    scene.add(ocean, spray, strikes);
   }
   function release() {
     canvas.onwebglcontextlost = null;
     if (gpu) {
-      for (const m of [spray, ocean]) {
+      for (const m of [spray, strikes, ocean]) {
         m.geometry.dispose();
         m.material.dispose();
       }
@@ -271,7 +327,7 @@ Blackwater.ocean = function (c, host) {
     skySize = artSize = null;
   }
   function environment() {
-    sky(env, innerWidth, innerHeight, s.weather);
+    sky(env, innerWidth, innerHeight, s.weather, cover);
     if (gpu) {
       // three allocates texture storage once, at the first size, so a new size needs a new GL texture.
       const size = env.width + 'x' + env.height;
@@ -289,6 +345,7 @@ Blackwater.ocean = function (c, host) {
       ocean.geometry = new (c.libs().THREE.PlaneGeometry)(2, 2, ...mesh);
       gpu.setSize(Math.round(innerWidth * scale), Math.round(innerHeight * scale), false);
       spray.geometry.setDrawRange(0, phone ? 440 : 1600);
+      strikes.geometry.setDrawRange(0, phone ? 440 : 1600);
     } else {
       canvas.width = innerWidth;
       canvas.height = innerHeight;
@@ -312,10 +369,11 @@ Blackwater.ocean = function (c, host) {
       voice: s.vocal,
       high: s.high,
       kick: s.kick,
-      lift: s.wall,
+      // A wall cut short by a seek or a pause falls instead of vanishing.
+      lift: Math.max(s.wall, s.fall),
       crash: s.crash,
       head: s.head,
-      grab: s.grab,
+      grab: s.hold,
       wind: wx.wind,
       depth: wx.depth,
       chop: wx.chop,
@@ -326,6 +384,12 @@ Blackwater.ocean = function (c, host) {
     uniforms.sprayAge.value = s.spray.age;
     uniforms.sprayPower.value = s.spray.power;
     uniforms.sprayX.value = s.spray.x;
+    const t = s.touch;
+    uniforms.touchX.value = t.x;
+    uniforms.touchD.value = t.d;
+    uniforms.touchAge.value = t.age;
+    uniforms.touchPower.value = t.power;
+    uniforms.touchSize.value = t.size;
     gpu.render(scene, camera);
   }
   let request;
@@ -368,6 +432,17 @@ Blackwater.ocean = function (c, host) {
     release() {
       request?.abort();
       release();
+    },
+    // An input at screen point (x, y) strikes the water there, at the horizon below it when it sits in the sky, and
+    // just above the control bar when it sits on the bar, where the water is still in sight.
+    disturb(x, y, power = 1, size = 1) {
+      s.disturb(x / innerWidth, Math.min(0.28, Math.max(0.035, y / innerHeight - horizon)), power, size);
+      resting = false;
+    },
+    // A swell rolls in from beyond the horizon under the sun.
+    swell(power = 1) {
+      s.disturb(s.weather.sun, -0.06, power, 3);
+      resting = false;
     },
     ready() {
       if (!gpu && !lost && c.libs()?.THREE) {
@@ -420,7 +495,8 @@ Blackwater.ocean = function (c, host) {
         reduced.matches,
         c.deck.currentTime
       );
-      const still = !playing && !s.power && !s.grab;
+      // Keep drawing while anything with momentum is still moving.
+      const still = !playing && s.calm;
       // Draw the final flat frame even when a paused seek has just ended.
       if (still && resting) return;
       resting = still;
@@ -460,7 +536,11 @@ Blackwater.ocean = function (c, host) {
       bass: s.bass,
       vocal: s.vocal,
       high: s.high,
-      grab: s.grab
+      grab: s.grab,
+      hold: s.hold,
+      fall: s.fall,
+      touches: s.touches,
+      calm: s.calm
     })
   };
 };

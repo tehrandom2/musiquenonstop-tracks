@@ -69,6 +69,26 @@ NOBODY.themes.blackwater = (() => {
     }
     const host = mount(body, node('div', 'bw-sea'));
     const ocean = Blackwater.ocean(c, host);
+    // Every input reaches the water. It is struck where the pointer was, or under the control a key stands for.
+    let pointer = null,
+      struck = 0;
+    listen(document, 'pointerdown', (e) => (pointer = { x: e.clientX, y: e.clientY, at: performance.now() }), {
+      capture: true
+    });
+    function strike(target, power, size = 1) {
+      let x = innerWidth / 2,
+        y = innerHeight * 0.8;
+      if (pointer && performance.now() - pointer.at < 700) ({ x, y } = pointer);
+      else if (target) {
+        const b = target.getBoundingClientRect();
+        if (b.width) {
+          x = b.x + b.width / 2;
+          y = b.y + b.height / 2;
+        }
+      }
+      ocean.disturb(x, y, power, size);
+      struck = performance.now();
+    }
     const tools = mount(el.headerMain, node('nav', 'bw-tools'));
     const browse = mount(
       el.headerMain,
@@ -146,6 +166,20 @@ NOBODY.themes.blackwater = (() => {
       wave.classList.remove('bw-active');
     });
     listen(wave, 'click', (e) => e.stopPropagation());
+    // A seek from the keys or a tap lands on the horizon where the playhead now stands.
+    listen(
+      document,
+      'seeking',
+      (e) => {
+        if (drag == null && e.target === c.deck) strike(bead, 0.7, 1.2);
+      },
+      { capture: true }
+    );
+    for (const [b, k] of [
+      [el.fatPrev, 'prev'],
+      [el.fatNext, 'next']
+    ])
+      listen(b, 'click', () => strike(controls.children[k === 'prev' ? 0 : 2], 1, 1.3));
     // Keep the station rail's keyboard, mute, wheel and ARIA behaviour. Project
     // pointer positions onto a 270 degree arc, leaving a gap beneath the dial.
     const rail = el.vol.querySelector('.vol-rail');
@@ -164,16 +198,37 @@ NOBODY.themes.blackwater = (() => {
         NOBODY.st.setVol(Math.round(10 * clamp(0.5 + Math.atan2(x, -y) / (1.5 * Math.PI))), e.type !== 'pointerup');
     }
     for (const type of ['pointerdown', 'pointermove', 'pointerup']) listen(rail, type, dial, { capture: true });
+    let was, level, heard;
     const sync = () => {
       const active = c.S.state === 'playing';
       toggle.innerHTML = icon(active ? 'pause' : 'play');
       toggle.ariaLabel = active ? 'Pause' : 'Play';
-      rail.style.setProperty('--dial', Number(rail.getAttribute('aria-valuenow')) * 27 + 'deg');
+      const v = Number(rail.getAttribute('aria-valuenow')),
+        text = rail.getAttribute('aria-valuetext');
+      rail.style.setProperty('--dial', v * 27 + 'deg');
+      // Play and pause strike the water under the button; the sea then gathers or coasts down by itself.
+      // Tuning between two songs is neither.
+      if (['playing', 'paused'].includes(c.S.state)) {
+        if (was != null && active !== was) strike(toggle, active ? 1 : 0.8, 1.2);
+        was = active;
+      }
+      // A volume step sends a ring from the dial, bigger for a bigger step; mute sends one too.
+      if (level != null && (v !== level || text !== heard)) strike(rail, 0.35 + 0.12 * Math.abs(v - level), 1.4);
+      level = v;
+      heard = text;
     };
     const watch = new MutationObserver(sync);
     watch.observe(el.chip, { childList: true, characterData: true, subtree: true });
-    watch.observe(rail, { attributes: true, attributeFilter: ['aria-valuenow'] });
+    watch.observe(rail, { attributes: true, attributeFilter: ['aria-valuenow', 'aria-valuetext'] });
     sync();
+    // Opening or closing the collection strikes the water under its button.
+    let reading = body.classList.contains('bw-reading');
+    const classes = new MutationObserver(() => {
+      const now = body.classList.contains('bw-reading');
+      if (now !== reading) strike(browse, now ? 1.1 : 0.8, 2.6);
+      reading = now;
+    });
+    classes.observe(body, { attributes: true, attributeFilter: ['class'] });
     function terminal(on) {
       body.classList.toggle('bw-console', on);
       if (on) library.close();
@@ -256,6 +311,10 @@ NOBODY.themes.blackwater = (() => {
         duration = t.duration || 0;
         progress(0, duration);
         ocean.track(t, cover);
+        // A new song rolls in as a swell from under its sun. A pick also strikes the water where it was made.
+        ocean.swell(1.2);
+        const at = performance.now();
+        if (pointer && at - pointer.at < 700 && at - struck > 400) strike(null, 0.8, 1.3);
         library.update();
         sync();
       },
@@ -266,6 +325,7 @@ NOBODY.themes.blackwater = (() => {
       dispose() {
         ctrl.abort();
         watch.disconnect();
+        classes.disconnect();
         ocean.release();
         library.close();
         inserts.forEach((n) => n.remove());

@@ -6,13 +6,20 @@ Choose **THEME → blackwater**, enter `theme blackwater` at the terminal, or op
 ## Listen
 
 - Drag along the horizon to seek. A local crest follows your finger while the
-  rest of the water settles. Release before a wall to see it again on the same downbeat.
+  rest of the water settles. Let go and the crest falls back under its own
+  weight, dips below the level, strikes it and rings down over about three
+  seconds. Release before a wall to see it again on the same downbeat.
   Left and right jump five seconds. Swipe left or right across the water to change tracks.
 - Space toggles playback. N and P step forward and back. Use the dial, wheel,
   or up and down arrows for volume. On desktop the speaker toggles mute.
 - Queue opens a horizontal strip of sleeves. Select a cover to play, press +
   on a station track to make it next or × on a pick to remove it.
 - F toggles browser full screen. The terminal icon opens commands and requests.
+- Every input moves the water. Play, pause, a step of the volume, mute, next,
+  previous, a seek from the keys and opening or closing the collection each
+  strike the water under their control (or where the pointer was), and a
+  ring runs out from there. A new song rolls in as a swell from under its sun.
+  Paused, the sea coasts down over about a second.
   The station supplies playback, crossfades, Media Session and queue order.
 
 ## Browse
@@ -32,16 +39,19 @@ without cover art and the singles collection get a seeded eclipse.
 ## Rendering
 
 The track seed sets the eclipse, mountain ranges and wind. A small sample
-of the sleeve sets the hue. Onsets, bass content, brightness and LUFS affect
+of the sleeve sets the hue, and the sleeve itself lives in the black sun:
+masked to the disc and held down in the dark, so it still reads as an
+eclipse. A song without art keeps the plain black sun. Onsets, bass content, brightness and LUFS affect
 surface chop, swells, highlights and the threshold for stillness.
 
 Three.js renders a projected 228 × 144 grid, or 112 × 96 below 700 CSS pixels.
 The grid samples a tile of wave slopes and the sky texture. A held bass note
 lifts two broad masses of the near water and keeps them up until the note
 ends: the swell follows the low end over several beats with kick spikes
-removed. The clock rolls the rest of the sea. A sudden rise in treble over its
-recent level throws one group of droplets that arcs for about a second and
-falls. Hiss and steady hats throw nothing. Sustained vocal-range energy lights
+removed. The clock rolls the rest of the sea. Spray rises continuously with the
+treble: the brighter the top end, the higher and denser it climbs. A sudden
+rise in treble over its recent level also throws a small group of droplets
+that arcs for about a second and falls. Sustained vocal-range energy lights
 veins on tracks marked as vocal. Each bar catches more light.
 
 On HTTP, the player decodes the current track at 12 kHz to locate attacks
@@ -51,7 +61,8 @@ four bars at a time from the start of a bass passage. A kick on the first
 beat of each group lifts the wall if the bass carries through the first two
 bars. A thin bar resets the count. The water gathers over two bars and the
 crest reflects the sleeve at full height for 3.54 seconds before breaking. Seeking
-skips past events. With data saving enabled or decoding unavailable, the
+skips past events; a wall cut short by a seek or a pause falls under gravity and
+lands as one broad wave instead of vanishing. With data saving enabled or decoding unavailable, the
 live analyser still checks kicks against the tempo and asks for a bright rise
 beside the bass. The wall stays down
 until the player can verify the downbeat from the track.

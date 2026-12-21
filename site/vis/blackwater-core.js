@@ -234,11 +234,51 @@ NOBODY_VIS.blackwater = (() => {
     return { origin: offset / 100, first, beats, drops, hits };
   }
   function sea() {
-    const s = { time: 0, grab: 0, head: 0.5 };
-    let previous, lastRing, period, hasVoice, bassFloor, highFloor, low, trend, armed, strikeLevel, lastStrike, strikes;
+    const s = { time: 0, grab: 0, head: 0.5, hold: 0, fall: 0, touches: 0, calm: true };
+    // A new track or a seek leaves these alone: the sea carries what it was doing into the next moment.
+    s.power = s.bass = s.high = s.vocal = s.swell = 0;
+    let low = 0;
+    let previous, lastRing, period, hasVoice, bassFloor, highFloor, trend, armed, strikeLevel, lastStrike, strikes;
     // One group of droplets per treble strike. Each group arcs for about a second, then waits.
     const GROUPS = 8;
+    // Groups in flight keep falling through a seek or a new track.
+    s.spray = { age: new Float32Array(GROUPS).fill(9), power: new Float32Array(GROUPS), x: new Float32Array(GROUPS) };
+    // Places where an input struck the water. Each sends a train of waves out from that point.
+    const TOUCHES = 4;
+    s.touch = {
+      x: new Float32Array(TOUCHES),
+      d: new Float32Array(TOUCHES),
+      age: new Float32Array(TOUCHES).fill(99),
+      power: new Float32Array(TOUCHES),
+      size: new Float32Array(TOUCHES).fill(1)
+    };
+    // How long a touch moves the water, in seconds. The shader uses the same life.
+    const life = (size) => 3.2 * Math.sqrt(size);
+    // u across the screen, d below the horizon in screen heights, size 1 for a fingertip and 3 for a swell.
+    s.disturb = (u, d, power = 1, size = 1) => {
+      if (s.reduced || !(power > 0)) return;
+      const t = s.touch;
+      let k = 0;
+      for (let i = 1; i < TOUCHES; i++) if (t.age[i] / life(t.size[i]) > t.age[k] / life(t.size[k])) k = i;
+      t.x[k] = clamp(u);
+      t.d[k] = Math.max(-0.2, Math.min(0.54, d));
+      t.age[k] = 0;
+      t.power[k] = Math.min(1.6, power);
+      t.size[k] = Math.max(0.5, size);
+      s.touches++;
+      s.calm = false;
+    };
+    // The handle's crest is a mass on a spring. Let go, it falls, overshoots into a trough and settles.
+    let holdV = 0,
+      held = false,
+      released = false,
+      fallV = 0;
     function settle() {
+      // Water the wall was holding up does not vanish with the cue: it falls.
+      if (s.wall > s.fall) {
+        s.fall = s.wall;
+        fallV = 0;
+      }
       lastRing = -Infinity;
       s.dropAt = null;
       s.kick = 3;
@@ -247,14 +287,14 @@ NOBODY_VIS.blackwater = (() => {
     }
     // A gesture may begin and end between frames. Invalidate the crossing
     // even for a tiny seek where the playhead moves by less than a frame.
+    // The levels are not reset: the water they move keeps its momentum and settles by itself.
     s.scrub = () => {
       previous = undefined;
-      s.power = s.bass = s.high = s.vocal = s.light = s.pulse = s.swell = low = 0;
+      s.light = s.pulse = 0;
       trend = s.trend = [];
       armed = true;
       strikeLevel = 0;
       lastStrike = -Infinity;
-      s.spray = { age: new Float32Array(GROUPS).fill(9), power: new Float32Array(GROUPS), x: new Float32Array(GROUPS) };
       settle();
     };
     s.track = (t = {}) => {
@@ -267,13 +307,74 @@ NOBODY_VIS.blackwater = (() => {
       strikes = random(s.weather.seed ^ 0x5ca1ab1e);
     };
     s.track();
+    // Everything with mass moves on real time, playing or not: struck water, the handle's crest, a falling wall.
+    function physics(dt, reduced) {
+      const t = s.touch;
+      for (let i = 0; i < TOUCHES; i++) t.age[i] = Math.min(99, t.age[i] + dt);
+      for (let i = 0; i < GROUPS; i++) s.spray.age[i] = Math.min(9, s.spray.age[i] + dt);
+      const before = s.hold;
+      if (reduced) {
+        s.hold = s.grab;
+        holdV = 0;
+        s.fall = fallV = 0;
+        return;
+      }
+      // armed once, at the moment of letting go of a raised crest
+      if (s.grab) released = false;
+      else if (held && s.hold > 0.2) released = true;
+      held = !!s.grab;
+      // Held, the crest is firm. Let go, it falls under its own weight (a period near 0.9 s), overshoots into a
+      // trough and rings down over about three seconds.
+      const w = s.grab ? 9 : 7,
+        zeta = s.grab ? 0.45 : 0.26,
+        n = Math.max(1, Math.ceil(dt * 240)),
+        h = dt / n;
+      for (let k = 0; k < n; k++) {
+        holdV += (w * w * (s.grab - s.hold) - 2 * zeta * w * holdV) * h;
+        s.hold += holdV * h;
+      }
+      // The falling column strikes the level water and sends rings out from under the handle.
+      if (released && before > 0 && s.hold <= 0) {
+        released = false;
+        s.disturb(s.head, 0.042, Math.min(1.3, -holdV * 0.16), 1.1);
+      }
+      if (!s.grab && Math.abs(s.hold) < 0.004 && Math.abs(holdV) < 0.02) s.hold = holdV = 0;
+      if (s.fall > 0) {
+        fallV += 3.4 * dt;
+        s.fall -= fallV * dt;
+        if (s.fall <= 0) {
+          // The collapsed wall lands and sends a broad wave out from where it stood.
+          s.disturb(0.5, 0.118, Math.min(1.4, 0.45 * fallV), 2.2);
+          s.fall = fallV = 0;
+        }
+      }
+    }
+    function quiet() {
+      let moving = s.power > 0 || s.grab || s.hold !== 0 || s.fall > 0 || s.high > 0;
+      for (let i = 0; i < TOUCHES; i++) if (s.touch.age[i] < life(s.touch.size[i])) moving = true;
+      for (let i = 0; i < GROUPS; i++) if (s.spray.age[i] < 1.2) moving = true;
+      s.calm = !moving;
+    }
     s.step = (elapsed, on, bass, voice, high, loud, reduced, position) => {
       // Limit visual integration, never the time available for playback.
       const dt = Math.min(0.12, elapsed);
       const follow = (v, x, k) => v + ((on ? x : 0) - v) * Math.min(1, dt * k);
       const now = Number.isFinite(position) ? position : (previous ?? 0) + (on ? elapsed : 0);
+      s.reduced = reduced;
+      physics(dt, reduced);
       if (s.grab) {
+        // The handle holds the playhead, so no cue fires. The rest of the water keeps its roll and settles.
         s.scrub();
+        const fade = (v, k) => v * Math.max(0, 1 - dt * k);
+        s.power = fade(s.power, 1.4);
+        s.bass = fade(s.bass, 1.4);
+        low = fade(low, 1.4);
+        s.high = fade(s.high, 5);
+        s.vocal = fade(s.vocal, 3);
+        s.swell = fade(s.swell, 1.2);
+        for (const k of ['power', 'high', 'swell']) if (s[k] < 0.003) s[k] = 0;
+        if (!reduced) s.time += dt * (0.16 + 0.84 * s.power);
+        quiet();
         return;
       }
       const seek = previous == null || now < previous || now - previous > elapsed + 0.15;
@@ -350,7 +451,6 @@ NOBODY_VIS.blackwater = (() => {
       if (s.swell < 0.002) s.swell = 0;
       // A strike is a bright rise over the recent level, not the level itself.
       strikeLevel = follow(strikeLevel, high, 2);
-      for (let i = 0; i < GROUPS; i++) s.spray.age[i] = Math.min(9, s.spray.age[i] + dt);
       const difference = high - strikeLevel;
       const crossing = armed && difference > 0.065;
       if (!playing || difference < 0.03) armed = true;
@@ -367,7 +467,9 @@ NOBODY_VIS.blackwater = (() => {
       const presence = ease((voice - 0.36) / 0.29) * ease((voice - high * 0.52 - 0.12) / 0.3);
       s.vocal = follow(s.vocal, hasVoice ? presence : 0, 9);
       s.high = follow(s.high, ease((high - 0.14) / 0.54), high > s.high ? 28 : 14);
-      s.power = follow(s.power, ease((loud - s.weather.threshold) / 0.29), loud > 0.22 ? 4.5 : 5.6);
+      if (s.high < 0.002) s.high = 0;
+      // Paused, the sea coasts down over a second or so instead of stopping at once.
+      s.power = follow(s.power, ease((loud - s.weather.threshold) / 0.29), on ? (loud > 0.22 ? 4.5 : 5.6) : 1.4);
       if (s.power < 0.003) s.power = 0;
       if (!reduced) s.time += dt * (0.16 + 0.84 * s.power);
       const fall = s.drop - 3.68;
@@ -379,12 +481,13 @@ NOBODY_VIS.blackwater = (() => {
         s.swell = 0;
         s.high = s.vocal = 0;
       }
+      quiet();
     };
     return s;
   }
   // Paint the environment once per track/resize. Its exact pixels are also
   // the reflection texture, so a perfectly still surface mirrors the sky.
-  function sky(cv, w, h, weather) {
+  function sky(cv, w, h, weather, cover) {
     const { seed, sun, radius, phase, hue, haze } = weather;
     const rand = random(seed),
       y = Math.round(h * horizon);
@@ -442,6 +545,31 @@ NOBODY_VIS.blackwater = (() => {
     g.arc(-R * 0.026, -R * 0.026, R * 0.995, 0, Math.PI * 2);
     g.fillStyle = sphere;
     g.fill();
+    if (cover) {
+      // The song's sleeve lives in the black sun, upright, masked to the disc and held down in the dark so the
+      // eclipse still reads as an eclipse. The limb stays black against the corona.
+      const iw = cover.naturalWidth || cover.width,
+        ih = cover.naturalHeight || cover.height,
+        side = Math.min(iw, ih);
+      if (side) {
+        // inside the dark sphere only, so the thin bright crescent of the corona survives
+        g.beginPath();
+        g.arc(-R * 0.026, -R * 0.026, R * 0.995, 0, Math.PI * 2);
+        g.clip();
+        g.save();
+        g.rotate(2 - phase * 4);
+        g.globalAlpha = 0.72;
+        g.drawImage(cover, (iw - side) / 2, (ih - side) / 2, side, side, -R, -R, 2 * R, 2 * R);
+        g.restore();
+        const shade = g.createRadialGradient(-R * 0.22, -R * 0.3, R * 0.05, 0, 0, R);
+        shade.addColorStop(0, 'rgba(3,6,10,0.22)');
+        shade.addColorStop(0.62, 'rgba(3,6,10,0.42)');
+        shade.addColorStop(0.9, 'rgba(3,6,10,0.8)');
+        shade.addColorStop(1, 'rgba(2,4,8,0.97)');
+        g.fillStyle = shade;
+        g.fillRect(-R, -R, 2 * R, 2 * R);
+      }
+    }
     g.restore();
     // Long strands of haze. The nearer ranges occlude the reflected light.
     for (let i = 0; i < 155; i++) {
@@ -566,20 +694,21 @@ NOBODY_VIS.blackwater = (() => {
     }
     ctx.putImageData(frame, 0, 0);
     g.drawImage(cv, 0, y, w, h - y);
-    if (s.grab) {
-      // Stretch the reflected horizon into a crest centred on the handle.
+    if (s.hold > 0.01) {
+      // Stretch the reflected horizon into a crest centred on the handle. It falls back when the handle lets go.
       const center = w * s.head;
       const radius = h / 9;
       for (let x = Math.max(0, Math.floor(center - 2 * radius)); x < Math.min(w, center + 2 * radius); x++) {
         const dx = (x - center) / radius;
-        const lift = Math.round(h * 0.08 * Math.exp(-dx * dx));
+        const lift = Math.round(h * 0.08 * s.hold * Math.exp(-dx * dx));
         if (lift) g.drawImage(cv, (x / w) * W, 0, 1, H / 3, x, y - lift, 1, (h - y) / 3 + lift);
       }
     }
-    if (s.wall > 0 && cover) {
+    const wall = Math.max(s.wall, s.fall || 0);
+    if (wall > 0 && cover) {
       g.save();
-      g.globalAlpha = s.wall * 0.84;
-      const size = Math.min(w * 0.84, h * 0.42) * s.wall;
+      g.globalAlpha = wall * 0.84;
+      const size = Math.min(w * 0.84, h * 0.42) * wall;
       for (let i = 0; i < size; i++)
         g.drawImage(
           cover,
@@ -607,6 +736,21 @@ NOBODY_VIS.blackwater = (() => {
       g.stroke();
     };
     if (a && s.kick < 0.56) ring(w * wx.sun, s.kick);
+    // Struck water: a ring spreading from each place an input touched it.
+    const tc = s.touch;
+    if (tc)
+      for (let i = 0; i < tc.age.length; i++) {
+        const life = 3.2 * Math.sqrt(tc.size[i]),
+          k = tc.age[i] / life;
+        if (k >= 1) continue;
+        const r = (0.3 * tc.age[i] * Math.sqrt(tc.size[i])) / 2.5,
+          fade = Math.min(1, tc.power[i]) * (1 - k);
+        g.beginPath();
+        g.ellipse(w * tc.x[i], y + h * Math.max(0, tc.d[i]), r * h * 2.5 + 1, r * h + 1, 0, 0, Math.PI * 2);
+        g.strokeStyle = 'rgba(214,240,255,' + 0.7 * fade + ')';
+        g.lineWidth = 1.5;
+        g.stroke();
+      }
   }
   return { sea, score, envelopes, weather, sample, sky, draw2d, clamp, random, horizon };
 })();
