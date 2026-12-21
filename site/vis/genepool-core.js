@@ -16,12 +16,51 @@ NOBODY_VIS.genepool = (() => {
   const random = (seed) => () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296;
   // The only inputs to anatomy are measurements. For a missing analysis the
   // catalogue's audio summary provides a coarse silhouette for the analyser.
-  function keyHue(key) {
+  function signature(key) {
     const names = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
     const tonic = typeof key === 'string' ? Math.max(0, names.indexOf(key.split(' ')[0])) : key?.tonic || 0;
     const minor = typeof key === 'string' ? key.endsWith('minor') : key?.mode === 'minor';
-    return (162 + 30 * tonic + (minor ? 45 : 0)) % 360;
+    return { fifths: (tonic * 7) % 12, minor };
   }
+  // Neighbouring pigments for tissue and its interior. The key divides
+  // the circle of fifths in half, then mode and spectral colour split it.
+  const palettes = [
+    ['Kelp', 158, 182],
+    ['Pearl', 30, 53],
+    ['Fjord', 199, 222],
+    ['Ice', 179, 201],
+    ['Clay', 7, 36],
+    ['Rose', 333, 361],
+    ['Slate', 219, 246],
+    ['Iris', 252, 282]
+  ];
+  function colours(m, familyKey) {
+    const { fifths, minor } = signature(m.key);
+    const bright = 0.55 * m.brightness + 0.45 * (m.timbre ?? m.brightness) >= 0.685;
+    const index = (minor ? 4 : 0) + (fifths >= 6 ? 2 : 0) + (bright ? 1 : 0);
+    const [palette, body, organ] = palettes[index];
+    const tint = familyKey ? signature(familyKey).fifths * 0.6 - 3 : 0;
+    return { palette, hue: body + (fifths % 6) - 2, accent: organ + tint };
+  }
+  // Fixed rest pose and topology per anatomical family. Music selects
+  // the family and sculpts its tissue, not the locations of its joints.
+  function trunk(layout, pose, clearance) {
+    return { layout, pose, clearance };
+  }
+  const trunks = {
+    arthropod: trunk('axis', 1.7, 72),
+    hydra: trunk('hub', 3.8, 74),
+    colony: trunk('axis', 4.4, 46),
+    cephalopod: trunk('axis', 2.9, 78),
+    winged: trunk('axis', 3.5, 62),
+    medusa: trunk('rim', 2.2, 0),
+    mycelium: trunk('hub', 4, 94),
+    chimera: trunk('shell', 3.2, 18),
+    annelid: trunk('axis', 5.8, 30),
+    nautilus: trunk('shell', 1, 24),
+    urchin: trunk('hub', 3, 98),
+    lyre: trunk('axis', 2.35, 30)
+  };
   function genes(t = {}, measurements, familyKey) {
     const numbers = t.numbers || {};
     const bpm = t.bpm || numbers.tempo_bpm || 0;
@@ -73,8 +112,7 @@ NOBODY_VIS.genepool = (() => {
     };
     const plans = Object.keys(scores);
     const plan = plans.reduce((a, b) => (scores[b] > scores[a] ? b : a));
-    const hue = keyHue(m.key),
-      curl = m.contour;
+    const curl = m.contour;
     return {
       kind: plans.indexOf(plan),
       plan,
@@ -82,8 +120,9 @@ NOBODY_VIS.genepool = (() => {
       symmetry: m.meter ? m.meter * 2 : 5 + Math.round(change * 4),
       segments: Math.min(38, 6 + Math.round(0.58 * m.phrases + 0.065 * m.bars)),
       depth: 0.68 + 0.54 * bass + 0.16 * pad,
-      hue,
-      accent: familyKey ? keyHue(familyKey) : hue + 153,
+      ...colours(m, familyKey),
+      trunk: trunks[plan],
+      buds: m.buds ?? Array(6).fill(null),
       curl,
       phase: tau * (0.54 * pace + 0.24 * change + 0.22 * leaps),
       flare: 0.65 + 0.54 * attack + 0.17 * bright,
@@ -107,7 +146,13 @@ NOBODY_VIS.genepool = (() => {
       d[k] = Math.round(0.45 * parent[k] + 0.55 * child[k]);
     for (const k of ['depth', 'curl', 'flare', 'length', 'spread', 'skew', 'frill', 'phase'])
       d[k] = parent[k] + 0.48 * (child[k] - parent[k]);
-    d.hue = parent.hue + 0.35 * (((child.hue - parent.hue + 540) % 360) - 180);
+    // A remix inherits the pigments and trunk. A changed local signal
+    // replaces only its own bud, retaining the parent's scale in part.
+    d.buds = child.buds.map((bud, i) => {
+      const old = parent.buds[i];
+      if (!old || !bud) return bud;
+      return { ...bud, force: old.force + 0.65 * (bud.force - old.force) };
+    });
     d.profile = parent.profile.map((p, i) => p + 0.48 * (child.profile[i] - p));
     return d;
   }
@@ -208,9 +253,12 @@ NOBODY_VIS.genepool = (() => {
     if (upright) g.rotate(PI / 2);
     g.scale(scale, scale);
     g.lineJoin = g.lineCap = 'round';
-    const hue = d.hue + s.hue * 0.72,
-      contrast = d.accent + s.hue * 0.36;
-    const ink = (l, a = 1, v = hue) => 'hsla(' + v + ',76%,' + l + '%,' + a + ')';
+    const hue = d.hue + s.hue * 0.16,
+      contrast = d.accent + s.hue * 0.09;
+    const ink = (l, a = 1, v = hue) => {
+      const pigment = Math.max(hue - 7, Math.min(contrast + 5, v));
+      return 'hsla(' + pigment + ',50%,' + l + '%,' + a + ')';
+    };
     const hot = (l, a = 1) => ink(l, a, contrast);
     const dark = '#020b18',
       white = ink(91);
@@ -271,12 +319,12 @@ NOBODY_VIS.genepool = (() => {
     const hasChain = s.codons.length && s.codons[0].t <= s.time;
     // Dolly away from the cell as tissue accumulates. Yaw, roll and
     // parallax follow integrated energy, never individual transients.
-    const orbit = d.phase + s.orbit;
+    const orbit = d.trunk.pose + s.orbit;
     const zoom = compact ? 1 : 1 + 1.26 * (1 - smooth(mass / 0.4));
     g.scale(zoom, zoom);
-    const yaw = compact ? 0.12 * d.curl : 0.88 * sin(orbit * 0.72);
+    const yaw = compact ? 0.1 * sin(d.trunk.pose) : 0.88 * sin(orbit * 0.72);
     const tilt = compact ? 0.22 : 0.88 * sin(orbit * 0.53 + 0.68);
-    const roll = compact ? d.skew * 0.52 : 0.38 * sin(orbit * 0.46) + d.skew;
+    const roll = compact ? 0.14 * sin(d.trunk.pose) : 0.38 * sin(orbit * 0.46);
     const drift = compact ? 0 : ((98 * cos(0.57 * orbit)) / zoom) * (1 - 0.64 * adult);
     const root = [
       (d.plan === 'cephalopod' ? -115 : d.plan === 'nautilus' ? -65 : 0) * axis + drift,
@@ -336,7 +384,7 @@ NOBODY_VIS.genepool = (() => {
       if (d.plan === 'hydra' || d.plan === 'mycelium') return view(68 * v, 26 * sin(v * 4) * breath);
       const sweep = d.plan === 'arthropod' ? 258 : d.plan === 'colony' ? 320 : 392;
       const wave = phase - v * 7.6;
-      const turn = (d.plan === 'arthropod' ? 1.21 : 2.24) * sin(orbit * 0.83 + d.curl) + 0.55 * d.curl;
+      const turn = (d.plan === 'arthropod' ? 1.21 : 2.24) * sin(orbit * 0.83) + 0.25 * d.curl;
       const arc = turn * v;
       const extent = (sweep - 19 * s.bass) * v * (Math.abs(arc) < 0.001 ? 1 : sin(arc) / arc);
       return view(
@@ -845,6 +893,155 @@ NOBODY_VIS.genepool = (() => {
         limb(u, spine(u), u * winding * bodyLength + rotation, grow(u - 0.31, 0.26) * 165, i, true, u - 0.31);
       }
     }
+    // The same six sites run along a spine, round a rim or out from
+    // a radial nucleus. Draw in body coordinates so they follow a seek,
+    // the turn of the camera and the passing wave of contraction.
+    function branch(bud, i) {
+      if (!bud) return;
+      const v = (i + 0.5) / 6;
+      const open = grow(0.065 + 0.74 * v, 0.16);
+      if (open <= 0) return;
+      const side = i % 2 ? 1 : -1;
+      let p, angle;
+      const { layout, clearance } = d.trunk;
+      if (layout === 'rim' || layout === 'shell') {
+        const u = layout === 'rim' ? v : 0.55 + 0.45 * v;
+        p = spine(u);
+        angle = Math.atan2(p[1] - root[1], p[0] - root[0]);
+      } else if (layout === 'hub') {
+        p = root;
+        angle = tau * v + roll;
+      } else {
+        const u = (v - 0.5) * 1.65;
+        p = spine(u);
+        const q = spine(u + 0.01);
+        const tangent = Math.atan2(q[1] - p[1], q[0] - p[0]);
+        angle = roll + (side * PI) / 2 + 0.38 * sin(tangent - roll);
+      }
+      // Shorten the stem before foreshortening the organ at the edge.
+      const size = open * (47 + 64 * bud.force) * (1 + 0.12 * flow(v));
+      const room = (242 / zoom - Math.sign(sin(angle)) * p[1]) / Math.max(0.1, Math.abs(sin(angle)));
+      const fit = Math.max(0.58, Math.min(1, room / (size * 1.44 + open * clearance)));
+      const r = size * fit;
+      const bend = 0.33 * d.profile[i * 2] + 0.16 * flow(v);
+      const point = (u, w = 0) => {
+        const dir = angle + u * bend;
+        const length = r * u + fit * open * clearance * smooth(u / 0.55);
+        return project(polar(polar(p, dir, length), dir + PI / 2, r * w));
+      };
+      const base = sample(14, (u) => point(u * 0.74));
+      muscle(base, (u) => r * (0.057 - 0.032 * u), contrast, 0.88);
+      const tip = base.at(-1),
+        a = angle + 0.74 * bend;
+      const filament = (path, width = 1.5) => line(path, hot(81, 0.76), width * open);
+      // Give the organ room to read against the legs at player size.
+      // Pivot at its attachment so the stem and trunk stay in place.
+      if (!compact) {
+        g.save();
+        g.translate(...tip);
+        g.scale(1.25, 1.25);
+        g.translate(-tip[0], -tip[1]);
+      }
+      switch (bud.type) {
+        case 'bladder': {
+          // Nested gas chambers with a displaced internal vesicle.
+          fluid(tip, 0.49 * r, 0.29 * r, a, hue, 0.95);
+          for (let k = -1; k <= 1; k++) {
+            const q = point(0.74 + k * 0.22, 0.05 * sin(k * 2 + phase));
+            fluid(q, r * 0.11, r * (0.19 - 0.06 * Math.abs(k)), a, contrast);
+          }
+          break;
+        }
+        case 'comb': {
+          // A single curved gill with parallel tapering lamellae.
+          const n = 5 + Math.round(6 * bud.force);
+          const rim = [];
+          for (let j = 0; j <= n; j++) {
+            const t = j / n;
+            const ray = sample(9, (x) =>
+              point(0.31 + 0.65 * t + 0.26 * x, x * side * (0.14 + 0.34 * sin(PI * t)) + 0.07 * sin(x * PI))
+            );
+            rim.push(ray.at(-1));
+            muscle(ray, (x) => r * 0.019 * (1 - 0.91 * x), contrast);
+          }
+          filament(rim);
+          break;
+        }
+        case 'coral': {
+          function split(b, dir, len, order) {
+            const q = project(polar(b, dir, len));
+            filament([b, q], order * 1.45 + 1);
+            if (!order) {
+              dot(q, r * 0.034, hot(84, 0.85));
+              return;
+            }
+            for (const sign of [-1, 1])
+              split(
+                q,
+                dir + sign * (0.53 + 0.14 * flow(v + order)),
+                len * (sign > 0 ? 0.62 : 0.83),
+                order - 1
+              );
+          }
+          split(tip, a, r * 0.33, 3);
+          break;
+        }
+        case 'lantern': {
+          for (const sign of [-1, 1]) {
+            const hook = sample(18, (t) => point(0.74 + t * 0.43, sign * 0.24 * sin(t * PI)));
+            filament(hook, 2.4);
+          }
+          const light = point(0.96);
+          glow(light, 0.32 * r, hot(68, 0.38));
+          fluid(light, 0.18 * r, 0.118 * r, a, contrast);
+          dot(light, 0.046 * r, hot(90, 0.94));
+          break;
+        }
+        case 'sail': {
+          const rim = sample(21, (t) => point(0.39 + 0.9 * t, side * 0.42 * sin(t * PI)));
+          line([point(0.39), ...rim, point(0.39)], hot(84, 0.7), 1.4 * open, ink(57, 0.23));
+          for (let j = 2; j < 21; j += 2) filament([point(0.41 + j * 0.028), rim[j]], 1.2);
+          break;
+        }
+        case 'fork': {
+          for (const sign of [-1, 1]) {
+            const tine = sample(18, (t) =>
+              point(0.74 + t * (sign < 0 ? 0.58 : 0.83), sign * (0.39 * t + 0.082 * sin(t * PI * 2)))
+            );
+            muscle(tine, (t) => r * 0.042 * (1 - 0.87 * t), contrast);
+            for (let j = 8; j <= 18; j += 5) dot(tine[j], r * 0.028, hot(86));
+          }
+          break;
+        }
+        case 'plates': {
+          for (let j = 0; j < 5; j++) {
+            const u = 1.08 - 0.16 * j,
+              w = 0.23 - 0.018 * j;
+            const shell = [
+              point(u - 0.21, -w),
+              point(u + 0.02, -w * 0.68),
+              point(u + 0.11),
+              point(u + 0.02, w * 0.68),
+              point(u - 0.21, w)
+            ];
+            line(shell, hot(83, 0.84), open * 1.9, ink(25, 0.78));
+            filament([point(u - 0.13), point(u + 0.08)]);
+          }
+          break;
+        }
+        case 'coil': {
+          const coil = sample(52, (t) => {
+            const theta = t * tau * (1.3 + 0.63 * bud.force);
+            const radius = 0.34 * (1 - 0.88 * t);
+            return point(1.08 - radius * cos(theta), side * radius * sin(theta));
+          });
+          muscle(coil, (t) => r * (0.052 - 0.038 * t), contrast);
+          for (let j = 2; j < 52; j += 4) dot(coil[j], r * 0.017, hot(90));
+          break;
+        }
+      }
+      if (!compact) g.restore();
+    }
     function differentiate() {
       for (const [i, o] of s.organs.entries()) {
         if (o.t >= s.time) break;
@@ -975,6 +1172,7 @@ NOBODY_VIS.genepool = (() => {
         urchin,
         chimera
       })[d.plan]();
+      d.buds.forEach(branch);
       differentiate();
       g.restore();
     }

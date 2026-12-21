@@ -32,15 +32,42 @@ Genepool.sound = (() => {
     const duration = F.duration,
       notes = F.events('notes');
     // Undo each stem's per-track normalisation before comparing recordings.
-    function mean(name) {
+    function mean(name, start = 0, end = duration) {
       let sum = 0,
         n = 0;
-      for (let t = 0; t < duration; t += 0.1) {
+      for (let t = start; t < end; t += 0.1) {
         sum += F.at(name, t);
         n++;
       }
       return (sum / (n || 1)) * (F.doc.scale?.[name] ?? 1);
     }
+    // Each sixth occupies a fixed position on the trunk. Only the music
+    // inside that interval can change its bud. All rates are per second.
+    const buds = Array.from({ length: 6 }, (_, index) => {
+      const span = duration / 6,
+        a = index * span,
+        b = (index + 1) * span;
+      const line = F.between('notes', a, b);
+      const strikes = (name) =>
+        F.pulse >= 0.35 ? F.between(name, a, b).reduce((sum, event) => sum + event[1], 0) / span : 0;
+      const leaps = line.filter((n, i) => i && Math.abs(n.midi - line[i - 1].midi) >= 7).length;
+      const held = line.reduce((n, note) => n + (note.dur > 0.45 ? Math.min(b - note.t, note.dur) : 0), 0);
+      // Reference levels put stem magnitudes, event rates and time
+      // fractions on comparable scales. Quiet windows can stay bare.
+      const signals = {
+        bladder: (mean('bass.slow', a, b) - 0.3) / 0.3,
+        comb: strikes('hat') / 3.2,
+        coral: F.between('chords', a, b).length / span / 1.35,
+        lantern: F.voice ? mean('vocals.slow', a, b) / 0.4 : 0,
+        sail: (mean('other.slow', a, b) - 0.36) / 0.24,
+        fork: leaps / span,
+        plates: strikes('snare') / 2.2,
+        coil: held / span / 0.63
+      };
+      const type = Object.keys(signals).reduce((x, y) => (signals[x] >= signals[y] ? x : y));
+      const force = signals[type];
+      return force < 0.52 ? null : { type, force: Math.min(force, 1.65) };
+    });
     let lo = Infinity,
       hi = -Infinity,
       travel = 0,
@@ -75,6 +102,8 @@ Genepool.sound = (() => {
         ? ['kick', 'snare', 'hat'].reduce((n, key) => n + F.events(key).length, 0) / duration
         : 0;
     return {
+      buds,
+      timbre: mean('mix.centroid'),
       meter: meter(F),
       bars: F.events('downbeats').length,
       tempo: F.tempo || 0,

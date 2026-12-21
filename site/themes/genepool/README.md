@@ -39,6 +39,34 @@ Media Session and crossfades.
   Bookmarks are saved in this browser. Space, N, P, five-second left/right
   seeks, M and the volume keys use the station controls. F toggles full screen.
 
+## Reading a family
+
+A family shares a body plan, a resting pose and six attachment sites.
+They run along the spine, around the bell or shell, or out from the nucleus.
+The first sixth of the recording controls the first site, and so on.
+Each site grows its strongest feature, leaving quiet sites bare. A change
+in a single interval can replace that one branch. Strength sets size.
+Remixes inherit the trunk and pigments, then blend branch sizes with the
+parent's at corresponding sites.
+
+| Part | Signal within that sixth |
+| --- | --- |
+| Gas bladder | Sustained bass inflates three chambers |
+| Gill comb | Strength-weighted hi-hat rate adds lamellae |
+| Coral | Chord changes per second grow a branching crown |
+| Lantern | Sustained vocal level opens a luminous capsule |
+| Sail | Sustained accompaniment spreads a ribbed membrane |
+| Fork | Leaps of seven or more semitones split a feeler |
+| Plates | Strength-weighted snare rate forms overlapping armour |
+| Coil | Time in notes longer than 450 ms winds a spiral |
+
+The tonic's half of the circle of fifths and the mode choose a pair
+of palettes. A darker or brighter spectrum selects between them using
+55% accompaniment centroid and 45% mix centroid. The four pairs are
+Kelp and Pearl, Fjord and Ice, Clay and Rose, and Slate and Iris.
+The opener's key tints the interior. Chord changes stay within the
+chosen tissue and organ colours.
+
 ## What moves
 
 The bright strand shows the latest six codons folding into tissue. Each bead
