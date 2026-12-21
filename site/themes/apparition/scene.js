@@ -90,6 +90,9 @@ Apparition.scene = function (ctx, host, wheel, timeline) {
     uniform vec2 screen;
     uniform vec3 burst;
     uniform float time, flow, pixel, reduce, dust, dustSize, swirl, quietN;
+    uniform vec4 orbit;   // the swarm: ring centre x, y, its x radius, the swarm's screen angle (the planner's own)
+    uniform vec4 orbit2;  // the ring's y radius, share of members shown, on (0/1), arc the swarm spans (radians)
+    uniform vec3 swarmCol;
     uniform vec4 quiet[${QUIET}];
     varying vec4 vColor;
     varying float vUi;
@@ -119,6 +122,26 @@ Apparition.scene = function (ctx, host, wheel, timeline) {
       }
       return false;
     }
+    // a swarm member's place: its share of the arc and the ring's thickness come from its seed alone, with hashes that
+    // give the same answer in float32 and float64 (the CPU predicts where a member leaves from with the same numbers)
+    vec3 seeds(float s){
+      float u1 = fract(s*97.13);
+      float u2 = fract(u1*u1*317.9 + s*13.7);
+      float u3 = fract(u2*u1*211.3 + .71);
+      return vec3(u1, u2, u3);
+    }
+    // the ring hugs the object's box (a tall object, a tall ring); a member sits at its screen angle on it, with some
+    // thickness and lift; its lower half is the near side
+    vec2 swarmAt(float s, float th){
+      vec3 u = seeds(s);
+      float a = th + (u.x - .5)*orbit2.w;
+      vec2 d = vec2(cos(a), sin(a));
+      float r = 1./sqrt(d.x*d.x/(orbit.z*orbit.z) + d.y*d.y/(orbit2.x*orbit2.x));
+      float m = min(orbit.z, orbit2.x);
+      r += (u.y - .5)*.35*m;
+      return orbit.xy + d*r + vec2(0., (u.z - .5)*.22*m);
+    }
+    float frontOf(float s, float th){ return .5 + .5*sin(th + (seeds(s).x - .5)*orbit2.w); }
     void main(){
       float s = aT.w;
       vec2 L = drift(s);
@@ -132,7 +155,16 @@ Apparition.scene = function (ctx, host, wheel, timeline) {
       float alpha = dust*(.5+.8*h1(s+2.));
       float sz = dustSize*(.7+.6*h1(s+4.));
       float isDust = 1.;
-      if (reduce > .5) {
+      // a member of the swarm: an object bit waiting to be deposited (aFrom.z 2 once its deposit is scheduled, 3 before)
+      float member = aFrom.z > 1.5 && aTo.z >= 0. ? 1. : 0.;
+      if (member > .5 && orbit2.z > .5 && time < t0 && time < tr) {
+        float fr = frontOf(s, orbit.w);
+        pos = swarmAt(s, orbit.w);
+        c = mix(swarmCol*.85, vec3(1.), .06*fr);
+        alpha = step(h1(s+27.), orbit2.y)*(.25 + .5*fr);
+        sz = (1. + .9*fr)*(dustSize/1.25);
+        isDust = 1.;
+      } else if (reduce > .5) {
         // reduced motion: nothing flies; a bit fades in where it belongs and fades out where it was
         if (time >= tr) {
           float f = 1.-smoothstep(0.,.45,time-tr);
@@ -149,10 +181,16 @@ Apparition.scene = function (ctx, host, wheel, timeline) {
         float kd = 2.4;
         vec2 sc = aTo.xy + dir*sp*(1.-exp(-kd*u))/kd + vec2(0., 190.*u*u*h1(s+1.9));
         float back = smoothstep(.35, HOLD, u);
-        pos = mix(sc, L, back);
-        c = mix(aCol.rgb*1.15 + .15, loose, back);
-        alpha = mix(1., alpha, back);
-        sz = mix(size*1.2, sz, back);
+        // the afterglow: scattered matter settles as a faint cloud that keeps a hint of its colour and fades into the
+        // reservoir over two seconds, so the page is never an empty black between the blow-apart and the re-form
+        float glow = 1. - smoothstep(HOLD*.8, HOLD + 2.2, u);
+        float cloud = .5*glow*(.55 + .8*h1(s+2.));
+        // an object's bit goes back into the swarm, everything else into the reservoir
+        vec2 home = member > .5 && orbit2.z > .5 ? swarmAt(s, orbit.w) : L;
+        pos = mix(sc, home, back);
+        c = mix(aCol.rgb*1.15 + .15, mix(loose, aCol.rgb, .55*glow), back);
+        alpha = mix(1., max(alpha, cloud), back);
+        sz = mix(size*1.2, max(sz, mix(sz, max(1.6, size*.8), glow)), back);
         isDust = step(.999, back);
       } else if (time >= t0) {
         float e = clamp((time-t0)/max(t1-t0, 1e-3), 0., 1.);
@@ -165,15 +203,18 @@ Apparition.scene = function (ctx, host, wheel, timeline) {
           vec2 a = aFrom.z > .5 ? aFrom.xy : L;
           vec2 lin = mix(a, aTo.xy, k);
           // the flight streams along the curl field; its swirl grows with the mix level
-          vec2 sw = aFrom.z > .5 ? vec2(0.) : curl(lin*.0045 + vec2(flow*.2, s*5.3))*swirl;
+          // (a move of the interface, aFrom.z 1, is a straight slide; a deposit from the swarm curls like a flight from the
+          // reservoir)
+          vec2 sw = aFrom.z > .5 && aFrom.z < 1.5 ? vec2(0.) : curl(lin*.0045 + vec2(flow*.2, s*5.3))*swirl*(member > .5 ? .45 : 1.);
           pos = lin + sw*sin(3.14159*k);
           float arrive = smoothstep(.0, 1., k);
           float flare = 4.*e*(1.-e);
           // a drum-shell bit snaps white near the end of its flight; the accent is over before it locks
           float snap = shell*smoothstep(.5,.78,e)*(1.-smoothstep(.78,.98,e));
           c = mix(loose, aCol.rgb, arrive) + flare*.3*(1.-ui) + snap*.75;
-          alpha = mix(.35, 1., smoothstep(0.,.5,e));
-          sz = mix(dustSize*1.4, size, arrive)*(1.+.5*flare*(1.-aFrom.z)*(1.-ui) + .6*snap);
+          alpha = mix(.55, 1., smoothstep(0.,.5,e));
+          float straight = aFrom.z > .5 && aFrom.z < 1.5 ? 1. : 0.;
+          sz = mix(dustSize*1.4, size, arrive)*(1.+.5*flare*(1.-straight)*(1.-ui) + .6*snap);
         }
       }
       // loose matter keeps off the interface panels, and an object (formed or on its way) never shows through a panel;
@@ -281,6 +322,9 @@ Apparition.scene = function (ctx, host, wheel, timeline) {
           dustSize: { value: 1.25 },
           swirl: { value: 100 },
           quietN: { value: 0 },
+          orbit: { value: [0, 0, 1, 0] },
+          orbit2: { value: [0.4, 0, 0, 1.4] },
+          swarmCol: { value: [0.6, 0.6, 0.7] },
           quiet: { value: Array.from({ length: QUIET }, () => new T3.Vector4(0, 0, 0, 0)) }
         },
         depthTest: false,
@@ -299,15 +343,24 @@ Apparition.scene = function (ctx, host, wheel, timeline) {
     resize();
     layoutDirty = true;
   }
-  // the slow-frame budget: fewer bits on the same renderer (no new context, nothing to leak)
-  function shrink(n) {
+  // the pool replaced by a smaller one on the same renderer (no new context, nothing to leak)
+  function replacePool(n) {
     if (gpu) {
       geometry.dispose();
       pools(n);
       makeGeometry(ctx.libs().THREE);
     } else pools(n);
-    if (slug) track(ctx.S.bySlug[slug]);
     ui?.refresh();
+  }
+  // for tools and checks: shed now (the frame's own path waits for a blow-apart)
+  function shrink(n) {
+    replacePool(n);
+    if (slug) track(ctx.S.bySlug[slug]);
+  }
+  // the object-half size a pool of n bits would have (the same arithmetic as pools())
+  function halfFor(n) {
+    const ui0 = gpu ? Math.round(n * (innerWidth < 700 ? 0.5 : 0.48)) : 0;
+    return Math.floor((n - ui0) / 2);
   }
   function resize() {
     if (!canvas) return;
@@ -331,7 +384,7 @@ Apparition.scene = function (ctx, host, wheel, timeline) {
     to[i3 + 2] = kind;
     from[i3] = fromX;
     from[i3 + 1] = fromY;
-    from[i3 + 2] = hasFrom ? 1 : 0;
+    from[i3 + 2] = hasFrom === true ? 1 : hasFrom || 0; // 1 a straight slide, 2 a deposit leaving the swarm
     T[i4] = t0;
     T[i4 + 1] = t1;
     T[i4 + 2] = FAR;
@@ -404,6 +457,22 @@ Apparition.scene = function (ctx, host, wheel, timeline) {
       const t0 = quick ? now + 0.02 + j * 0.06 : now + delay + (y / innerHeight) * 0.55 + j * 0.3;
       const dur = reduced.matches ? 0.35 : quick ? 0.2 + 0.2 * rand01(s * 0.91 + 3.3) : 0.5 + 0.5 * rand01(s * 0.91 + 3.3);
       const w = d.w ? d.w[k] : 1;
+      const origin = d.spray && !reduced.matches ? (k === 0 || !c.origin ? (c.origin = swarmPoint()) : c.origin) : null;
+      if (d.spray && !reduced.matches && !origin && now - (c.waitFrom ??= now) < 2.5) {
+        // no swarm yet (just after a blow-apart): the column waits, and forms from the swarm once there is one
+        awaitingSwarm.add(c);
+        return;
+      }
+      if (origin) {
+        // deposited from the swarm: the bit leaves the swarm's place on its orbit and curls down to its spot
+        const st = now + delay * 0.2 + j * 0.35,
+          fl = 0.55 + 0.45 * rand01(s * 0.91 + 3.3);
+        const R0 = d.cols ? d.cols[k * 3] : r,
+          G0 = d.cols ? d.cols[k * 3 + 1] : gr,
+          B0 = d.cols ? d.cols[k * 3 + 2] : b;
+        form(s, x, y, -1, R0 * a * w, G0 * a * w, B0 * a * w, dot, st, st + fl, origin[0] + (rand01(s * 1.7) - 0.5) * 60, origin[1] + (rand01(s * 2.3) - 0.5) * 30, 2, false);
+        continue;
+      }
       const R = d.cols ? d.cols[k * 3] : r,
         G = d.cols ? d.cols[k * 3 + 1] : gr,
         B = d.cols ? d.cols[k * 3 + 2] : b;
@@ -526,6 +595,7 @@ Apparition.scene = function (ctx, host, wheel, timeline) {
   let blasts = 0;
   function blastUI(now) {
     blasts++;
+    uiReleasedAt = now;
     for (const c of cells.values())
       for (const s of c.slots) {
         letGo(s, now + rand01(s * 2.1) * 0.12);
@@ -546,6 +616,7 @@ Apparition.scene = function (ctx, host, wheel, timeline) {
     loading = false,
     token = 0,
     deckLast = 0,
+    wallLast = 0,
     wasPlaying = null,
     wasGallery = false,
     pendingBuild = 0,
@@ -566,18 +637,98 @@ Apparition.scene = function (ctx, host, wheel, timeline) {
     const bottom = state.hidden || ctx.hidden() || !deck.height ? h - 40 : deck.top - (phone ? 16 : 22);
     return { cx: w / 2, cy: (top + bottom) / 2, w: w * (state.hidden ? 0.8 : phone ? 0.86 : 0.7), h: Math.max(80, bottom - top) };
   }
-  function ensure(si) {
+  // the object of section si on its half, or null while its layout is still being prepared (the caller tries again)
+  function ensure(si, force) {
     const h = si % 2;
     let ob = halves[h];
     if (ob && ob.si === si) return ob;
-    const sec = plan.sections[si];
-    const built = OBJ().build(sec.object, H);
-    const lay = DRV().layout(F, plan, si, built);
+    const ready = prepare(si, H, force);
+    if (!ready) return null;
+    const { built, lay } = ready;
     ob = { si, h, base: uiN + h * H, lay, built, pR: 0, pS: lay.nR, rel: false, sx: new Float32Array(lay.n), sy: new Float32Array(lay.n), dot: 2, rgb: new Float32Array(lay.n * 3), box: null };
     halves[h] = ob;
+    // every slot of the half joins the swarm until it is deposited (the ones the object never uses keep circling)
+    for (let k = 0; k < H; k++) {
+      const i3 = (ob.base + k) * 3;
+      if (from[i3 + 2] < 1.5) from[i3 + 2] = 3;
+    }
+    touchRange(ob.base, ob.base + H);
     place(ob);
     return ob;
   }
+  // a section's object and lock schedule, by section and half-size, computed once and kept (a blow-apart, a browser
+  // visit or a seek inside the section re-forms from it). A Web Worker does the work, so no frame waits for it: the
+  // next section is asked for while this one plays, the slow-frame budget asks for its smaller size ahead, a seek asks for
+  // the section it lands in. Without a worker (a page opened from a file) it runs here, in idle time when it can.
+  const prepared = new Map(),
+    waiting = new Map();
+  let worker = null,
+    workerFailed = false,
+    workerSlug = null,
+    jobId = 0,
+    idleJob = 0;
+  function keep(key, value) {
+    prepared.set(key, value);
+    if (prepared.size > 5) prepared.delete(prepared.keys().next().value);
+  }
+  function startWorker() {
+    if (worker || workerFailed || !window.Worker) return worker;
+    try {
+      worker = new Worker('vis/apparition-worker.js');
+      worker.onmessage = (ev) => {
+        const m = ev.data,
+          w = waiting.get(m.id);
+        waiting.delete(m.id);
+        if (!w || disposed || w.plan !== plan) return;
+        if (m.error) return void (w.failed = true);
+        const lay = { ...m.lay, section: plan.sections[m.si] };
+        keep(m.si + '|' + m.h, { built: m.built, lay });
+      };
+      worker.onerror = () => {
+        workerFailed = true;
+        worker?.terminate();
+        worker = null;
+      };
+    } catch {
+      workerFailed = true;
+      worker = null;
+    }
+    return worker;
+  }
+  const asking = new Set();
+  function prepare(si, h, force) {
+    if (!plan || si >= plan.sections.length) return null;
+    const key = si + '|' + h;
+    if (prepared.has(key)) return prepared.get(key);
+    const run = () => {
+      const built = OBJ().build(plan.sections[si].object, h);
+      keep(key, { built, lay: DRV().layout(F, plan, si, built) });
+      return prepared.get(key);
+    };
+    // no feature file: nothing heavy to do (the clock layout), done at once
+    if (!F || force) return run();
+    if (startWorker()) {
+      if (!asking.has(key + '|' + slug)) {
+        asking.add(key + '|' + slug);
+        const id = ++jobId;
+        waiting.set(id, { plan });
+        const msg = { id, slug, meta: { slug, duration: F.duration }, si, h };
+        if (workerSlug !== slug) (msg.doc = F.doc), (workerSlug = slug);
+        worker.postMessage(msg);
+      }
+      return null;
+    }
+    if (!idleJob) {
+      const mine = plan,
+        go = () => {
+          idleJob = 0;
+          if (!disposed && plan === mine && !prepared.has(key)) run();
+        };
+      idleJob = window.requestIdleCallback ? requestIdleCallback(go, { timeout: 4000 }) : setTimeout(go, 200);
+    }
+    return null;
+  }
+  const prepareSoon = (si) => void prepare(si, H);
   function place(ob) {
     const st = (stage = stageBox());
     const { built, lay } = ob;
@@ -602,11 +753,74 @@ Apparition.scene = function (ctx, host, wheel, timeline) {
       ob.rgb[k * 3 + 2] = c[2];
     }
     ob.box = lay.n ? [x0, y0, x1, y1] : null;
+    ob.scale = scale;
   }
-  function putBit(ob, k, arrive, dur) {
+  // a deposit: the bit leaves the swarm from where the swarm will be at that moment (the orbit is a function of deck time,
+  // so the place is known ahead) and curls in to its target. Kicks and snares carry the white snap, over before the lock.
+  function putBit(ob, k, arrive, dur, deckAtArrival) {
     const slot = ob.base + k;
     const i = ob.lay.point[k];
-    form(slot, ob.sx[k], ob.sy[k], ob.built.shade[i], ob.rgb[k * 3], ob.rgb[k * 3 + 1], ob.rgb[k * 3 + 2], ob.dot, arrive - dur, arrive, 0, 0, false, k >= ob.lay.nR);
+    const kind = ob.lay.kind ? ob.lay.kind[k] : k >= ob.lay.nR ? 1 : 0;
+    const leave = deckAtArrival - dur,
+      from = activeFor(ob, leave);
+    const [fx, fy] = swarmXY(T[slot * 4 + 3], thetaFor(from, leave), ringFor(from));
+    form(slot, ob.sx[k], ob.sy[k], ob.built.shade[i], ob.rgb[k * 3], ob.rgb[k * 3 + 1], ob.rgb[k * 3 + 2], ob.dot, arrive - dur, arrive, fx, fy, 2, kind === 1 || kind === 2);
+    recent[recentAt++ % recent.length] = [arrive, ob.sx[k], ob.sy[k], kind];
+  }
+  // flight times by what deposited the bit: a kick peels off and lands fast, a hat drifts in; a build speeds them up
+  function flightOf(ob, k) {
+    if (reduced.matches) return 0.3;
+    const kind = ob.lay.kind ? ob.lay.kind[k] : 0,
+      r = rand01(k * 0.41);
+    const base = kind === 1 ? 0.28 + 0.12 * r : kind === 2 ? 0.38 + 0.15 * r : kind === 3 ? 0.75 + 0.35 * r : 0.55 + 0.5 * r;
+    const build = plan.sections[ob.si].label === 'build' ? 1 - 0.5 * (ob.pR / Math.max(1, ob.lay.n)) : 1;
+    return (base * build) / (0.55 + 0.9 * energy);
+  }
+  // the swarm. Its screen angle comes from the planner's track for the object (the same angle the targets were chosen
+  // round); its ring hugs that object's box at the scale the object is drawn. While paused it sways a little (bounded),
+  // and the sway is gone within a second of play, before any deposit leaves.
+  const orb = { cx: 0, cy: 0, rx: 1, ry: 1, theta: 0, drift: 0, pausedFor: 0 };
+  function ringFor(ob) {
+    const st = stage || stageBox(),
+      ring = DRV().ringOf(ob.built),
+      tilt = plan ? DRV().orbitAt(plan, ctx.deck.currentTime || 0).tilt : 0,
+      grow = 0.92 + 0.16 * energy,
+      b = ob.box || [st.cx - 50, st.cy - 50, st.cx + 50, st.cy + 50];
+    const cap = (v, m) => Math.min(m, v);
+    return { cx: (b[0] + b[2]) / 2, cy: (b[1] + b[3]) / 2, rx: cap(ring.rx * ob.scale * (1 + tilt) * grow, st.w * 0.5), ry: cap(ring.ry * ob.scale * (1 - tilt) * grow, st.h * 0.62) };
+  }
+  const thetaFor = (ob, deckT) => DRV().thetaAt(ob.lay, deckT) + orb.drift;
+  // the swarm as it is at deck time t: the track and ring of the object whose section holds t (a bit for the next section
+  // leaves from the swarm that is on screen, not from the next object's track before it begins)
+  function activeFor(ob, deckT) {
+    if (!plan) return ob;
+    const si = DRV().sectionAt(plan, deckT).i;
+    return halves.find((o) => o && o.si === si) || ob;
+  }
+  function swarmXY(seed, th, ring) {
+    const fr = (x) => x - Math.floor(x),
+      f = Math.fround;
+    const u1 = fr(f(seed * 97.13)),
+      u2 = fr(f(f(u1 * u1) * 317.9) + f(seed * 13.7)),
+      u3 = fr(f(f(u2 * u1) * 211.3) + 0.71);
+    const a = th + (u1 - 0.5) * arcNow,
+      dx = Math.cos(a),
+      dy = Math.sin(a);
+    const m = Math.min(ring.rx, ring.ry);
+    const r = 1 / Math.sqrt((dx * dx) / (ring.rx * ring.rx) + (dy * dy) / (ring.ry * ring.ry)) + (u2 - 0.5) * 0.35 * m;
+    return [ring.cx + dx * r, ring.cy + dy * r + (u3 - 0.5) * 0.22 * m];
+  }
+  const recent = new Array(600);
+  let recentAt = 0;
+  const awaitingSwarm = new Set();
+  const ARC = 1.9;
+  let arcNow = ARC,
+    hitTimes = null;
+  // the middle of the swarm on screen, when there is one (the tracker's columns are deposited from it)
+  function swarmPoint() {
+    const ob = halves.find((o) => o && !o.rel && o.si === objState.section);
+    if (!plan || state.gallery || reduced.matches || !ob) return null;
+    return swarmXY(0.5, thetaFor(ob, ctx.deck.currentTime || 0), ringFor(ob));
   }
   function freeObject(ob, now) {
     for (let k = 0; k < ob.lay.n; k++) letGo(ob.base + k, now + rand01(k * 0.7) * 0.2);
@@ -620,31 +834,44 @@ Apparition.scene = function (ctx, host, wheel, timeline) {
   }
   // put the object back as it stands at deck time t: everything locked by then forms, bottom to top
   function rebuild(t, now) {
-    if (!plan) return;
+    if (!plan) return true;
     const sec = DRV().sectionAt(plan, t);
-    for (const ob of halves) if (ob && ob.si !== sec.i && !ob.rel) freeObject(ob, now);
-    const ob = ensure(sec.i);
+    const ob = ensure(sec.i, now - rebuildAsked > 3);
+    if (!ob) return false;
+    for (const o of halves) if (o && o !== ob && !o.rel) freeObject(o, now);
     const [eR, eS] = DRV().lockedAt(ob.lay, t);
     const base = reduced.matches ? 0.05 : 0.1;
     for (let k = 0; k < eR; k++) {
-      const arrive = now + base + 0.9 + (k / Math.max(1, eR)) * 1.1 + rand01(k * 0.13) * 0.35;
-      putBit(ob, k, arrive, reduced.matches ? 0.3 : 0.6 + 0.5 * rand01(k * 0.29));
+      const arrive = now + base + 0.45 + (k / Math.max(1, eR)) * 1.1 + rand01(k * 0.13) * 0.35;
+      putBit(ob, k, arrive, reduced.matches ? 0.3 : 0.6 + 0.5 * rand01(k * 0.29), t + (arrive - now));
     }
-    for (let k = ob.lay.nR; k < eS; k++) putBit(ob, k, now + base + 0.9 + rand01(k * 0.17) * 1.2, 0.5);
+    for (let k = ob.lay.nR; k < eS; k++) {
+      const arrive = now + base + 0.45 + rand01(k * 0.17) * 1.2;
+      putBit(ob, k, arrive, 0.5, t + (arrive - now));
+    }
     ob.pR = eR;
     ob.pS = Math.max(ob.lay.nR, eS);
     objState.section = sec.i;
+    return true;
   }
+  let rebuildAsked = 0;
   function drive(deck, playing, now) {
     if (!plan || loading) return;
     if (state.gallery) return;
-    const seeked = Math.abs(deck - deckLast) > (playing ? 0.45 : 0.05);
+    // a seek is the deck moving further than the time that passed (or backwards). A slow or stalled frame is not a seek:
+    // treating it as one blew the object apart on every frame and it never built
+    const moved = deck - deckLast,
+      passed = playing && wallLast ? now - wallLast : 0;
+    const seeked = moved < -0.45 || moved > passed + (playing ? 0.45 : 0.05);
     deckLast = deck;
+    wallLast = now;
     if (pendingBuild) {
       if (now < pendingBuild) return;
-      pendingBuild = 0;
+      if (!rebuildAsked) rebuildAsked = now;
       layoutDirty = false;
-      rebuild(deck, now);
+      if (!rebuild(deck, now)) return; // its layout is still being prepared
+      pendingBuild = 0;
+      rebuildAsked = 0;
       return;
     }
     if (layoutDirty) {
@@ -654,6 +881,7 @@ Apparition.scene = function (ctx, host, wheel, timeline) {
     }
     if (seeked) {
       blastObjects(now);
+      prepare(DRV().sectionAt(plan, deck).i, H);
       return;
     }
     const sec = DRV().sectionAt(plan, deck);
@@ -661,6 +889,7 @@ Apparition.scene = function (ctx, host, wheel, timeline) {
       rebuild(deck, now);
       return;
     }
+    // the next section, asked for well ahead
     // sections end: release the finished object
     for (const ob of halves) if (ob && !ob.rel && ob.si !== sec.i && plan.sections[ob.si].end <= deck + 1e-3) freeObject(ob, now);
     if (!playing) return;
@@ -668,15 +897,21 @@ Apparition.scene = function (ctx, host, wheel, timeline) {
     for (const s of [sec.i, sec.i + 1]) {
       if (s >= plan.sections.length || plan.sections[s].t > head) continue;
       const ob = ensure(s);
+      if (!ob) continue;
       const [eR, eS] = DRV().lockedAt(ob.lay, head);
       for (let k = ob.pR; k < eR; k++) {
         const arrive = now + (ob.lay.lockT[k] - deck);
-        putBit(ob, k, Math.max(arrive, now + 0.2), (reduced.matches ? 0.3 : 0.5 + 0.55 * rand01(k * 0.41)) / (0.55 + 0.9 * energy));
+        const when = Math.max(arrive, now + 0.2);
+        putBit(ob, k, when, flightOf(ob, k), deck + (when - now));
       }
       ob.pR = Math.max(ob.pR, eR);
-      for (let k = ob.pS; k < eS; k++) putBit(ob, k, Math.max(now + (ob.lay.lockT[k] - deck), now + 0.1), 0.12 + 0.14 * rand01(k * 0.77));
+      for (let k = ob.pS; k < eS; k++) {
+        const when = Math.max(now + (ob.lay.lockT[k] - deck), now + 0.1);
+        putBit(ob, k, when, 0.12 + 0.14 * rand01(k * 0.77), deck + (when - now));
+      }
       ob.pS = Math.max(ob.pS, eS);
     }
+    if (plan.sections[sec.i + 1] && plan.sections[sec.i + 1].t - deck < 12) prepareSoon(sec.i + 1);
     const cur = halves.find((o) => o && o.si === sec.i);
     if (cur) {
       objState.section = sec.i;
@@ -695,9 +930,12 @@ Apparition.scene = function (ctx, host, wheel, timeline) {
     blastObjects(wall());
     plan = null;
     F = null;
+    prepared.clear();
+    asking.clear();
     const done = (f) => {
       if (mine !== token || disposed) return;
       F = f;
+      hitTimes = null;
       const dur = (ctx.deck && ctx.deck.duration) || t.duration || 180;
       plan = DRV().plan(F, { slug: t.slug, bpm: t.bpm, duration: F?.duration || dur });
       objState.section = -1;
@@ -715,28 +953,51 @@ Apparition.scene = function (ctx, host, wheel, timeline) {
   }
 
   // ---- the frame
+  const intervals = new Float32Array(90);
   let samples = 0,
-    totalDt = 0;
+    wantN = 0,
+    wantAt = 0,
+    uiReleasedAt = -1e9;
+  // the shed itself, done where nothing is formed: at the end of a blow-apart of the object AND the interface, just
+  // before both re-form, with the smaller object's layout already prepared (the renderer stays, the plan stays)
+  function shedNow(t) {
+    const n = wantN;
+    wantN = 0;
+    replacePool(n);
+    if (plan) pendingBuild = t + 0.05; // the object re-forms a few frames later, not in the frame that replaced the pool
+  }
+  // the smaller layout of the section on the stage, asked for before the shed needs it
+  function prepareFor(n) {
+    if (!plan) return true;
+    return !!prepare(DRV().sectionAt(plan, ctx.deck.currentTime || 0).i, halfFor(n));
+  }
   function frame(A, playing, now) {
     if (disposed || !to || !canvas) return;
     const t = wall();
-    const dt = Math.max(0, Math.min(0.12, last ? (now - last) / 1000 : 0.016));
+    const raw = last ? (now - last) / 1000 : 0;
+    const dt = Math.max(0, Math.min(0.12, last ? raw : 0.016));
     last = now;
-    // slow-frame budget (both renderers): if the last 75 frames averaged under 30 fps, shed a third of the bits. The
-    // frame that sheds draws nothing; the next one starts clean.
-    if (dt > 0) {
-      totalDt += dt;
-      if (++samples === 75) {
-        const slow = totalDt > 2.65;
-        samples = totalDt = 0;
-        const floor = gpu ? 8000 : 3000;
-        if (slow && N > floor) {
-          const was = playing;
-          shrink(Math.max(floor, Math.round(N * 0.64)));
-          wasPlaying = was;
-          return;
-        }
+    // slow-frame budget (both renderers): the median of the last 90 frame intervals (a lone stall does not move a
+    // median; a machine that is slow all the time does, however slow) over 33 ms means a third of the bits will go.
+    // Only frame intervals over a second (a hidden tab, a debugger) are left out. The bits are never pulled out from
+    // under a formed page: the shed waits for a blow-apart of the object and the interface together, at its end, with the
+    // smaller layout prepared; if none comes within 10 s, the page is blown apart once to make room.
+    if (raw > 0 && raw <= 1) {
+      intervals[samples++ % 90] = raw;
+      if (samples >= 90 && samples % 90 === 0 && !wantN) {
+        const sorted = Array.from(intervals).sort((a, b) => a - b),
+          floor = gpu ? 8000 : 3000;
+        if (sorted[45] > 0.033 && N > floor) (wantN = Math.max(floor, Math.round(N * 0.64))), (wantAt = t);
       }
+    }
+    if (wantN) {
+      const ready = prepareFor(wantN);
+      if (ready && t - wantAt > 10 && (!pendingBuild || state.gallery) && t >= uiHold) {
+        blastObjects(t);
+        blastUI(t);
+      }
+      const uiApart = t - uiReleasedAt < HOLD + 0.6 && t >= uiHold - 0.05;
+      if (ready && uiApart && (pendingBuild || state.gallery) && t >= pendingBuild - 0.05) shedNow(t);
     }
     const deck = ctx.deck.currentTime || 0;
     const live = A.loud || 0;
@@ -761,6 +1022,19 @@ Apparition.scene = function (ctx, host, wheel, timeline) {
       if (stage && Math.abs(stage.cy - st.cy) + Math.abs(stage.w - st.w) + Math.abs(stage.h - st.h) > 2) layoutDirty = true;
       drive(deck, playing, t);
     }
+    // tracker columns that waited for the swarm form as soon as it is there
+    if (awaitingSwarm.size && (swarmPoint() || awaitingSwarm.size > 0)) {
+      for (const c of awaitingSwarm) {
+        if (cells.get(c.key) !== c) {
+          awaitingSwarm.delete(c);
+          continue;
+        }
+        if (swarmPoint() || t - (c.waitFrom ?? t) >= 2.5) {
+          awaitingSwarm.delete(c);
+          formCell(c, c.d, t, 0, true, 0);
+        }
+      }
+    }
     if (gpu) {
       // the browser's loan of the object pool starts (or ends): the page is read again with the room it has now
       const lend = lending();
@@ -782,7 +1056,32 @@ Apparition.scene = function (ctx, host, wheel, timeline) {
       u.dust.value = (state.gallery ? 0.05 : 0.11) + 0.12 * energy;
       u.dustSize.value = N < 30000 ? 1.8 : 1.25;
       u.swirl.value = 90 * (0.5 + energy);
-      const q = state.ui ? quietRects : [];
+      // the swarm round the arena: centred on the object, its radius and how many members show follow the mix level, a
+      // build thickens it; paused, it keeps drifting slowly; reduced motion and the browser hide it
+      const ob = halves.find((o) => o && !o.rel && o.si === objState.section) || halves.find((o) => o && !o.rel);
+      const swarmOn = !!(plan && !state.gallery && !reduced.matches && ob);
+      // paused, the swarm sways within a quarter turn; playing, the sway decays to nothing in about a second
+      if (!playing) (orb.pausedFor += dt), (orb.drift = 0.35 * Math.sin(orb.pausedFor * 0.6));
+      else (orb.pausedFor = 0), (orb.drift *= Math.exp(-dt * 4));
+      if (swarmOn) {
+        const ring = ringFor(ob),
+          ease = Math.min(1, dt * 3);
+        for (const k of ['cx', 'cy', 'rx', 'ry']) orb[k] = orb[k] > 1 ? orb[k] + (ring[k] - orb[k]) * ease : ring[k];
+        orb.theta = thetaFor(ob, deck);
+        const sec = plan.sections[objState.section] || plan.sections[0];
+        const build = sec.label === 'build' ? Math.min(1, Math.max(0, (deck - sec.t) / Math.max(1, sec.end - sec.t))) : 0;
+        u.orbit.value = [orb.cx, orb.cy, orb.rx, orb.theta];
+        arcNow = ARC + 0.8 * build;
+        u.orbit2.value = [orb.ry, Math.min(0.06, (0.012 + 0.03 * energy + 0.03 * build) * (playing ? 1 : 0.6)), 1, arcNow];
+        let rr = 0,
+          gg = 0,
+          bb = 0;
+        const m = Math.min(ob.lay.n, 400);
+        for (let k = 0; k < m; k++) (rr += ob.rgb[k * 3]), (gg += ob.rgb[k * 3 + 1]), (bb += ob.rgb[k * 3 + 2]);
+        if (m) u.swarmCol.value = [rr / m, gg / m, bb / m];
+      } else u.orbit2.value = [orb.ry, 0, 0, ARC];
+      // while the page is blown apart there are no panels to keep the cloud out of
+      const q = state.ui && t >= uiHold ? quietRects : [];
       u.quietN.value = Math.min(QUIET, q.length);
       for (let i = 0; i < QUIET; i++) {
         const r = q[i];
@@ -895,6 +1194,10 @@ Apparition.scene = function (ctx, host, wheel, timeline) {
     // the theme is going away: every listener, the renderer and its context, the layer
     release() {
       disposed = true;
+      if (idleJob) (window.cancelIdleCallback ? cancelIdleCallback(idleJob) : clearTimeout(idleJob)), (idleJob = 0);
+      worker?.terminate();
+      worker = null;
+      waiting.clear();
       release();
       cells.clear();
       short.clear();
@@ -932,6 +1235,27 @@ Apparition.scene = function (ctx, host, wheel, timeline) {
       }
     },
     blastUI: () => blastUI(wall()),
+    // the middle of the swarm on screen, when there is one (the tracker is deposited from it)
+    swarmPoint,
+    // the last hit at or before deck time t (a kick or snare that sounds; on a beatless song, a melody note): the tracker
+    // fills in up to the playhead's place at that moment
+    lastHit(t) {
+      if (!plan) return t;
+      if (!hitTimes) {
+        hitTimes = plan.pulse
+          ? plan.drums.filter((e) => (e[2] === 1 || e[2] === 2) && (!F || F.at('mix.level', e[0]) >= 0.12)).map((e) => e[0])
+          : (F ? F.events('notes').map((n) => n.t) : []);
+      }
+      if (!hitTimes.length) return t;
+      let lo = 0,
+        hi = hitTimes.length;
+      while (lo < hi) {
+        const mid = (lo + hi) >> 1;
+        if (hitTimes[mid] <= t) lo = mid + 1;
+        else hi = mid;
+      }
+      return lo ? hitTimes[lo - 1] : 0;
+    },
     holding: () => wall() < uiHold || pendingBuild > 0,
     inspect() {
       let formed = 0,
@@ -973,6 +1297,18 @@ Apparition.scene = function (ctx, host, wheel, timeline) {
       get F() {
         return F;
       },
+      // for the proof harnesses: bits locked now in the object on the stage, the swarm, the latest deposits
+      locked: () => {
+        const ob = halves.find((o) => o && !o.rel && o.si === objState.section);
+        return ob ? [DRV().lockedAt(ob.lay, ctx.deck.currentTime || 0)[0], ob.lay.n, ob.si] : [0, 0, -1];
+      },
+      swarm: () => ({ ...orb }),
+      budget: () => ({ particles: N, wantN, uiReleasedAt, pendingBuild }),
+      // for the proof harnesses: as if the budget had just judged the frames too slow
+      wantShed: (n) => ((wantN = n), (wantAt = wall())),
+      jobs: () => ({ worker: !!worker, failed: workerFailed, waiting: waiting.size, asking: [...asking], prepared: [...prepared.keys()] }),
+      deposits: (since) => recent.filter((r) => r && r[0] >= since && r[0] <= wall()),
+      wall,
       free: (lane = 0) => {
         const L = lanes[lane],
           t = wall();

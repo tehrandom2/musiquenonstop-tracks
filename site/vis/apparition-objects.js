@@ -6,7 +6,7 @@
 //   O.names                       every object name
 //   O.tags(name)                  {heavy, bright, round, tall} each 0..1
 //   O.build(name, n)              {pos: Float32Array(3n) x right, y up, z toward the viewer, shade: Float32Array(n),
-//                                  w, h, depth}  sorted by y ascending; back-facing points are dropped; same input, same output
+//                                  part: Uint8Array(n) which of the object's parts each point is on, w, h, depth}  sorted by y ascending; back-facing points are dropped; same input, same output
 globalThis.NOBODY_VIS = globalThis.NOBODY_VIS || {};
 NOBODY_VIS.apparitionObjects = (() => {
   const { sin, cos, PI, sqrt, max, min, abs, hypot } = Math,
@@ -697,6 +697,7 @@ NOBODY_VIS.apparitionObjects = (() => {
     };
     const pos = new Float32Array(n * 3),
       nor = new Float32Array(n * 3),
+      partOf = new Uint8Array(n),
       out = new Float32Array(6);
     let have = 0,
       guard = 0;
@@ -710,6 +711,7 @@ NOBODY_VIS.apparitionObjects = (() => {
       if (N[2] < -0.12) continue;
       pos.set(P, have * 3);
       nor.set(N, have * 3);
+      partOf[have] = min(255, idx);
       have++;
     }
     // bounds, then order by height with a little jitter so layers have grain
@@ -728,11 +730,12 @@ NOBODY_VIS.apparitionObjects = (() => {
       z1 = max(z1, pos[i * 3 + 2]);
     }
     const order = Array.from({ length: have }, (_, i) => i).sort((a, b) => pos[a * 3 + 1] + (rand() - 0.5) * 0.012 - (pos[b * 3 + 1] + (rand() - 0.5) * 0.012));
-    const res = { pos: new Float32Array(have * 3), shade: new Float32Array(have), n: have, w: x1 - x0, h: y1 - y0, depth: z1 - z0 };
+    const res = { pos: new Float32Array(have * 3), shade: new Float32Array(have), part: new Uint8Array(have), n: have, w: x1 - x0, h: y1 - y0, depth: z1 - z0 };
     order.forEach((src, i) => {
       res.pos[i * 3] = pos[src * 3] - (x0 + x1) / 2;
       res.pos[i * 3 + 1] = pos[src * 3 + 1] - (y0 + y1) / 2;
       res.pos[i * 3 + 2] = pos[src * 3 + 2] - (z0 + z1) / 2;
+      res.part[i] = partOf[src];
       const d = nor[src * 3] * light[0] + nor[src * 3 + 1] * light[1] + nor[src * 3 + 2] * light[2];
       res.shade[i] = 0.3 + 0.7 * max(0, d) + 0.15 * max(0, 1 - abs(nor[src * 3 + 2]) * 2);
     });

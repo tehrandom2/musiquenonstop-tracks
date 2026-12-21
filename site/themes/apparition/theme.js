@@ -389,29 +389,38 @@ NOBODY.themes.apparition = (() => {
           r = b.canvas.getBoundingClientRect(),
           j = wheel.getBoundingClientRect();
         if (r.width && b.profile) {
+          // the tracker is a field of dots, at rest too: each column a stack of separate dots (they read as a bar, and up
+          // close as dots). The played part fills in on the music: it reaches the playhead's place at the last hit (a kick
+          // or snare; on a beatless song a melody note), so columns fill in bursts on the beat, each one deposited from the
+          // swarm. The playhead is a bright cluster of dots.
           const stepX = r.width < 550 ? 3 : 4,
             headX = r.width * (b.pos / (b.duration || 1)),
-            col = Math.floor(headX / stepX);
+            hit = b.duration ? Math.min(b.pos, field.lastHit(b.pos)) : b.pos,
+            fillX = r.width * (hit / (b.duration || 1)),
+            col = Math.floor(fillX / stepX),
+            gap = Math.max(h.step * 1.5, 2.25);
           const sig = [r.left | 0, r.top | 0, r.width | 0, r.height | 0, b.version, col, h.pitch].join();
           if (sig !== waves.sig) {
             const list = [];
             for (let x = 0; x < r.width; x += stepX) {
               const level = b.profile[Math.floor((x * b.bars) / r.width)];
               const size = Math.max(2, r.height * level * 0.89),
-                played = x <= headX,
+                played = x <= fillX,
                 px = h.snap(r.left + x + 1, 0)[0],
                 pts = [];
-              for (let y = r.top + (r.height - size) / 2; y <= r.top + (r.height + size) / 2; y += h.step) pts.push(px, h.snap(0, y)[1]);
-              list.push({ key: 'w|' + (x / stepX) + '|' + Math.round(size) + '|' + +played + '|' + h.pitch, pts: Float32Array.from(pts), rgb: played ? [0.62, 1, 0.88, 0.95] : [0.47, 0.5, 0.56, 0.9], ver: 0, size: h.size });
+              for (let y = r.top + (r.height - size) / 2; y <= r.top + (r.height + size) / 2 + 0.01; y += gap) pts.push(px, h.snap(0, y)[1]);
+              list.push({ key: 'w|' + x / stepX + '|' + Math.round(size) + '|' + +played + '|' + h.pitch, pts: Float32Array.from(pts), rgb: played ? [0.62, 1, 0.88, 0.95] : [0.47, 0.5, 0.56, 0.8], ver: 0, size: h.size * 0.85, spray: played });
             }
             waves = { sig, list };
           }
           out.push(...waves.list);
-          // the playhead is one set of bits that is handed along the bar
+          // the playhead: a bright cluster (a small disc of dots) on a sparse line, handed along the bar
           const hx = h.snap(r.left + headX, 0)[0],
+            cy = r.top + r.height / 2,
             pts = [];
-          for (let y = r.top; y <= r.bottom; y += h.step) pts.push(hx, h.snap(0, y)[1], hx + h.pitch / h.dpr, h.snap(0, y)[1]);
-          out.push({ key: 'head', pts: Float32Array.from(pts), rgb: [0.94, 1, 0.98, 1], ver: Math.round(hx * h.dpr), size: h.size });
+          for (let y = r.top; y <= r.bottom; y += gap) pts.push(hx, h.snap(0, y)[1]);
+          for (let dy = -3; dy <= 3; dy += 1.5) for (let dx = -3; dx <= 3; dx += 1.5) if (dx * dx + dy * dy <= 10) pts.push(...h.snapTo(hx + dx, cy + dy, 2));
+          out.push({ key: 'head', pts: Float32Array.from(pts), rgb: [0.94, 1, 0.98, 1], ver: Math.round(hx * h.dpr), size: h.size * 1.1 });
         }
         if (j.width) {
           const cx = j.x + j.width / 2,

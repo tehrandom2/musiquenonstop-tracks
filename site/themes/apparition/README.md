@@ -43,15 +43,24 @@ transparent, for hit testing, keyboard, focus rings and screen readers. The wave
 the object come from the theme and have a reserve of their own in the pool. While the browser is up no object is built,
 and its half of the pool is lent to the page.
 
-`vis/apparition-drive.js` turns the per-track feature file (`docs/features-format.md`) into a lock schedule. Progress
-is the section's accumulated activity: melody notes, bass energy and harmony on a track with a pulse; melody and harmony
-alone on a beatless one (pulse under 0.35); nothing at all while the mix is silent, so silence holds. Drum onsets snap a
-shell whose white accent is over before the bit locks; `bass.slow` sets how solid the layer is; the chord sets the colour;
-the object completes exactly at its section's end. A locked bit never moves, resizes or changes colour. Loose matter
-streams along a curl-noise field whose speed follows `mix.level`. Play, pause, seeking and the browser switch blow
-everything apart and re-form it. Reduced motion fades in place, nothing flies (Canvas 2D too). Without WebGL the objects
+`vis/apparition-drive.js` turns the per-track feature file (`docs/features-format.md`) into deposits (v2.1, the reveal,
+`docs/apparition-v2.md`), planned in a Web Worker (`vis/apparition-worker.js`) so no frame waits for them. A swarm of the
+object's own waiting bits orbits it on a ring that hugs its box: one lap per two bars (nine seconds beatless), exactly,
+faster and thicker in a build, slower and thinner in silence, reversed at each phrase boundary, sized by the mix level.
+Within a lap it lingers where the next deposits wait. It carries straight on across section boundaries. As it passes,
+bits peel off and curl in near its angle: a kick is a large burst, a snare a medium one, a hat a fine trickle, and the
+melody and harmony (and bass on a track with a pulse) a steady trickle. Nothing deposits in silence (the mix level at the
+deposit's own moment). The object grows as a few separate pieces, one or two at a time, from
+blue-noise seeds; the silhouette is held back until 70% of the kept dots are in (the order is `revealOrder`, one
+function). Kicks and snares snap white before they lock; `bass.slow` sets
+how solid the object is on a track with a pulse; the chord sets the colour; the object completes at its section's end and
+then releases back into the swarm. A locked bit never moves, resizes or changes colour. Loose matter streams along a curl-noise field whose speed
+follows `mix.level`. The tracker is a field of dots at all times; its played part fills in on kicks and snares, each column deposited from the
+swarm, and the playhead is a bright cluster. Play, pause, seeking and the browser switch blow
+everything apart and re-form it; the blown-apart matter settles as a faint afterglow cloud, never a black frame. Reduced motion fades in place, nothing flies (Canvas 2D too). Without WebGL the objects
 draw on Canvas 2D, batched by colour, the page keeps plain type, and the slow-frame budget sheds bits on both renderers
-(on WebGL without making a new renderer). Disposal removes every listener, disposes geometry, material and renderer and
+(on WebGL without making a new renderer), judging the median frame interval, and only at the end of a blow-apart of the
+object and the interface together, with the smaller layout prepared ahead, so it never blanks a formed page. A frame gap is not a seek. A section's layout is computed once and reused. Disposal removes every listener, disposes geometry, material and renderer and
 releases the WebGL context. Without a feature file the objects follow the section clock and the live analyser sets the
 drift speed. Development: `?features=<base url>` reads `<base>/<slug>/features.json`, honoured only when the page is
 served from localhost or 127.0.0.1; `tools/apparition-clip.mjs` makes a clip with the feature curves under it,
