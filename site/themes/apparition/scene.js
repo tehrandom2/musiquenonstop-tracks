@@ -1,9 +1,8 @@
 // APPARITION v2: one pool of bits. Every dot on the page is a slot in the same buffer: the objects the song builds, the
 // letters, frames, fills, covers and controls of the interface, and the loose matter they are made from. A slot has a home
 // in the reservoir (a curl-noise drift whose speed follows the mix), a target, and three times: when it leaves, when it
-// locks, when it lets go. Flight, lock and scatter are all computed in the vertex shader from those, so the CPU only writes
-// a slot when its target changes. A locked bit is exactly still: its position, size and colour never change again until
-// it is released. No pulse, no wiggle, no bob.
+// lands, when it lets go. Object bits land in a cloud. A single musical coordinate per half brings them home once,
+// then their position, size and colour are frozen until release. The CPU writes a slot only when its target changes.
 window.Apparition = window.Apparition || {};
 Apparition.scene = function (ctx, host, wheel, timeline) {
   'use strict';
@@ -34,7 +33,8 @@ Apparition.scene = function (ctx, host, wheel, timeline) {
     uiN = 0,
     xN = 0,
     H = 0;
-  let to, from, T, col, attrs, tint;
+  let to, from, T, col, attrs, tint, landing;
+  const settle = [0, 0];
   let dirty = null;
   const touchRange = (a, b) => {
     const k = a < uiN ? 0 : 1;
@@ -57,6 +57,7 @@ Apparition.scene = function (ctx, host, wheel, timeline) {
     uiN = gpu ? Math.round(n * (phone ? 0.5 : 0.48)) : 0;
     xN = Math.round(uiN * (phone ? 0.14 : 0.1));
     H = Math.floor((N - uiN) / 2);
+    landing = new Float32Array(N * 3);
     to = new Float32Array(N * 3);
     from = new Float32Array(N * 3);
     T = new Float32Array(N * 4);
@@ -87,7 +88,7 @@ Apparition.scene = function (ctx, host, wheel, timeline) {
   const vertex = `
     attribute vec3 aTo, aFrom;
     attribute vec4 aT, aCol;
-    uniform vec2 screen;
+    uniform vec2 screen, settle;
     uniform vec3 burst;
     uniform float time, flow, pixel, reduce, dust, dustSize, swirl, quietN;
     uniform vec4 orbit;   // the swarm: ring centre x, y, its x radius, the swarm's screen angle (the planner's own)
@@ -157,6 +158,14 @@ Apparition.scene = function (ctx, host, wheel, timeline) {
       float isDust = 1.;
       // a member of the swarm: an object bit waiting to be deposited (aFrom.z 2 once its deposit is scheduled, 3 before)
       float member = aFrom.z > 1.5 && aTo.z >= 0. ? 1. : 0.;
+      // The position attribute holds the cloud landing and the half index. Flight, rest and release
+      // share one destination, including a pause or seek before the object has taken shape.
+      vec2 target = aTo.xy;
+      if (member > .5) {
+        float f = position.z < .5 ? settle.x : settle.y;
+        if (reduce > .5) f = step(s, f);
+        if (f < 1.) target = mix(position.xy, target, f);
+      }
       if (member > .5 && orbit2.z > .5 && time < t0 && time < tr) {
         float fr = frontOf(s, orbit.w);
         pos = swarmAt(s, orbit.w);
@@ -168,18 +177,18 @@ Apparition.scene = function (ctx, host, wheel, timeline) {
         // reduced motion: nothing flies; a bit fades in where it belongs and fades out where it was
         if (time >= tr) {
           float f = 1.-smoothstep(0.,.45,time-tr);
-          if (f > 0.) { pos = aTo.xy; c = aCol.rgb; alpha = f; sz = size; isDust = 0.; }
+          if (f > 0.) { pos = target; c = aCol.rgb; alpha = f; sz = size; isDust = 0.; }
         } else if (time >= t0) {
-          pos = aTo.xy; c = aCol.rgb; alpha = smoothstep(t0, t0+.4, time); sz = size; isDust = 0.;
+          pos = target; c = aCol.rgb; alpha = smoothstep(t0, t0+.4, time); sz = size; isDust = 0.;
         }
       } else if (time >= tr) {
         float u = time - tr;
-        vec2 d = aTo.xy - burst.xy;
+        vec2 d = target - burst.xy;
         float ang = h1(s+3.1)*6.2832;
         vec2 dir = normalize(d + vec2(1e-3) + 90.*vec2(cos(ang), sin(ang)));
         float sp = (260. + 820.*h1(s+5.2)) * burst.z;
         float kd = 2.4;
-        vec2 sc = aTo.xy + dir*sp*(1.-exp(-kd*u))/kd + vec2(0., 190.*u*u*h1(s+1.9));
+        vec2 sc = target + dir*sp*(1.-exp(-kd*u))/kd + vec2(0., 190.*u*u*h1(s+1.9));
         float back = smoothstep(.35, HOLD, u);
         // the afterglow: scattered matter settles as a faint cloud that keeps a hint of its colour and fades into the
         // reservoir over two seconds, so the page is never an empty black between the blow-apart and the re-form
@@ -197,11 +206,11 @@ Apparition.scene = function (ctx, host, wheel, timeline) {
         isDust = 0.;
         if (e >= 1.) {
           // locked: exactly where it belongs, its own size and colour, nothing else
-          pos = aTo.xy; c = aCol.rgb; alpha = 1.; sz = size;
+          pos = target; c = aCol.rgb; alpha = 1.; sz = size;
         } else {
           float k = 1.-pow(1.-e, 3.);
           vec2 a = aFrom.z > .5 ? aFrom.xy : L;
-          vec2 lin = mix(a, aTo.xy, k);
+          vec2 lin = mix(a, target, k);
           // the flight streams along the curl field; its swirl grows with the mix level
           // (a move of the interface, aFrom.z 1, is a straight slide; a deposit from the swarm curls like a flight from the
           // reservoir)
@@ -247,8 +256,7 @@ Apparition.scene = function (ctx, host, wheel, timeline) {
   }
   function makeGeometry(T3) {
     geometry = new T3.BufferGeometry();
-    geometry.setAttribute('position', new T3.BufferAttribute(new Float32Array(N * 3), 3));
-    attrs = [attribute('aTo', to, 3), attribute('aFrom', from, 3), attribute('aT', T, 4), attribute('aCol', col, 4)];
+    attrs = [attribute('position', landing, 3), attribute('aTo', to, 3), attribute('aFrom', from, 3), attribute('aT', T, 4), attribute('aCol', col, 4)];
     geometry.setDrawRange(0, N);
     if (cloud) cloud.geometry = geometry;
     else {
@@ -313,6 +321,7 @@ Apparition.scene = function (ctx, host, wheel, timeline) {
         fragmentShader: fragment,
         uniforms: {
           screen: { value: [1, 1] },
+          settle: { value: settle },
           burst: { value: [0, 0, 1] },
           time: { value: 0 },
           flow: { value: 0 },
@@ -653,6 +662,8 @@ Apparition.scene = function (ctx, host, wheel, timeline) {
       if (from[i3 + 2] < 1.5) from[i3 + 2] = 3;
     }
     touchRange(ob.base, ob.base + H);
+    ob.settleAt = settlement(lay);
+    settle[h] = ob.settleAt(ctx.deck.currentTime || 0);
     place(ob);
     return ob;
   }
@@ -729,6 +740,44 @@ Apparition.scene = function (ctx, host, wheel, timeline) {
     return null;
   }
   const prepareSoon = (si) => void prepare(si, H);
+  // Smooth the landed fraction in deck time. Only the original lock schedule contributes, never
+  // the lookahead cursor. Skip silent intervals, and finish by the last sounding deposit. Sampling
+  // the same curve on a seek or rebuild gives the same positions without storing frame history.
+  function settlement(lay) {
+    const { lockT, n, section } = lay;
+    if (!n) return () => 0;
+    const rate = F?.rate || 50,
+      last = Math.ceil((lockT[n - 1] - section.t) * rate),
+      curve = new Float32Array(last + 1);
+    let k = 0,
+      progress = 0;
+    const audible = (t) => !F?.has('mix.level') || F.at('mix.level', t) >= 0.12;
+    for (let i = 0; i <= last; i++) {
+      const t = section.t + i / rate;
+      while (k < n && lockT[k] <= t) k++;
+      if (i === last) progress = 1;
+      else if (audible(t) && audible(t - 1 / rate)) {
+        progress += (k / n - progress) / Math.max(1, Math.min(0.24 * rate, last - i + 1));
+      }
+      curve[i] = Math.max(0, Math.min(1, (progress - 0.45) / 0.42));
+    }
+    // A large late payment can otherwise finish the entire collapse in one frame. Reserve
+    // a second of sounding time for a full traversal, working back from the last landing.
+    let x = 1;
+    for (let i = last; i >= 0; i--) {
+      const t = section.t + i / rate;
+      x = Math.max(x, curve[i]);
+      curve[i] = 1 - (1 - x * x * (3 - 2 * x)) ** 2;
+      if (audible(t) && audible(t - 1 / rate)) x -= 1 / rate;
+    }
+    return (t) => {
+      if (t < lockT[0]) return 0;
+      if (t >= lockT[n - 1]) return 1;
+      const u = Math.max(0, (t - section.t) * rate),
+        i = Math.floor(u);
+      return curve[i] + (curve[i + 1] - curve[i]) * (u - i);
+    };
+  }
   function place(ob) {
     const st = (stage = stageBox());
     const { built, lay } = ob;
@@ -754,11 +803,48 @@ Apparition.scene = function (ctx, host, wheel, timeline) {
     }
     ob.box = lay.n ? [x0, y0, x1, y1] : null;
     ob.scale = scale;
+    const sec = lay.section;
+    const pulse = F?.pulse ?? 0.5;
+    const notes = F ? F.events('notes').length / Math.max(1, F.duration) : 1;
+    // The same song keeps its winding numbers. The tempo sets the lobes and the
+    // melody's note density sets how often the ribbon crosses itself.
+    ob.folds = Math.max(2, Math.min(7, Math.round((F?.tempo || 0) / 28)));
+    ob.turns = Math.min(4, 1 + Math.floor(notes));
+    if (plan.beatless && ob.folds === ob.turns) ob.folds++;
+    ob.phase = (Math.PI * plan.tonic) / 6;
+    // Alternate the viewing axis with winding parity. Brighter sections open the folds.
+    const cross = ob.turns % 2;
+    const roll = cross * Math.PI * (notes + plan.tonic / 12);
+    ob.cos = Math.cos(roll);
+    ob.sin = Math.sin(roll);
+    ob.turn = F?.key?.mode === 'minor' ? -1 : 1;
+    ob.pinch = 0.92 * pulse;
+    ob.twist = 0.35 + 1.4 * sec.bright;
+    const open = Math.max(0, Math.min(1, 5 * (sec.bright - 0.4)));
+    ob.tilt = Math.cos(ob.phase + sec.bright * 2.5 - (cross * open * Math.PI) / 2);
+    ob.diffusion = 0.035 + 0.18 * (1 - pulse) + 0.06 * sec.bright;
+    ob.rx = st.w * (0.23 + 0.17 * sec.mixLevel);
+    ob.ry = st.h * (0.30 + 0.16 * sec.mixLevel);
+    ob.frame = ob.box && [Math.min(x0, st.cx - ob.rx), Math.min(y0, st.cy - ob.ry), Math.max(x1, st.cx + ob.rx), Math.max(y1, st.cy + ob.ry)];
   }
   // a deposit: the bit leaves the swarm from where the swarm will be at that moment (the orbit is a function of deck time,
   // so the place is known ahead) and curls in to its target. Kicks and snares carry the white snap, over before the lock.
   function putBit(ob, k, arrive, dur, deckAtArrival) {
     const slot = ob.base + k;
+    // Use the unprojected musical phase, before the planner fits the ring to a target.
+    // Pulse bunches matter along the ribbon. Brightness twists its front and back apart.
+    const j = slot * 3,
+      seed = T[slot * 4 + 3],
+      z = seed - 0.5;
+    const bearing = DRV().orbitAt(plan, ob.lay.lockT[k]).phase + (rand01(seed * 19) - 0.5) * 2.4;
+    const angle = bearing + (ob.pinch / ob.folds) * Math.sin(ob.folds * bearing + ob.phase);
+    const fold = ob.folds * angle + ob.phase + ob.turn * z * ob.twist;
+    const spin = angle * ob.turns + ob.phase + z * 0.35;
+    const x = 0.57 * Math.cos(spin) + 0.34 * Math.cos(fold);
+    const y = 0.52 * Math.sin(spin) * ob.tilt + 0.4 * Math.sin(fold) * ob.turn;
+    landing[j] = stage.cx + ob.rx * (x * ob.cos - y * ob.sin + ob.diffusion * (rand01(seed * 43) - 0.5));
+    landing[j + 1] = stage.cy + ob.ry * (x * ob.sin + y * ob.cos + ob.diffusion * (rand01(seed * 71) - 0.5));
+    landing[j + 2] = ob.h;
     const i = ob.lay.point[k];
     const kind = ob.lay.kind ? ob.lay.kind[k] : k >= ob.lay.nR ? 1 : 0;
     const leave = deckAtArrival - dur,
@@ -787,9 +873,26 @@ Apparition.scene = function (ctx, host, wheel, timeline) {
       grow = 0.92 + 0.16 * energy,
       b = ob.box || [st.cx - 50, st.cy - 50, st.cx + 50, st.cy + 50];
     const cap = (v, m) => Math.min(m, v);
-    return { cx: (b[0] + b[2]) / 2, cy: (b[1] + b[3]) / 2, rx: cap(ring.rx * ob.scale * (1 + tilt) * grow, st.w * 0.5), ry: cap(ring.ry * ob.scale * (1 - tilt) * grow, st.h * 0.62) };
+    const f = settle[ob.h];
+    const rx = 1.24 * ob.rx * (1 - f) + ring.rx * ob.scale * f;
+    const ry = 1.24 * ob.ry * (1 - f) + ring.ry * ob.scale * f;
+    return {
+      cx: st.cx * (1 - f) + ((b[0] + b[2]) / 2) * f,
+      cy: st.cy * (1 - f) + ((b[1] + b[3]) / 2) * f,
+      rx: cap(rx * (1 + tilt) * grow, st.w * 0.5),
+      ry: cap(ry * (1 - tilt) * grow, st.h * 0.62)
+    };
   }
-  const thetaFor = (ob, deckT) => DRV().thetaAt(ob.lay, deckT) + orb.drift;
+  function thetaFor(ob, deckT) {
+    const angle = DRV().thetaAt(ob.lay, deckT) + orb.drift;
+    // A section can end between 20 Hz samples. Ease out that residual over the last
+    // fraction of a second so the swarm and its flight origins meet the next cloud exactly.
+    const end = ob.lay.section.end,
+      next = halves[1 - ob.h];
+    if (deckT <= end - 0.35 || next?.si !== ob.si + 1) return angle;
+    const f = Math.min(1, 1 - (end - deckT) / 0.35);
+    return angle + (next.lay.theta[0] - DRV().thetaAt(ob.lay, end)) * f * f * (3 - 2 * f);
+  }
   // the swarm as it is at deck time t: the track and ring of the object whose section holds t (a bit for the next section
   // leaves from the swarm that is on screen, not from the next object's track before it begins)
   function activeFor(ob, deckT) {
@@ -832,7 +935,7 @@ Apparition.scene = function (ctx, host, wheel, timeline) {
     pendingBuild = now + (reduced.matches ? 0.5 : HOLD);
     touchRange(uiN, N);
   }
-  // put the object back as it stands at deck time t: everything locked by then forms, bottom to top
+  // Put the object back at deck time t, with the scatter it had then.
   function rebuild(t, now) {
     if (!plan) return true;
     const sec = DRV().sectionAt(plan, t);
@@ -1021,6 +1124,8 @@ Apparition.scene = function (ctx, host, wheel, timeline) {
       const st = stageBox();
       if (stage && Math.abs(stage.cy - st.cy) + Math.abs(stage.w - st.w) + Math.abs(stage.h - st.h) > 2) layoutDirty = true;
       drive(deck, playing, t);
+      // Leave the releasing half at its last position through the blow-apart.
+      for (const ob of halves) if (ob && !ob.rel) settle[ob.h] = ob.settleAt(deck);
     }
     // tracker columns that waited for the swarm form as soon as it is there
     if (awaitingSwarm.size && (swarmPoint() || awaitingSwarm.size > 0)) {
@@ -1122,21 +1227,25 @@ Apparition.scene = function (ctx, host, wheel, timeline) {
       const seed = T[i4 + 3];
       const lx = rand01(seed * 50 + 1) * w + Math.sin(flow * 0.3 + seed * 90) * 90,
         ly = rand01(seed * 50 + 2) * h + Math.cos(flow * 0.27 + seed * 70) * 90;
+      const f = settle[landing[i3 + 2]];
+      const mix = still ? (f >= seed ? 1 : 0) : f;
+      const tx = landing[i3] * (1 - mix) + to[i3] * mix;
+      const ty = landing[i3 + 1] * (1 - mix) + to[i3 + 1] * mix;
       let x, y, a;
       if (tr < FAR && t >= tr) {
         const u = t - tr;
         if (still) {
           a = 1 - Math.min(1, u / 0.45);
-          x = to[i3];
-          y = to[i3 + 1];
+          x = tx;
+          y = ty;
         } else if (u > HOLD) a = 0;
         else {
           const ang = rand01(seed * 3.1) * 6.28,
             sp = 260 + 820 * rand01(seed * 5.2),
             k = (1 - Math.exp(-2.4 * u)) / 2.4;
           const b = Math.min(1, Math.max(0, (u - 0.35) / (HOLD - 0.35)));
-          const sx = to[i3] + Math.cos(ang) * sp * k,
-            sy = to[i3 + 1] + Math.sin(ang) * sp * k + 190 * u * u;
+          const sx = tx + Math.cos(ang) * sp * k,
+            sy = ty + Math.sin(ang) * sp * k + 190 * u * u;
           // the scatter eases back into the reservoir: exactly the loose position once it is over
           x = sx + (lx - sx) * b;
           y = sy + (ly - sy) * b;
@@ -1150,12 +1259,12 @@ Apparition.scene = function (ctx, host, wheel, timeline) {
         const e = Math.min(1, (t - t0) / Math.max(1e-3, t1 - t0)),
           k = 1 - (1 - e) ** 3;
         if (still) {
-          x = to[i3];
-          y = to[i3 + 1];
+          x = tx;
+          y = ty;
           a = e;
         } else {
-          x = lx + (to[i3] - lx) * k;
-          y = ly + (to[i3 + 1] - ly) * k;
+          x = lx + (tx - lx) * k;
+          y = ly + (ty - ly) * k;
           a = 0.4 + 0.6 * e;
         }
       } else {
@@ -1218,7 +1327,7 @@ Apparition.scene = function (ctx, host, wheel, timeline) {
     objectBox() {
       if (state.gallery || state.hidden || !plan) return null;
       const ob = halves.find((o) => o && !o.rel && o.si === objState.section);
-      return ob?.box || null;
+      return ob?.frame || null;
     },
     destinations() {},
     hover() {},

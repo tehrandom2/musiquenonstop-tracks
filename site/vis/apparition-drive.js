@@ -442,154 +442,42 @@ NOBODY_VIS.apparitionDrive = (() => {
   //                                     are in
   //   waiting(outlineNow)               Float32Array(32): how much is left by angle (bin b covers -pi + b * 2pi/32), so
   //                                     the swarm lingers where the next deposits are
-  // This one (loop 2): the interior grows as scattered clumps, one or two pieces at a time near the swarm, each from its
-  // seed outwards; the outline last.
+  // Position now hides the shape. Draw from the facing sectors at every depth so that when the cloud
+  // condenses the interior resolves across the volume. Keep the same wait rule and separate rim budget.
   function revealOrder(built, keep, isEdge, sec) {
-    const n = built.n,
-      { clump, dist, angle, seedAngle, seedXY, seeds } = shapeOf(built);
-    const C = seeds,
-      pool = Array.from({ length: C }, () => []),
-      rim = [];
-    const off = (a, b) => Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b)));
-    for (let k = 0; k < n; k++) {
+    const { angle } = shapeOf(built);
+    const bin = (a) => floor(((a + Math.PI) * 16) / Math.PI) & 31;
+    const body = Array.from({ length: 32 }, () => []),
+      rim = Array.from({ length: 32 }, () => []);
+    const inside = new Float32Array(32),
+      outside = new Float32Array(32);
+    // Incremental shuffle within each sector. A burst need not trace the mesh in construction order.
+    for (let k = 0; k < built.n; k++) {
       if (!keep[k]) continue;
-      if (isEdge[k]) rim.push(k);
-      else if (clump[k] >= 0) pool[clump[k]].push(k);
+      const b = bin(angle[k]),
+        q = (isEdge[k] ? rim : body)[b];
+      const j = (Math.imul(k + 31 + sec.i * 977, 2246822519) >>> 0) % (q.length + 1);
+      q.push(k);
+      q[q.length - 1] = q[j];
+      q[j] = k;
+      (isEdge[k] ? outside : inside)[b]++;
     }
-    const jit = new Float32Array(n);
-    for (let k = 0; k < n; k++) if (keep[k]) jit[k] = 1 + 0.15 * (((Math.imul(k + sec.i * 977 + 13, 2654435761) >>> 0) % 10007) / 10007);
-    for (const q of pool) q.sort((a, b) => dist[b] * jit[b] - dist[a] * jit[a]);
-    for (let k = 0; k < n; k++) {
-      if (!keep[k] || isEdge[k] || clump[k] >= 0) continue;
-      // a band point over the cap: it waits at the far end of the clump whose seed is nearest it in angle
-      let best = 0,
-        bd = Infinity;
-      for (let c = 0; c < C; c++) {
-        const d = off(angle[k], seedAngle[c]);
-        if (d < bd) (bd = d), (best = c);
-      }
-      pool[best].unshift(k);
-    }
-    // where each clump's remaining points lie round the centre (16 bins), kept up to date as points are taken
-    const AB = 16,
-      abin = (a) => (((floor(((a + Math.PI) / (2 * Math.PI)) * AB) % AB) + AB) % AB),
-      binMid = Float32Array.from({ length: AB }, (_, b) => -Math.PI + ((b + 0.5) / AB) * 2 * Math.PI),
-      spread = Array.from({ length: C }, () => new Float32Array(AB));
-    for (let c = 0; c < C; c++) for (const k of pool[c]) spread[c][abin(angle[k])]++;
-    // how far, on average, a clump's remaining points are from the swarm's angle
-    const away = (c, theta) => {
-      let sum = 0,
-        cnt = 0;
-      for (let b = 0; b < AB; b++) if (spread[c][b]) (sum += spread[c][b] * off(binMid[b], theta)), (cnt += spread[c][b]);
-      return cnt ? sum / cnt : Infinity;
-    };
-    const started = new Uint8Array(C);
-    let current = -1,
-      salt = 0,
-      c = -1;
-    // how far a clump's seed is from every clump already started (a new piece opens away from the others)
-    const apart = (c) => {
-      let m = Infinity;
-      for (let o = 0; o < C; o++) if (started[o]) m = Math.min(m, Math.hypot(seedXY[c * 2] - seedXY[o * 2], seedXY[c * 2 + 1] - seedXY[o * 2 + 1]));
-      return m === Infinity ? 1 : m;
-    };
-    const openNow = () => {
-      let n2 = 0;
-      for (let c = 0; c < C; c++) if (started[c] && pool[c].length) n2++;
-      return n2;
-    };
-    // the clump to deposit into. Pieces grow one or two at a time: an open clump near the swarm takes the deposit; a new
-    // clump opens only when none of the open ones is near the swarm (or a snare asks for a new region and fewer than three
-    // are open), and it opens as far as it can from the pieces already there. Always near the swarm's angle, widening
-    // only when nothing is left there.
-    const chooseClump = (theta, kind, salt) => {
-      const wantNew = kind === 2 && openNow() < 3;
-      for (let w = 0.61; w <= Math.PI + 0.3; w += 0.26) {
-        let best = -1,
-          score = Infinity;
-        for (let c = 0; c < C; c++) {
-          if (!pool[c].length || !started[c] || wantNew) continue;
-          const d = away(c, theta);
-          if (d > w) continue;
-          const sc = d + (c === current ? -0.2 : 0);
-          if (sc < score) (score = sc), (best = c);
-        }
-        if (best >= 0) return best;
-        // no open piece near the swarm: a new one opens near it rather than a far piece taking the deposit
-        if (openNow() < 4 || wantNew || w <= 0.9) {
-          for (let c = 0; c < C; c++) {
-            if (!pool[c].length || started[c]) continue;
-            const d = away(c, theta);
-            if (d > w) continue;
-            const rnd = ((Math.imul((c + 1) * 40503 + salt * 2654435761 + sec.i * 977, 2246822519) >>> 0) % 10007) / 10007;
-            const sc = d - 1.2 * apart(c) + 0.2 * rnd;
-            if (sc < score) (score = sc), (best = c);
-          }
-          if (best >= 0) return best;
+    const take = (buckets, counts, theta, strict) => {
+      const centre = bin(theta);
+      for (let i = 0; i < (strict ? 17 : 32); i++) {
+        const b = (centre + (i % 2 ? (i + 1) / 2 : -i / 2)) & 31;
+        if (counts[b]) {
+          counts[b]--;
+          return buckets[b].pop();
         }
       }
-      // nothing near: the nearest clump with anything left
-      let best = -1,
-        bd = Infinity;
-      for (let c = 0; c < C; c++) if (pool[c].length && away(c, theta) < bd) (bd = away(c, theta)), (best = c);
-      return best;
+      return strict ? -2 : -1;
     };
-    // what is left by angle, for the swarm's lingering (32 bins)
-    const TB = 32,
-      tbin = (a) => (((floor(((a + Math.PI) / (2 * Math.PI)) * TB) % TB) + TB) % TB),
-      remI = new Float32Array(TB),
-      remR = new Float32Array(TB);
-    for (let c = 0; c < C; c++) for (const k of pool[c]) remI[tbin(angle[k])]++;
-    for (const k of rim) remR[tbin(angle[k])]++;
-    const interior = (theta, kind, q, strict) => {
-      // a hat sprinkles: each of its dots may land in a different clump near the swarm
-      if (q === 0 || c < 0 || !pool[c].length || kind === 3) c = chooseClump(theta, q === 0 ? kind : kind === 3 ? 3 : 0, salt++);
-      if (c < 0) return -1;
-      // the clump grows from its seed outwards, leaning towards the swarm: of the next 64 points out from the seed, the
-      // one nearest the swarm's angle
-      const pl = pool[c],
-        lo = Math.max(0, pl.length - 64);
-      let bi = pl.length - 1,
-        bd = Infinity;
-      for (let j = pl.length - 1; j >= lo; j--) {
-        const d = off(angle[pl[j]], theta);
-        if (d < bd) (bd = d), (bi = j);
-      }
-      if (strict && bd > Math.PI / 2) return -2;
-      const k = pl[bi];
-      pl[bi] = pl[pl.length - 1];
-      pl.pop();
-      spread[c][abin(angle[k])]--;
-      remI[tbin(angle[k])]--;
-      started[c] = 1;
-      if (kind === 0) current = c;
-      return k;
+    return {
+      interior: (theta, kind, q, strict) => take(body, inside, theta, strict),
+      outline: (theta, strict) => take(rim, outside, theta, strict),
+      waiting: (outlineNow) => (outlineNow ? outside : inside)
     };
-    // the outline in 64 angle buckets, each in a shuffled order; a pick takes from the bucket nearest the swarm
-    const RB = 64,
-      rims = Array.from({ length: RB }, () => []);
-    const bucket = (a) => (((floor(((a + Math.PI) / (2 * Math.PI)) * RB) % RB) + RB) % RB);
-    const jitOf = (k) => (Math.imul(k + 31, 2246822519) >>> 0) / 4294967296;
-    for (const k of rim) rims[bucket(angle[k])].push(k);
-    for (const r of rims) r.sort((a, b) => jitOf(a) - jitOf(b));
-    const outline = (theta, strict) => {
-      const b0 = bucket(theta);
-      for (let r = 0; r <= RB / 2; r++) {
-        // the same wait as the inside: nothing of the outline within a quarter turn of the swarm
-        if (strict && r > RB / 4) return -2;
-        for (const sg of r ? [1, -1] : [1]) {
-          const q = rims[(b0 + sg * r + RB) % RB];
-          if (q.length) {
-            const k = q.pop();
-            remR[tbin(angle[k])]--;
-            return k;
-          }
-        }
-      }
-      return -1;
-    };
-    const waiting = (outlineNow) => Float32Array.from(outlineNow ? remR : remI, (v) => max(0, v));
-    return { interior, outline, waiting };
   }
 
   // the deposits of one section's object, in time order
