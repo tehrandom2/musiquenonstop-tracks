@@ -433,7 +433,11 @@ Apparition.library = function ({ c, field, mount, listen, button, cover, node, i
     if (drawerEl.hidden) return;
     const y = queueList.scrollTop;
     queueList.replaceChildren();
-    queueList.append(node('p', 'ap-mode', 'Up next: ' + c.mode().label));
+    const mode = c.mode(),
+      modeLine = node('p', 'ap-mode', 'Up next: ' + mode.label);
+    // Inside an album or a collection, one tap goes back to the random radio.
+    if (mode.mode !== 'radio') modeLine.append(' ', button(null, 'Back to radio', () => c.radio(), 'Back to radio'));
+    queueList.append(modeLine);
     if (!selected.size) queueList.append(node('p', 'ap-empty', 'Add tracks with + or drag through the map.'));
     let rotation = false;
     for (const s of c.queueList().slice(0, selected.size + 12)) {

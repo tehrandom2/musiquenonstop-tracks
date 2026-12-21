@@ -290,18 +290,15 @@ Genepool.menagerie = ({ c, body, head, node, btn, art, listen, close }) => {
       );
     render();
   }
-  // Prefer station context when play installs it. For builds that
-  // only set context on deep links, wrap the remaining tracks here.
+  // A creature picked in the menagerie plays that one song, then the random
+  // radio (owner rule 12-20): only an album or collection track list plays
+  // on in order. Its collection never comes with it, so no B-sides follow.
   function pick(t) {
     const item = visible.find((o) => o.t === t);
     const box = item.button.getBoundingClientRect();
     const stage = document.querySelector('.gp-ocean');
-    const album = c.albumOf(t);
-    const previous = c.S.context;
     close();
-    if (album?.collection && c.playFromCollection) c.playFromCollection(album.collection, t.slug);
-    else if (album && c.playFromAlbum) c.playFromAlbum(album.slug, t.slug);
-    else c.play(t.slug);
+    c.play(t.slug);
     if (!reduced.matches) {
       const rect = stage.getBoundingClientRect();
       const x = box.left + box.width / 2 - rect.left - rect.width / 2,
@@ -314,22 +311,6 @@ Genepool.menagerie = ({ c, body, head, node, btn, art, listen, close }) => {
         { duration: 490, easing: 'ease-out' }
       );
     }
-    if (c.playFromAlbum || c.S.context !== previous) return;
-    if (album) {
-      const start = album.tracks.indexOf(t.slug);
-      const run = album.tracks
-        .slice(start + 1)
-        .concat(album.tracks.slice(0, start))
-        .filter(c.inRotation);
-      c.S.context = {
-        kind: 'album',
-        slug: t.slug,
-        album: album.slug,
-        label: (album.title || album.slug) + ', in its order',
-        run: [t.slug, ...run]
-      };
-      c.S.queue = run.concat(c.queueList().filter((slug) => !run.includes(slug)));
-    } else c.S.context = null;
   }
   function show(item) {
     target = item;
@@ -948,7 +929,10 @@ Genepool.tree = ({ c, mount, node, btn, listen, art, nav, queue }) => {
         body.append(row(t));
       }
     } else body.append(node('p', '', 'Swipe a track or press + to queue it here.'));
-    body.append(node('h4', '', c.mode ? 'Up next · ' + c.mode().label : 'Station rotation'));
+    const mode = c.mode ? c.mode() : null,
+      upNext = node('h4', '', mode ? 'Up next · ' + mode.label : 'Station rotation');
+    if (mode && mode.mode !== 'radio') upNext.append(' ', btn(null, 'Back to radio', () => c.radio(), 'Back to radio'));
+    body.append(upNext);
     for (const slug of c.rotationList().slice(0, 30)) body.append(row(track(slug)));
   }
   const pool = Genepool.menagerie({ c, body, head, node, btn, art, listen, close });

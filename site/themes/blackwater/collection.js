@@ -63,6 +63,10 @@ Blackwater.collection = ({ c, node, btn, image, icon, mount, listen }) => {
     btn(null, 'Clear picks', () => c.clear(), 'Clear picks'),
     btn('close', 'Close queue', () => showQueue(false))
   );
+  // Inside an album or a collection the mode says so; one tap goes back to the random radio.
+  const toRadio = btn(null, 'Back to radio', () => c.radio(), 'Back to radio');
+  toRadio.classList.add('bw-radio');
+  queueHead.children[1].after(toRadio);
   drawer.append(queueHead, run);
   let albums = [],
     entries = [],
@@ -267,8 +271,10 @@ Blackwater.collection = ({ c, node, btn, image, icon, mount, listen }) => {
     if (drawer.hidden) return;
     const x = run.scrollLeft;
     run.replaceChildren();
-    queueHead.querySelector('.bw-mode').textContent = c.mode().label;
-    queueHead.children[2].hidden = !picks.size;
+    const mode = c.mode();
+    queueHead.querySelector('.bw-mode').textContent = mode.label;
+    toRadio.hidden = mode.mode === 'radio';
+    queueHead.children[3].hidden = !picks.size;
     for (const [i, slug] of list.entries()) {
       const t = c.S.bySlug[slug];
       if (!t) continue;

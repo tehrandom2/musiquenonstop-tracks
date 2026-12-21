@@ -94,7 +94,7 @@
   }
   function themeNames() { const g = themeGroups(); return g.now.concat(g.last); }
   function themeCtx() {
-    return { el: el, glass: glass, power: power, S: S, get deck() { return deck; }, V: V, A: A, T: T, fmt: fmt, phone: phone, cols: cols, content: content,
+    return { el: el, glass: glass, power: power, S: S, get deck() { return heardDeck(); }, V: V, A: A, T: T, fmt: fmt, phone: phone, cols: cols, content: content,
       libs: function () { return NOBODY.libs || null; }, wantsTower: function () { return S.state === 'dead' || !!S.idle; }, print: T.print,
       // the actions (design 12.0, the interface hooks, issue #53): each is the station's own function, so a theme that owns the
       // browsing paradigm asks for the same things the keys and the commands do, and the log narrates them the same way
@@ -371,12 +371,15 @@
   const RESUME_KEY = 'nobody.resume', RESUME_DAYS = 7;
   function resumeSave() {
     if (!S.onAir || !S.current || S.state !== 'playing' && S.state !== 'paused') return;
-    try { localStorage.setItem(RESUME_KEY, JSON.stringify({ slug: S.current, t: +(deck.currentTime || 0).toFixed(1), run: S.run ? S.run.ctx : null, at: Date.now() })); } catch (e) {}
+    try { localStorage.setItem(RESUME_KEY, JSON.stringify({ v: 2, slug: S.current, t: +(heardDeck().currentTime || 0).toFixed(1), run: S.run ? S.run.ctx : null, at: Date.now() })); } catch (e) {}
   }
   function resumeRead() {
     try {
       const v = JSON.parse(localStorage.getItem(RESUME_KEY) || 'null');
       if (!v || typeof v.slug !== 'string' || !S.bySlug[v.slug] || !(Date.now() - v.at < RESUME_DAYS * 864e5) || !(v.t >= 5)) return null;
+      // before v2 a creature clicked in GENEPOOL's menagerie started its whole collection (B-sides and all) and the resume kept
+      // that run: a record from then plays on in the radio, and a B-side from it is not resumed
+      if (v.v !== 2) v.run = null;
       if (!v.run && !inRotation(v.slug)) return null;
       return v;
     } catch (e) { return null; }
@@ -388,20 +391,24 @@
      view plays that album in its order from there. COLLECTION: a track started inside a collection view plays the collection's albums
      in order from there. at the end of either the radio takes over, and says so. the listener's picks always play first.
      S.run is { kind, title, list, left, pos } while a run is on, null for the radio; S.mode is what the Up Next lines show */
-  function runOf(ctx) {
+  // B-sides: an album run plays the album's own track list, B-sides included (the listener is in that list); a collection run
+  // plays its albums in order but takes a B-side only from the album the listener started in, never one of the other albums
+  function runOf(ctx, slug) {
     if (!ctx) return null;
     if (ctx.album && S.albumBySlug[ctx.album]) { const a = S.albumBySlug[ctx.album]; return { kind: 'album', title: albumTitle(a), list: a.tracks.slice(), ctx: { album: a.slug } }; }
     if (ctx.collection) {
-      const list = [].concat.apply([], S.albums.filter(function (a) { return a.collection === ctx.collection; }).map(function (a) { return a.tracks; }));
+      const home = albumOf(slug);
+      const list = [].concat.apply([], S.albums.filter(function (a) { return a.collection === ctx.collection; }).map(function (a) { return a === home ? a.tracks : a.tracks.filter(inRotation); }));
       if (list.length) return { kind: 'collection', title: ctx.collection, list: list, ctx: { collection: ctx.collection } };
     }
     return null;
   }
   // set the run (or the radio) for a track about to play: the run's rest goes after the listener's picks, the old run's rest goes away
   function startRun(ctx, slug) {
-    const r = runOf(ctx), i = r ? r.list.indexOf(slug) : -1;
+    const r = runOf(ctx, slug), i = r ? r.list.indexOf(slug) : -1;
     const old = S.run ? S.run.left : [];
-    S.queue = S.queue.filter(function (x) { return x !== slug && (S.picks.indexOf(x) >= 0 || !inRotation(x) || old.indexOf(x) < 0); });
+    // the old run's rest goes, B-sides too (they came with the run); the listener's picks and the audition session stay
+    S.queue = S.queue.filter(function (x) { return x !== slug && (S.picks.indexOf(x) >= 0 || inSession(x) || old.indexOf(x) < 0); });
     if (i < 0) { S.run = null; return; }
     r.pos = i + 1;
     const keep = S.queue.filter(function (x) { return S.picks.indexOf(x) >= 0 || !inRotation(x); });
@@ -942,8 +949,9 @@
   }
   // both decks carry the listeners; only the one on air is heard from (the other is loading, or fading out)
   decks.forEach(function (d) {
-    d.addEventListener('ended', function () { if (d !== deck) return; S.state = 'ended'; next(); });
+    d.addEventListener('ended', function () { if (XF.fade && XF.fade.from === d) { endFade(); return; } if (d !== deck) return; S.state = 'ended'; next(); });
     d.addEventListener('timeupdate', function () {
+      if (XF.fade && XF.fade.held && d === XF.fade.from) { drawProgress(); return; }
       if (d !== deck || (S.state !== 'playing' && S.state !== 'paused')) return;
       if (Date.now() - (S.resumeSaved || 0) > 5000) { S.resumeSaved = Date.now(); resumeSave(); }
       drawProgress();
@@ -954,7 +962,7 @@
     ['play', 'pause'].forEach(function (ev) { d.addEventListener(ev, function () { if (d === deck && 'mediaSession' in navigator) navigator.mediaSession.playbackState = d.paused ? 'paused' : 'playing'; }); });
   });
   function drawProgress() {
-    const d = deck.duration || (S.bySlug[S.current] || {}).duration || 0, c = deck.currentTime || 0;
+    const h = heardDeck(), d = h.duration || (S.bySlug[S.current] || {}).duration || 0, c = h.currentTime || 0;
     TH().progress(el.progress, el.hdrBar, c, d, phone(), S.view, content());
     carProgress(c, d);
     if (S.view !== 'home') el.hdrTime.textContent = fmt(c) + ' / ' + fmt(d);
@@ -1014,20 +1022,20 @@
   // the lock screen's scrubber: where the deck on air is, at most once a second unless something moved it
   function positionState(now) {
     if (!('mediaSession' in navigator) || !navigator.mediaSession.setPositionState) return;
-    const d = deck.duration;
+    const h = heardDeck(), d = h.duration;
     if (!d || !isFinite(d) || (!now && performance.now() - (S.posAt || 0) < 1000)) return;
     S.posAt = performance.now();
-    try { navigator.mediaSession.setPositionState({ duration: d, position: Math.min(d, deck.currentTime || 0), playbackRate: deck.playbackRate || 1 }); } catch (e) {}
+    try { navigator.mediaSession.setPositionState({ duration: d, position: Math.min(d, h.currentTime || 0), playbackRate: h.playbackRate || 1 }); } catch (e) {}
   }
 
   /* ---------------- continuity (issue #87): the crossfade, the gapless join, next up ---------------- */
-  // XF.secs is the crossfade in seconds: `crossfade` in config.js (4 by default), then this browser's `xfade <s>`, then ?xfade= for
+  // XF.secs is the crossfade in seconds: `crossfade` in config.js (0, gapless, by default), then this browser's `xfade <s>`, then ?xfade= for
   // one visit; 0 is a gapless join (a 50 ms equal-power cross, so the join does not click). once the track on air is past half way
   // or within 30 s of its end, the next one in the queue loads into the deck off air; XF.secs before the end it starts there at
   // gain 0 and the two channel gains cross (cos and sin, synth.js), then the decks swap ids. a jump by hand (next, prev, a play,
   // an album) never crosses: it tunes as it always did. no preload, so no crossfade, on a reduced-data connection (saveData), and
   // none from a file URL or without the audio graph, where the gains do not exist: the track ends and the next one tunes.
-  const XF = { secs: 4, armed: null, timer: 0, fade: null };
+  const XF = { secs: 0, armed: null, timer: 0, fade: null };
   (function () {
     let v = CFG.crossfade;
     try { const k = localStorage.getItem('nobody.xfade'); if (k != null && k !== '') v = k; } catch (e) {}
@@ -1067,21 +1075,29 @@
     const p = to.play();
     if (p && p.catch) p.catch(function () { if (deck === to && to.paused) { cutFade(); tuneTo(slug); } });
     SY.crossfade(from, to, secs);
-    from.id = 'deckB'; to.id = 'deck'; deck = to;
-    XF.fade = { from: from, to: to, slug: slug, secs: secs, timer: setTimeout(endFade, secs * 1000 + 150) };
-    glide(slug, secs);
+    deck = to;
+    // the picture stays on the ending song until its last sound (owner, 12-20): in a real crossfade the next track is heard
+    // under it, but the theme, the title, the progress and the #deck id move only when the old deck has ended (heardDeck)
+    const held = secs > 0.3;
+    XF.fade = { from: from, to: to, slug: slug, secs: secs, held: held, timer: setTimeout(endFade, secs * 1000 + 150) };
+    if (!held) { from.id = 'deckB'; to.id = 'deck'; glide(slug, secs); }
   }
+  // the deck whose song is the one on screen: the one fading out while a crossfade holds the picture, else the one on air
+  function heardDeck() { return XF.fade && XF.fade.held ? XF.fade.from : deck; }
+  // a held crossfade lets go: the faded-in track takes the screen (#deck id, title, theme) with the short gapless move
+  function release(f) { if (!f.held) return; f.held = false; f.from.id = 'deckB'; f.to.id = 'deck'; glide(f.slug, 0.05); }
   // the fade ran its course: the old deck stops and lets go of its file
   function endFade() {
     const f = XF.fade; if (!f) return;
     XF.fade = null; clearTimeout(f.timer);
     f.from.pause(); SY.level(f.from, 0);
     f.from.removeAttribute('src'); f.from.load();
+    release(f);
   }
   // a jump, a pause or a stop: the deck on air is the only one heard, at full channel gain, at once
   function cutFade() {
     clearTimeout(XF.timer); XF.timer = 0;
-    if (XF.fade) { const f = XF.fade; XF.fade = null; clearTimeout(f.timer); f.from.pause(); f.from.removeAttribute('src'); f.from.load(); }
+    if (XF.fade) { const f = XF.fade; XF.fade = null; clearTimeout(f.timer); f.from.pause(); f.from.removeAttribute('src'); f.from.load(); release(f); }
     const o = offAir(); if (!o.paused) o.pause();
     if (SY.chans) { SY.level(deck, 1); SY.level(o, 0); }
   }
@@ -1132,6 +1148,7 @@
       if (info.album) el.nextUp.appendChild(span('  ' + info.album + ' ' + info.n + '/' + info.of, 'mid'));
     }
     if (info || S.onAir) el.nextUp.appendChild(span((info ? '   ' : '') + '[' + S.mode.label + ']', 'mid mode'));
+    if (S.run && S.onAir) { const b = document.createElement('button'); b.className = 'bare to-radio'; b.textContent = '[back to radio]'; b.title = 'Leave ' + S.run.title + ' and play the random radio'; b.addEventListener('click', function () { st.radio(); }); el.nextUp.appendChild(span(' ')); el.nextUp.appendChild(b); }
     el.nextUp.hidden = !info && !S.onAir;
     const th = TH(); if (th && th.nextUp) th.nextUp(info);
   }
@@ -1846,7 +1863,12 @@
     if (hl && hl !== S.current && hl !== S.inspect) { inspect(hl); return; }
     S.storyOpen = S.storyOpen === false; tellStory();
   };
-  st.radio = function () { S.run = null; S.queue = keepers(); topUp(); T.print('radio. random, nobody stops.'); markRows(); };
+  st.radio = function () {
+    const old = S.run ? S.run.left : [];
+    S.run = null;
+    S.queue = S.queue.filter(function (s) { return S.picks.indexOf(s) >= 0 || inSession(s) || (!inRotation(s) && old.indexOf(s) < 0); });
+    topUp(); T.print('radio. random, nobody stops.'); S.nextUpKey = null; markRows();
+  };
   st.queueList = function () {
     if (!S.queue.length) { T.print('queue empty. it refills itself. nobody stops.', 'mid'); return; }
     T.print('queue (' + modeInfo().label + '): ' + S.queue.slice(0, 6).join(', ') + (S.queue.length > 6 ? ' +' + (S.queue.length - 6) : ''));
@@ -3152,7 +3174,7 @@
   function loop(now) {
     requestAnimationFrame(loop);
     // the numbers are read every frame (the city reads them too); the card is drawn only when it is on screen
-    if (S.onAir) A.update(now, deck);
+    if (S.onAir) A.update(now, heardDeck());
     if (S.onAir && S.view === 'home' && !el.spectrum.hidden && TH()) TH().frame(A, S, now);
     if (CAR.on && S.onAir && !CAR.more) carDraw();
     if (A.ghost && !S.ghostNoted && S.onAir && !FILE && SY.ctx) { S.ghostNoted = true; T.print('analyser: no signal in the graph. guessing, and saying so.', 'amber'); }
