@@ -290,9 +290,9 @@ Genepool.menagerie = ({ c, body, head, node, btn, art, listen, close }) => {
       );
     render();
   }
-  // A creature picked in the menagerie plays that one song, then the random
-  // radio (owner rule 12-20): only an album or collection track list plays
-  // on in order. Its collection never comes with it, so no B-sides follow.
+  // A creature picked in the menagerie plays that song, then the rest of its
+  // album in order, then the random radio (owner 2026-12-22). Its collection
+  // never comes with it, so no other album's B-sides follow.
   function pick(t) {
     const item = visible.find((o) => o.t === t);
     const box = item.button.getBoundingClientRect();

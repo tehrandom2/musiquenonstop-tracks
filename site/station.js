@@ -387,7 +387,8 @@
   window.addEventListener('pagehide', resumeSave);
   function topUp() { if (S.onAir && S.tracks.length && !S.aud) fill(); }
   function keepers() { return S.queue.filter(function (s) { return S.picks.indexOf(s) >= 0 || !inRotation(s) || (S.run && S.run.left.indexOf(s) >= 0); }); }
-  /* where the song was started decides what follows it (the owner's rule). RADIO is the bag. ALBUM: a track started inside an album
+  /* where the song was started decides what follows it (the owner's rule). RADIO is the bag; a song started by hand with no view of
+     its own plays on through its album first (homeRun). ALBUM: a track started inside an album
      view plays that album in its order from there. COLLECTION: a track started inside a collection view plays the collection's albums
      in order from there. at the end of either the radio takes over, and says so. the listener's picks always play first.
      S.run is { kind, title, list, left, pos } while a run is on, null for the radio; S.mode is what the Up Next lines show */
@@ -640,8 +641,8 @@
       if (!S.tracks.length) { deadAir(); return; }
       S.queue = [];
       // a shared link (?play=<slug>) or the theme's opening track (config themeStart) starts the station. the opening track is
-      // chosen (the listener's link, or the owner's own pick), so a B-side opens too. after it: the bag, never its album or
-      // "tracks like it" (docs/player-notes.md rule 3)
+      // chosen (the listener's link, or the owner's own pick), so a B-side opens too. after a linked song: the rest of its album,
+      // then the bag (rule 1); after the theme opener: the bag, never its album or "tracks like it" (docs/player-notes.md rule 3)
       const qp = new URLSearchParams(location.search), shared = qp.get('play') || qp.get('open');
       const open = shared && S.bySlug[shared] ? shared : (CFG.themeStart || {})[S.theme];
       let first = open && S.bySlug[open] && !/^#\/(track|album)\//.test(location.hash) ? open : null;
@@ -653,6 +654,8 @@
       S.pendingAlbum = null;
       S.run = null;
       if (al) { first = al.tracks[0]; startRun({ album: al.slug }, first); }
+      // a linked song (?play= or #/track/) on an album plays on through that album, then the bag (homeRun, owner 2026-12-22)
+      else if (first && (first === shared || first === mslug)) startRun(homeRun(first), first);
       // `audition` before the key (issue #148): the session opens the station
       const aud = S.audStart ? auditions() : [];
       S.audStart = false;
@@ -933,9 +936,13 @@
     tuneTo(slug, true);
   }
   function shuffleArray(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); const x = a[i]; a[i] = a[j]; a[j] = x; } }
+  // a track started with no album or collection view of its own (a catalogue row, Enter, a theme's click, `play`, a link) plays on
+  // through the rest of its album in order, then the radio (owner 2026-12-22: "I would expect it to play the next track on the
+  // album of the track I came in listening to"). the radio's own draws never come here, and an audition session keeps its list
+  function homeRun(slug) { const a = albumOf(slug); return a && !(S.aud && !S.aud.over) ? { album: a.slug } : null; }
   function playNow(slug, ctx) {
     if (!S.bySlug[slug]) return;
-    startRun(ctx, slug);
+    startRun(ctx || homeRun(slug), slug);
     if (S.current && S.current !== slug && inSession(S.current) && inSession(slug)) S.queue.unshift(S.current);
     tuneTo(slug, true);
   }
