@@ -1,0 +1,28 @@
+{
+  "format": "musiquenonstop-recipe/1",
+  "reproducible": false,
+  "reproducible_why": "rendered by the webslinger soundtrack runner on ember (ACE-Step 1.5 turbo), not the station's pipeline",
+  "slug": "slinger-antenna-drift",
+  "title": "Antenna Drift",
+  "date": "2026-12-22",
+  "rendered_at": "2026-12-22T20:15:35-05:00",
+  "model": {
+    "name": "ACE-Step 1.5 acestep-v15-turbo",
+    "steps": 8,
+    "planner": "1.7B"
+  },
+  "caption": "Instrumental. Spacious deep dub techno, echo chambers, delay throws and warm sub bass. Floating melodica fragments, tape flutter, skanking electric piano, weightless.",
+  "lyrics": "[Instrumental]",
+  "instrumental": true,
+  "bpm": 126,
+  "keyscale": "A minor",
+  "meter": "4/4",
+  "duration": 182,
+  "seed": 22130908,
+  "expected": {
+    "duration_s": 172.09,
+    "peak_dbfs": -1.84,
+    "lufs": -15.26
+  },
+  "licence": "generated locally from a text prompt with ACE-Step 1.5, no samples or reference audio, no third-party rights claimed"
+}

@@ -1,0 +1,28 @@
+{
+  "format": "musiquenonstop-recipe/1",
+  "reproducible": false,
+  "reproducible_why": "rendered by the webslinger soundtrack runner on ember (ACE-Step 1.5 turbo), not the station's pipeline",
+  "slug": "slinger-rain-in-the-transformer",
+  "title": "Rain in the Transformer",
+  "date": "2026-12-22",
+  "rendered_at": "2026-12-22T20:15:36-05:00",
+  "model": {
+    "name": "ACE-Step 1.5 acestep-v15-turbo",
+    "steps": 8,
+    "planner": "1.7B"
+  },
+  "caption": "Instrumental. Spacious deep dub techno, echo chambers, delay throws and warm sub bass. Hissing filtered chords, ticking shaker, soft syncopated kick, rain soaked and hypnotic.",
+  "lyrics": "[Instrumental]",
+  "instrumental": true,
+  "bpm": 124,
+  "keyscale": "B minor",
+  "meter": "4/4",
+  "duration": 194,
+  "seed": 22130801,
+  "expected": {
+    "duration_s": 182.94,
+    "peak_dbfs": -1.73,
+    "lufs": -14.89
+  },
+  "licence": "generated locally from a text prompt with ACE-Step 1.5, no samples or reference audio, no third-party rights claimed"
+}

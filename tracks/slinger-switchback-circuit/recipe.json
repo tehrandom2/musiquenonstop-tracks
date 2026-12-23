@@ -1,0 +1,28 @@
+{
+  "format": "musiquenonstop-recipe/1",
+  "reproducible": false,
+  "reproducible_why": "rendered by the webslinger soundtrack runner on ember (ACE-Step 1.5 turbo), not the station's pipeline",
+  "slug": "slinger-switchback-circuit",
+  "title": "Switchback Circuit",
+  "date": "2026-12-22",
+  "rendered_at": "2026-12-22T20:15:31-05:00",
+  "model": {
+    "name": "ACE-Step 1.5 acestep-v15-turbo",
+    "steps": 8,
+    "planner": "1.7B"
+  },
+  "caption": "Instrumental. Driving four-on-the-floor techno, acid bass lines and rolling percussion. Syncopated toms, biting resonant squelch, clipped saw stabs, feverish.",
+  "lyrics": "[Instrumental]",
+  "instrumental": true,
+  "bpm": 132,
+  "keyscale": "G minor",
+  "meter": "4/4",
+  "duration": 174,
+  "seed": 22139255,
+  "expected": {
+    "duration_s": 166.79,
+    "peak_dbfs": -1.2,
+    "lufs": -15.09
+  },
+  "licence": "generated locally from a text prompt with ACE-Step 1.5, no samples or reference audio, no third-party rights claimed"
+}

@@ -1,0 +1,28 @@
+{
+  "format": "musiquenonstop-recipe/1",
+  "reproducible": false,
+  "reproducible_why": "rendered by the webslinger soundtrack runner on ember (ACE-Step 1.5 turbo), not the station's pipeline",
+  "slug": "slinger-magnetic-right-of-way",
+  "title": "Magnetic Right of Way",
+  "date": "2026-12-22",
+  "rendered_at": "2026-12-22T20:15:30-05:00",
+  "model": {
+    "name": "ACE-Step 1.5 acestep-v15-turbo",
+    "steps": 8,
+    "planner": "1.7B"
+  },
+  "caption": "Instrumental. Driving four-on-the-floor techno, acid bass lines and rolling percussion. Deep rumbling kick, intertwining polyrhythmic bells, airy pads, hypnotic momentum.",
+  "lyrics": "[Instrumental]",
+  "instrumental": true,
+  "bpm": 127,
+  "keyscale": "A minor",
+  "meter": "4/4",
+  "duration": 184,
+  "seed": 22131443,
+  "expected": {
+    "duration_s": 176.86,
+    "peak_dbfs": -1.59,
+    "lufs": -15.13
+  },
+  "licence": "generated locally from a text prompt with ACE-Step 1.5, no samples or reference audio, no third-party rights claimed"
+}

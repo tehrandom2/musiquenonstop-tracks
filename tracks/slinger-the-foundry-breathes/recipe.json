@@ -1,0 +1,28 @@
+{
+  "format": "musiquenonstop-recipe/1",
+  "reproducible": false,
+  "reproducible_why": "rendered by the webslinger soundtrack runner on ember (ACE-Step 1.5 turbo), not the station's pipeline",
+  "slug": "slinger-the-foundry-breathes",
+  "title": "The Foundry Breathes",
+  "date": "2026-12-22",
+  "rendered_at": "2026-12-22T20:15:28-05:00",
+  "model": {
+    "name": "ACE-Step 1.5 acestep-v15-turbo",
+    "steps": 8,
+    "planner": "1.7B"
+  },
+  "caption": "Instrumental. Dark industrial metal, heavy distorted guitars drenched in reverb, pounding industrial percussion, menacing. Slow downtuned doom riffs, steam hiss, colossal piston stomps, suffocating dread.",
+  "lyrics": "[Instrumental]",
+  "instrumental": true,
+  "bpm": 78,
+  "keyscale": "D minor",
+  "meter": "4/4",
+  "duration": 196,
+  "seed": 22131657,
+  "expected": {
+    "duration_s": 189.49,
+    "peak_dbfs": -1.34,
+    "lufs": -14.88
+  },
+  "licence": "generated locally from a text prompt with ACE-Step 1.5, no samples or reference audio, no third-party rights claimed"
+}

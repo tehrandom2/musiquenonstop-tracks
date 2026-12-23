@@ -1,7 +1,1166 @@
 window.NOBODY_INDEX = {
   "station": "nobody fm",
-  "written": "2026-12-20T17:15:49-05:00",
+  "written": "2026-12-22T20:15:44-05:00",
   "tracks": [
+    {
+      "slug": "slinger-cold-rivet",
+      "title": "Cold Rivet",
+      "project": "webslinger",
+      "idea": "Industrial metal",
+      "request": "Instrumental. Dark industrial metal, heavy distorted guitars drenched in reverb, pounding industrial percussion, menacing. Grinding baritone guitar harmonics, anvil cracks, low tom march, bleak and relentless.",
+      "mood": "industrial metal",
+      "bpm": 88,
+      "key": "B minor",
+      "seed": 22139790,
+      "model": "turbo",
+      "duration": 182.02,
+      "date": "2026-12-22",
+      "rendered_at": "2026-12-22T20:15:43-05:00",
+      "voice": false,
+      "prompt": "Instrumental. Dark industrial metal, heavy distorted guitars drenched in reverb, pounding industrial percussion, menacing. Grinding baritone guitar harmonics, anvil cracks, low tom march, bleak and relentless.",
+      "lyrics": null,
+      "why": "Track 1 of Slinger, the soundtrack of our web-swinging game Webslinger (industrial metal). Rendered on ember with ACE-Step 1.5 turbo, take 18-2, seed 22139790; picked by measurement (loudness, pulse, a vocal-stem check), then the owner heard the album in the game and named it: Cold Rivet is the title track, the old title tune is cut, the rest ship.",
+      "rejected": [],
+      "takes": [
+        22139790
+      ],
+      "numbers": {
+        "tempo_bpm": 88.0,
+        "lufs": -15.09,
+        "peak_dbfs": -1.4
+      },
+      "checks": {
+        "tempo": null,
+        "loudness": true,
+        "peak": true,
+        "silence": true,
+        "brightness": null,
+        "boominess": null,
+        "onsets": null,
+        "seam": null,
+        "words": null
+      },
+      "segments": {
+        "album": "Slinger",
+        "submitter": "the owner",
+        "tags": [
+          "game",
+          "webslinger"
+        ],
+        "track_no": 1
+      },
+      "lineage": null,
+      "licence": "generated locally from a text prompt with ACE-Step 1.5, no samples or reference audio, no third-party rights claimed",
+      "files": {
+        "mp3": "slinger-cold-rivet/slinger-cold-rivet.mp3",
+        "notes": "slinger-cold-rivet/notes.md",
+        "recipe": "slinger-cold-rivet/recipe.json"
+      },
+      "extra": {
+        "tier_model": "ACE-Step 1.5 acestep-v15-turbo (8 steps, planner 1.7B)",
+        "take": "18-2",
+        "decoded_lufs": -15.09,
+        "source_master": "48 kHz 24-bit WAV, -14 LUFS, mastered on ember"
+      }
+    },
+    {
+      "slug": "slinger-elastic-recoil",
+      "title": "Elastic Recoil",
+      "project": "webslinger",
+      "idea": "Dubstep",
+      "request": "Instrumental deep dubstep, massive low-passed wobble sub bass, half-time drops, springy rimshots, rubbery bass synth, playful and bouncy.",
+      "mood": "dubstep",
+      "bpm": 144,
+      "key": "F minor",
+      "seed": 22153916,
+      "model": "turbo",
+      "duration": 160.62,
+      "date": "2026-12-22",
+      "rendered_at": "2026-12-22T20:15:42-05:00",
+      "voice": false,
+      "prompt": "Instrumental deep dubstep, massive low-passed wobble sub bass, half-time drops, springy rimshots, rubbery bass synth, playful and bouncy.",
+      "lyrics": null,
+      "why": "Track 2 of Slinger, the soundtrack of our web-swinging game Webslinger (dubstep). Rendered on ember with ACE-Step 1.5 turbo, take 02-4, seed 22153916; picked by measurement (loudness, pulse, a vocal-stem check), then the owner heard the album in the game and named it: Cold Rivet is the title track, the old title tune is cut, the rest ship.",
+      "rejected": [],
+      "takes": [
+        22153916
+      ],
+      "numbers": {
+        "tempo_bpm": 145.0,
+        "lufs": -14.38,
+        "peak_dbfs": -1.11
+      },
+      "checks": {
+        "tempo": null,
+        "loudness": true,
+        "peak": true,
+        "silence": true,
+        "brightness": null,
+        "boominess": null,
+        "onsets": null,
+        "seam": null,
+        "words": null
+      },
+      "segments": {
+        "album": "Slinger",
+        "submitter": "the owner",
+        "tags": [
+          "game",
+          "webslinger"
+        ],
+        "track_no": 2
+      },
+      "lineage": null,
+      "licence": "generated locally from a text prompt with ACE-Step 1.5, no samples or reference audio, no third-party rights claimed",
+      "files": {
+        "mp3": "slinger-elastic-recoil/slinger-elastic-recoil.mp3",
+        "notes": "slinger-elastic-recoil/notes.md",
+        "recipe": "slinger-elastic-recoil/recipe.json"
+      },
+      "extra": {
+        "tier_model": "ACE-Step 1.5 acestep-v15-turbo (8 steps, planner 1.7B)",
+        "take": "02-4",
+        "decoded_lufs": -14.38,
+        "source_master": "48 kHz 24-bit WAV, -14 LUFS, mastered on ember"
+      }
+    },
+    {
+      "slug": "slinger-glass-jaw-skyline",
+      "title": "Glass Jaw Skyline",
+      "project": "webslinger",
+      "idea": "Dubstep",
+      "request": "Instrumental deep dubstep, massive low-passed wobble sub bass, half-time drops, glass percussion, cold metallic snare, tense and brittle.",
+      "mood": "dubstep",
+      "bpm": 146,
+      "key": "D minor",
+      "seed": 22154023,
+      "model": "turbo",
+      "duration": 159.13,
+      "date": "2026-12-22",
+      "rendered_at": "2026-12-22T20:15:41-05:00",
+      "voice": false,
+      "prompt": "Instrumental deep dubstep, massive low-passed wobble sub bass, half-time drops, glass percussion, cold metallic snare, tense and brittle.",
+      "lyrics": null,
+      "why": "Track 3 of Slinger, the soundtrack of our web-swinging game Webslinger (dubstep). Rendered on ember with ACE-Step 1.5 turbo, take 03-4, seed 22154023; picked by measurement (loudness, pulse, a vocal-stem check), then the owner heard the album in the game and named it: Cold Rivet is the title track, the old title tune is cut, the rest ship.",
+      "rejected": [],
+      "takes": [
+        22154023
+      ],
+      "numbers": {
+        "tempo_bpm": 145.0,
+        "lufs": -14.39,
+        "peak_dbfs": -1.29
+      },
+      "checks": {
+        "tempo": null,
+        "loudness": true,
+        "peak": true,
+        "silence": true,
+        "brightness": null,
+        "boominess": null,
+        "onsets": null,
+        "seam": null,
+        "words": null
+      },
+      "segments": {
+        "album": "Slinger",
+        "submitter": "the owner",
+        "tags": [
+          "game",
+          "webslinger"
+        ],
+        "track_no": 3
+      },
+      "lineage": null,
+      "licence": "generated locally from a text prompt with ACE-Step 1.5, no samples or reference audio, no third-party rights claimed",
+      "files": {
+        "mp3": "slinger-glass-jaw-skyline/slinger-glass-jaw-skyline.mp3",
+        "notes": "slinger-glass-jaw-skyline/notes.md",
+        "recipe": "slinger-glass-jaw-skyline/recipe.json"
+      },
+      "extra": {
+        "tier_model": "ACE-Step 1.5 acestep-v15-turbo (8 steps, planner 1.7B)",
+        "take": "03-4",
+        "decoded_lufs": -14.39,
+        "source_master": "48 kHz 24-bit WAV, -14 LUFS, mastered on ember"
+      }
+    },
+    {
+      "slug": "slinger-counterweight",
+      "title": "Counterweight",
+      "project": "webslinger",
+      "idea": "Dubstep",
+      "request": "Instrumental. Dubstep, massive wobble bass and hard half-time drops. Sparse ticking hats, snarling triplet bass growls, heavy kick, huge hollow spaces, ominous.",
+      "mood": "dubstep",
+      "bpm": 142,
+      "key": "G minor",
+      "seed": 22138292,
+      "model": "turbo",
+      "duration": 172.58,
+      "date": "2026-12-22",
+      "rendered_at": "2026-12-22T20:15:40-05:00",
+      "voice": false,
+      "prompt": "Instrumental. Dubstep, massive wobble bass and hard half-time drops. Sparse ticking hats, snarling triplet bass growls, heavy kick, huge hollow spaces, ominous.",
+      "lyrics": null,
+      "why": "Track 4 of Slinger, the soundtrack of our web-swinging game Webslinger (dubstep). Rendered on ember with ACE-Step 1.5 turbo, take 04-2, seed 22138292; picked by measurement (loudness, pulse, a vocal-stem check), then the owner heard the album in the game and named it: Cold Rivet is the title track, the old title tune is cut, the rest ship.",
+      "rejected": [],
+      "takes": [
+        22138292
+      ],
+      "numbers": {
+        "tempo_bpm": 140.0,
+        "lufs": -15.2,
+        "peak_dbfs": -1.71
+      },
+      "checks": {
+        "tempo": null,
+        "loudness": true,
+        "peak": true,
+        "silence": true,
+        "brightness": null,
+        "boominess": null,
+        "onsets": null,
+        "seam": null,
+        "words": null
+      },
+      "segments": {
+        "album": "Slinger",
+        "submitter": "the owner",
+        "tags": [
+          "game",
+          "webslinger"
+        ],
+        "track_no": 4
+      },
+      "lineage": null,
+      "licence": "generated locally from a text prompt with ACE-Step 1.5, no samples or reference audio, no third-party rights claimed",
+      "files": {
+        "mp3": "slinger-counterweight/slinger-counterweight.mp3",
+        "notes": "slinger-counterweight/notes.md",
+        "recipe": "slinger-counterweight/recipe.json"
+      },
+      "extra": {
+        "tier_model": "ACE-Step 1.5 acestep-v15-turbo (8 steps, planner 1.7B)",
+        "take": "04-2",
+        "decoded_lufs": -15.2,
+        "source_master": "48 kHz 24-bit WAV, -14 LUFS, mastered on ember"
+      }
+    },
+    {
+      "slug": "slinger-voltage-arcade",
+      "title": "Voltage Arcade",
+      "project": "webslinger",
+      "idea": "Dubstep",
+      "request": "Instrumental. Dubstep, massive wobble bass and hard half-time drops. Playful square wave arpeggios, squeaky pitch bends, crunchy claps, electric and unruly.",
+      "mood": "dubstep",
+      "bpm": 148,
+      "key": "A minor",
+      "seed": 22138399,
+      "model": "turbo",
+      "duration": 153.98,
+      "date": "2026-12-22",
+      "rendered_at": "2026-12-22T20:15:39-05:00",
+      "voice": false,
+      "prompt": "Instrumental. Dubstep, massive wobble bass and hard half-time drops. Playful square wave arpeggios, squeaky pitch bends, crunchy claps, electric and unruly.",
+      "lyrics": null,
+      "why": "Track 5 of Slinger, the soundtrack of our web-swinging game Webslinger (dubstep). Rendered on ember with ACE-Step 1.5 turbo, take 05-2, seed 22138399; picked by measurement (loudness, pulse, a vocal-stem check), then the owner heard the album in the game and named it: Cold Rivet is the title track, the old title tune is cut, the rest ship.",
+      "rejected": [],
+      "takes": [
+        22138399
+      ],
+      "numbers": {
+        "tempo_bpm": 150.0,
+        "lufs": -14.35,
+        "peak_dbfs": -1.07
+      },
+      "checks": {
+        "tempo": null,
+        "loudness": true,
+        "peak": true,
+        "silence": true,
+        "brightness": null,
+        "boominess": null,
+        "onsets": null,
+        "seam": null,
+        "words": null
+      },
+      "segments": {
+        "album": "Slinger",
+        "submitter": "the owner",
+        "tags": [
+          "game",
+          "webslinger"
+        ],
+        "track_no": 5
+      },
+      "lineage": null,
+      "licence": "generated locally from a text prompt with ACE-Step 1.5, no samples or reference audio, no third-party rights claimed",
+      "files": {
+        "mp3": "slinger-voltage-arcade/slinger-voltage-arcade.mp3",
+        "notes": "slinger-voltage-arcade/notes.md",
+        "recipe": "slinger-voltage-arcade/recipe.json"
+      },
+      "extra": {
+        "tier_model": "ACE-Step 1.5 acestep-v15-turbo (8 steps, planner 1.7B)",
+        "take": "05-2",
+        "decoded_lufs": -14.35,
+        "source_master": "48 kHz 24-bit WAV, -14 LUFS, mastered on ember"
+      }
+    },
+    {
+      "slug": "slinger-sink-the-lift",
+      "title": "Sink the Lift",
+      "project": "webslinger",
+      "idea": "Dubstep",
+      "request": "Instrumental deep dubstep, massive low-passed wobble sub bass, half-time drops, low pitch dives, thunderous tom fills, dizzying tension.",
+      "mood": "dubstep",
+      "bpm": 145,
+      "key": "E minor",
+      "seed": 22154344,
+      "model": "turbo",
+      "duration": 164.31,
+      "date": "2026-12-22",
+      "rendered_at": "2026-12-22T20:15:38-05:00",
+      "voice": false,
+      "prompt": "Instrumental deep dubstep, massive low-passed wobble sub bass, half-time drops, low pitch dives, thunderous tom fills, dizzying tension.",
+      "lyrics": null,
+      "why": "Track 6 of Slinger, the soundtrack of our web-swinging game Webslinger (dubstep). Rendered on ember with ACE-Step 1.5 turbo, take 06-4, seed 22154344; picked by measurement (loudness, pulse, a vocal-stem check), then the owner heard the album in the game and named it: Cold Rivet is the title track, the old title tune is cut, the rest ship.",
+      "rejected": [],
+      "takes": [
+        22154344
+      ],
+      "numbers": {
+        "tempo_bpm": 140.0,
+        "lufs": -14.4,
+        "peak_dbfs": -1.08
+      },
+      "checks": {
+        "tempo": null,
+        "loudness": true,
+        "peak": true,
+        "silence": true,
+        "brightness": null,
+        "boominess": null,
+        "onsets": null,
+        "seam": null,
+        "words": null
+      },
+      "segments": {
+        "album": "Slinger",
+        "submitter": "the owner",
+        "tags": [
+          "game",
+          "webslinger"
+        ],
+        "track_no": 6
+      },
+      "lineage": null,
+      "licence": "generated locally from a text prompt with ACE-Step 1.5, no samples or reference audio, no third-party rights claimed",
+      "files": {
+        "mp3": "slinger-sink-the-lift/slinger-sink-the-lift.mp3",
+        "notes": "slinger-sink-the-lift/notes.md",
+        "recipe": "slinger-sink-the-lift/recipe.json"
+      },
+      "extra": {
+        "tier_model": "ACE-Step 1.5 acestep-v15-turbo (8 steps, planner 1.7B)",
+        "take": "06-4",
+        "decoded_lufs": -14.4,
+        "source_master": "48 kHz 24-bit WAV, -14 LUFS, mastered on ember"
+      }
+    },
+    {
+      "slug": "slinger-underpass-bloom",
+      "title": "Underpass Bloom",
+      "project": "webslinger",
+      "idea": "Deep dub techno",
+      "request": "Instrumental. Spacious deep dub techno, echo chambers, delay throws and warm sub bass. Warm organ upstrokes, rim clicks, muted kick, smoky late night calm.",
+      "mood": "deep dub techno",
+      "bpm": 122,
+      "key": "C minor",
+      "seed": 22130694,
+      "model": "turbo",
+      "duration": 179.57,
+      "date": "2026-12-22",
+      "rendered_at": "2026-12-22T20:15:37-05:00",
+      "voice": false,
+      "prompt": "Instrumental. Spacious deep dub techno, echo chambers, delay throws and warm sub bass. Warm organ upstrokes, rim clicks, muted kick, smoky late night calm.",
+      "lyrics": null,
+      "why": "Track 7 of Slinger, the soundtrack of our web-swinging game Webslinger (deep dub techno). Rendered on ember with ACE-Step 1.5 turbo, take 07-1, seed 22130694; picked by measurement (loudness, pulse, a vocal-stem check), then the owner heard the album in the game and named it: Cold Rivet is the title track, the old title tune is cut, the rest ship.",
+      "rejected": [],
+      "takes": [
+        22130694
+      ],
+      "numbers": {
+        "tempo_bpm": 122.2,
+        "lufs": -14.36,
+        "peak_dbfs": -1.03
+      },
+      "checks": {
+        "tempo": null,
+        "loudness": true,
+        "peak": true,
+        "silence": true,
+        "brightness": null,
+        "boominess": null,
+        "onsets": null,
+        "seam": null,
+        "words": null
+      },
+      "segments": {
+        "album": "Slinger",
+        "submitter": "the owner",
+        "tags": [
+          "game",
+          "webslinger"
+        ],
+        "track_no": 7
+      },
+      "lineage": null,
+      "licence": "generated locally from a text prompt with ACE-Step 1.5, no samples or reference audio, no third-party rights claimed",
+      "files": {
+        "mp3": "slinger-underpass-bloom/slinger-underpass-bloom.mp3",
+        "notes": "slinger-underpass-bloom/notes.md",
+        "recipe": "slinger-underpass-bloom/recipe.json"
+      },
+      "extra": {
+        "tier_model": "ACE-Step 1.5 acestep-v15-turbo (8 steps, planner 1.7B)",
+        "take": "07-1",
+        "decoded_lufs": -14.36,
+        "source_master": "48 kHz 24-bit WAV, -14 LUFS, mastered on ember"
+      }
+    },
+    {
+      "slug": "slinger-rain-in-the-transformer",
+      "title": "Rain in the Transformer",
+      "project": "webslinger",
+      "idea": "Deep dub techno",
+      "request": "Instrumental. Spacious deep dub techno, echo chambers, delay throws and warm sub bass. Hissing filtered chords, ticking shaker, soft syncopated kick, rain soaked and hypnotic.",
+      "mood": "deep dub techno",
+      "bpm": 124,
+      "key": "B minor",
+      "seed": 22130801,
+      "model": "turbo",
+      "duration": 182.94,
+      "date": "2026-12-22",
+      "rendered_at": "2026-12-22T20:15:36-05:00",
+      "voice": false,
+      "prompt": "Instrumental. Spacious deep dub techno, echo chambers, delay throws and warm sub bass. Hissing filtered chords, ticking shaker, soft syncopated kick, rain soaked and hypnotic.",
+      "lyrics": null,
+      "why": "Track 8 of Slinger, the soundtrack of our web-swinging game Webslinger (deep dub techno). Rendered on ember with ACE-Step 1.5 turbo, take 08-1, seed 22130801; picked by measurement (loudness, pulse, a vocal-stem check), then the owner heard the album in the game and named it: Cold Rivet is the title track, the old title tune is cut, the rest ship.",
+      "rejected": [],
+      "takes": [
+        22130801
+      ],
+      "numbers": {
+        "tempo_bpm": 126.0,
+        "lufs": -14.89,
+        "peak_dbfs": -1.73
+      },
+      "checks": {
+        "tempo": null,
+        "loudness": true,
+        "peak": true,
+        "silence": true,
+        "brightness": null,
+        "boominess": null,
+        "onsets": null,
+        "seam": null,
+        "words": null
+      },
+      "segments": {
+        "album": "Slinger",
+        "submitter": "the owner",
+        "tags": [
+          "game",
+          "webslinger"
+        ],
+        "track_no": 8
+      },
+      "lineage": null,
+      "licence": "generated locally from a text prompt with ACE-Step 1.5, no samples or reference audio, no third-party rights claimed",
+      "files": {
+        "mp3": "slinger-rain-in-the-transformer/slinger-rain-in-the-transformer.mp3",
+        "notes": "slinger-rain-in-the-transformer/notes.md",
+        "recipe": "slinger-rain-in-the-transformer/recipe.json"
+      },
+      "extra": {
+        "tier_model": "ACE-Step 1.5 acestep-v15-turbo (8 steps, planner 1.7B)",
+        "take": "08-1",
+        "decoded_lufs": -14.89,
+        "source_master": "48 kHz 24-bit WAV, -14 LUFS, mastered on ember"
+      }
+    },
+    {
+      "slug": "slinger-antenna-drift",
+      "title": "Antenna Drift",
+      "project": "webslinger",
+      "idea": "Deep dub techno",
+      "request": "Instrumental. Spacious deep dub techno, echo chambers, delay throws and warm sub bass. Floating melodica fragments, tape flutter, skanking electric piano, weightless.",
+      "mood": "deep dub techno",
+      "bpm": 126,
+      "key": "A minor",
+      "seed": 22130908,
+      "model": "turbo",
+      "duration": 172.09,
+      "date": "2026-12-22",
+      "rendered_at": "2026-12-22T20:15:35-05:00",
+      "voice": false,
+      "prompt": "Instrumental. Spacious deep dub techno, echo chambers, delay throws and warm sub bass. Floating melodica fragments, tape flutter, skanking electric piano, weightless.",
+      "lyrics": null,
+      "why": "Track 9 of Slinger, the soundtrack of our web-swinging game Webslinger (deep dub techno). Rendered on ember with ACE-Step 1.5 turbo, take 09-1, seed 22130908; picked by measurement (loudness, pulse, a vocal-stem check), then the owner heard the album in the game and named it: Cold Rivet is the title track, the old title tune is cut, the rest ship.",
+      "rejected": [],
+      "takes": [
+        22130908
+      ],
+      "numbers": {
+        "tempo_bpm": 123.0,
+        "lufs": -15.26,
+        "peak_dbfs": -1.84
+      },
+      "checks": {
+        "tempo": null,
+        "loudness": true,
+        "peak": true,
+        "silence": true,
+        "brightness": null,
+        "boominess": null,
+        "onsets": null,
+        "seam": null,
+        "words": null
+      },
+      "segments": {
+        "album": "Slinger",
+        "submitter": "the owner",
+        "tags": [
+          "game",
+          "webslinger"
+        ],
+        "track_no": 9
+      },
+      "lineage": null,
+      "licence": "generated locally from a text prompt with ACE-Step 1.5, no samples or reference audio, no third-party rights claimed",
+      "files": {
+        "mp3": "slinger-antenna-drift/slinger-antenna-drift.mp3",
+        "notes": "slinger-antenna-drift/notes.md",
+        "recipe": "slinger-antenna-drift/recipe.json"
+      },
+      "extra": {
+        "tier_model": "ACE-Step 1.5 acestep-v15-turbo (8 steps, planner 1.7B)",
+        "take": "09-1",
+        "decoded_lufs": -15.26,
+        "source_master": "48 kHz 24-bit WAV, -14 LUFS, mastered on ember"
+      }
+    },
+    {
+      "slug": "slinger-afterimage-canal",
+      "title": "Afterimage Canal",
+      "project": "webslinger",
+      "idea": "Deep dub techno",
+      "request": "Instrumental. Spacious deep dub techno, echo chambers, delay throws and warm sub bass. Deep pulsing kick, rippling minor chord stabs, distant conga slaps, reflective dawn haze.",
+      "mood": "deep dub techno",
+      "bpm": 128,
+      "key": "F minor",
+      "seed": 22146853,
+      "model": "turbo",
+      "duration": 172.1,
+      "date": "2026-12-22",
+      "rendered_at": "2026-12-22T20:15:34-05:00",
+      "voice": false,
+      "prompt": "Instrumental. Spacious deep dub techno, echo chambers, delay throws and warm sub bass. Deep pulsing kick, rippling minor chord stabs, distant conga slaps, reflective dawn haze.",
+      "lyrics": null,
+      "why": "Track 10 of Slinger, the soundtrack of our web-swinging game Webslinger (deep dub techno). Rendered on ember with ACE-Step 1.5 turbo, take 10-3, seed 22146853; picked by measurement (loudness, pulse, a vocal-stem check), then the owner heard the album in the game and named it: Cold Rivet is the title track, the old title tune is cut, the rest ship.",
+      "rejected": [],
+      "takes": [
+        22146853
+      ],
+      "numbers": {
+        "tempo_bpm": 128.0,
+        "lufs": -14.8,
+        "peak_dbfs": -1.45
+      },
+      "checks": {
+        "tempo": null,
+        "loudness": true,
+        "peak": true,
+        "silence": true,
+        "brightness": null,
+        "boominess": null,
+        "onsets": null,
+        "seam": null,
+        "words": null
+      },
+      "segments": {
+        "album": "Slinger",
+        "submitter": "the owner",
+        "tags": [
+          "game",
+          "webslinger"
+        ],
+        "track_no": 10
+      },
+      "lineage": null,
+      "licence": "generated locally from a text prompt with ACE-Step 1.5, no samples or reference audio, no third-party rights claimed",
+      "files": {
+        "mp3": "slinger-afterimage-canal/slinger-afterimage-canal.mp3",
+        "notes": "slinger-afterimage-canal/notes.md",
+        "recipe": "slinger-afterimage-canal/recipe.json"
+      },
+      "extra": {
+        "tier_model": "ACE-Step 1.5 acestep-v15-turbo (8 steps, planner 1.7B)",
+        "take": "10-3",
+        "decoded_lufs": -14.8,
+        "source_master": "48 kHz 24-bit WAV, -14 LUFS, mastered on ember"
+      }
+    },
+    {
+      "slug": "slinger-signal-priority",
+      "title": "Signal Priority",
+      "project": "webslinger",
+      "idea": "Acid techno",
+      "request": "Instrumental. Driving four-on-the-floor techno, acid bass lines and rolling percussion. Clipped open hats, tight offbeat bass, sharp handclaps, urgent and lean.",
+      "mood": "acid techno",
+      "bpm": 128,
+      "key": "D minor",
+      "seed": 22146960,
+      "model": "turbo",
+      "duration": 176.78,
+      "date": "2026-12-22",
+      "rendered_at": "2026-12-22T20:15:33-05:00",
+      "voice": false,
+      "prompt": "Instrumental. Driving four-on-the-floor techno, acid bass lines and rolling percussion. Clipped open hats, tight offbeat bass, sharp handclaps, urgent and lean.",
+      "lyrics": null,
+      "why": "Track 11 of Slinger, the soundtrack of our web-swinging game Webslinger (acid techno). Rendered on ember with ACE-Step 1.5 turbo, take 11-3, seed 22146960; picked by measurement (loudness, pulse, a vocal-stem check), then the owner heard the album in the game and named it: Cold Rivet is the title track, the old title tune is cut, the rest ship.",
+      "rejected": [],
+      "takes": [
+        22146960
+      ],
+      "numbers": {
+        "tempo_bpm": 127.66,
+        "lufs": -14.82,
+        "peak_dbfs": -1.45
+      },
+      "checks": {
+        "tempo": null,
+        "loudness": true,
+        "peak": true,
+        "silence": true,
+        "brightness": null,
+        "boominess": null,
+        "onsets": null,
+        "seam": null,
+        "words": null
+      },
+      "segments": {
+        "album": "Slinger",
+        "submitter": "the owner",
+        "tags": [
+          "game",
+          "webslinger"
+        ],
+        "track_no": 11
+      },
+      "lineage": null,
+      "licence": "generated locally from a text prompt with ACE-Step 1.5, no samples or reference audio, no third-party rights claimed",
+      "files": {
+        "mp3": "slinger-signal-priority/slinger-signal-priority.mp3",
+        "notes": "slinger-signal-priority/notes.md",
+        "recipe": "slinger-signal-priority/recipe.json"
+      },
+      "extra": {
+        "tier_model": "ACE-Step 1.5 acestep-v15-turbo (8 steps, planner 1.7B)",
+        "take": "11-3",
+        "decoded_lufs": -14.82,
+        "source_master": "48 kHz 24-bit WAV, -14 LUFS, mastered on ember"
+      }
+    },
+    {
+      "slug": "slinger-third-rail-relay",
+      "title": "Third Rail Relay",
+      "project": "webslinger",
+      "idea": "Acid techno",
+      "request": "Instrumental. Driving four-on-the-floor techno, acid bass lines and rolling percussion. Ratchet snares, metallic ride cymbal, sliding sequencer octaves, tense acceleration.",
+      "mood": "acid techno",
+      "bpm": 130,
+      "key": "E minor",
+      "seed": 22131229,
+      "model": "turbo",
+      "duration": 175.54,
+      "date": "2026-12-22",
+      "rendered_at": "2026-12-22T20:15:32-05:00",
+      "voice": false,
+      "prompt": "Instrumental. Driving four-on-the-floor techno, acid bass lines and rolling percussion. Ratchet snares, metallic ride cymbal, sliding sequencer octaves, tense acceleration.",
+      "lyrics": null,
+      "why": "Track 12 of Slinger, the soundtrack of our web-swinging game Webslinger (acid techno). Rendered on ember with ACE-Step 1.5 turbo, take 12-1, seed 22131229; picked by measurement (loudness, pulse, a vocal-stem check), then the owner heard the album in the game and named it: Cold Rivet is the title track, the old title tune is cut, the rest ship.",
+      "rejected": [],
+      "takes": [
+        22131229
+      ],
+      "numbers": {
+        "tempo_bpm": 130.0,
+        "lufs": -15.26,
+        "peak_dbfs": -1.41
+      },
+      "checks": {
+        "tempo": null,
+        "loudness": true,
+        "peak": true,
+        "silence": true,
+        "brightness": null,
+        "boominess": null,
+        "onsets": null,
+        "seam": null,
+        "words": null
+      },
+      "segments": {
+        "album": "Slinger",
+        "submitter": "the owner",
+        "tags": [
+          "game",
+          "webslinger"
+        ],
+        "track_no": 12
+      },
+      "lineage": null,
+      "licence": "generated locally from a text prompt with ACE-Step 1.5, no samples or reference audio, no third-party rights claimed",
+      "files": {
+        "mp3": "slinger-third-rail-relay/slinger-third-rail-relay.mp3",
+        "notes": "slinger-third-rail-relay/notes.md",
+        "recipe": "slinger-third-rail-relay/recipe.json"
+      },
+      "extra": {
+        "tier_model": "ACE-Step 1.5 acestep-v15-turbo (8 steps, planner 1.7B)",
+        "take": "12-1",
+        "decoded_lufs": -15.26,
+        "source_master": "48 kHz 24-bit WAV, -14 LUFS, mastered on ember"
+      }
+    },
+    {
+      "slug": "slinger-switchback-circuit",
+      "title": "Switchback Circuit",
+      "project": "webslinger",
+      "idea": "Acid techno",
+      "request": "Instrumental. Driving four-on-the-floor techno, acid bass lines and rolling percussion. Syncopated toms, biting resonant squelch, clipped saw stabs, feverish.",
+      "mood": "acid techno",
+      "bpm": 132,
+      "key": "G minor",
+      "seed": 22139255,
+      "model": "turbo",
+      "duration": 166.79,
+      "date": "2026-12-22",
+      "rendered_at": "2026-12-22T20:15:31-05:00",
+      "voice": false,
+      "prompt": "Instrumental. Driving four-on-the-floor techno, acid bass lines and rolling percussion. Syncopated toms, biting resonant squelch, clipped saw stabs, feverish.",
+      "lyrics": null,
+      "why": "Track 13 of Slinger, the soundtrack of our web-swinging game Webslinger (acid techno). Rendered on ember with ACE-Step 1.5 turbo, take 13-2, seed 22139255; picked by measurement (loudness, pulse, a vocal-stem check), then the owner heard the album in the game and named it: Cold Rivet is the title track, the old title tune is cut, the rest ship.",
+      "rejected": [],
+      "takes": [
+        22139255
+      ],
+      "numbers": {
+        "tempo_bpm": 133.33,
+        "lufs": -15.09,
+        "peak_dbfs": -1.2
+      },
+      "checks": {
+        "tempo": null,
+        "loudness": true,
+        "peak": true,
+        "silence": true,
+        "brightness": null,
+        "boominess": null,
+        "onsets": null,
+        "seam": null,
+        "words": null
+      },
+      "segments": {
+        "album": "Slinger",
+        "submitter": "the owner",
+        "tags": [
+          "game",
+          "webslinger"
+        ],
+        "track_no": 13
+      },
+      "lineage": null,
+      "licence": "generated locally from a text prompt with ACE-Step 1.5, no samples or reference audio, no third-party rights claimed",
+      "files": {
+        "mp3": "slinger-switchback-circuit/slinger-switchback-circuit.mp3",
+        "notes": "slinger-switchback-circuit/notes.md",
+        "recipe": "slinger-switchback-circuit/recipe.json"
+      },
+      "extra": {
+        "tier_model": "ACE-Step 1.5 acestep-v15-turbo (8 steps, planner 1.7B)",
+        "take": "13-2",
+        "decoded_lufs": -15.09,
+        "source_master": "48 kHz 24-bit WAV, -14 LUFS, mastered on ember"
+      }
+    },
+    {
+      "slug": "slinger-magnetic-right-of-way",
+      "title": "Magnetic Right of Way",
+      "project": "webslinger",
+      "idea": "Acid techno",
+      "request": "Instrumental. Driving four-on-the-floor techno, acid bass lines and rolling percussion. Deep rumbling kick, intertwining polyrhythmic bells, airy pads, hypnotic momentum.",
+      "mood": "acid techno",
+      "bpm": 127,
+      "key": "A minor",
+      "seed": 22131443,
+      "model": "turbo",
+      "duration": 176.86,
+      "date": "2026-12-22",
+      "rendered_at": "2026-12-22T20:15:30-05:00",
+      "voice": false,
+      "prompt": "Instrumental. Driving four-on-the-floor techno, acid bass lines and rolling percussion. Deep rumbling kick, intertwining polyrhythmic bells, airy pads, hypnotic momentum.",
+      "lyrics": null,
+      "why": "Track 14 of Slinger, the soundtrack of our web-swinging game Webslinger (acid techno). Rendered on ember with ACE-Step 1.5 turbo, take 14-1, seed 22131443; picked by measurement (loudness, pulse, a vocal-stem check), then the owner heard the album in the game and named it: Cold Rivet is the title track, the old title tune is cut, the rest ship.",
+      "rejected": [],
+      "takes": [
+        22131443
+      ],
+      "numbers": {
+        "tempo_bpm": 125.1,
+        "lufs": -15.13,
+        "peak_dbfs": -1.59
+      },
+      "checks": {
+        "tempo": null,
+        "loudness": true,
+        "peak": true,
+        "silence": true,
+        "brightness": null,
+        "boominess": null,
+        "onsets": null,
+        "seam": null,
+        "words": null
+      },
+      "segments": {
+        "album": "Slinger",
+        "submitter": "the owner",
+        "tags": [
+          "game",
+          "webslinger"
+        ],
+        "track_no": 14
+      },
+      "lineage": null,
+      "licence": "generated locally from a text prompt with ACE-Step 1.5, no samples or reference audio, no third-party rights claimed",
+      "files": {
+        "mp3": "slinger-magnetic-right-of-way/slinger-magnetic-right-of-way.mp3",
+        "notes": "slinger-magnetic-right-of-way/notes.md",
+        "recipe": "slinger-magnetic-right-of-way/recipe.json"
+      },
+      "extra": {
+        "tier_model": "ACE-Step 1.5 acestep-v15-turbo (8 steps, planner 1.7B)",
+        "take": "14-1",
+        "decoded_lufs": -15.13,
+        "source_master": "48 kHz 24-bit WAV, -14 LUFS, mastered on ember"
+      }
+    },
+    {
+      "slug": "slinger-redline-semaphore",
+      "title": "Redline Semaphore",
+      "project": "webslinger",
+      "idea": "Acid techno",
+      "request": "Instrumental. Driving four-on-the-floor techno, acid bass lines and rolling percussion. Rattling shakers, brassy synth bursts, rising filter resonance, euphoric high speed release.",
+      "mood": "acid techno",
+      "bpm": 133,
+      "key": "C minor",
+      "seed": 22147388,
+      "model": "turbo",
+      "duration": 158.98,
+      "date": "2026-12-22",
+      "rendered_at": "2026-12-22T20:15:29-05:00",
+      "voice": false,
+      "prompt": "Instrumental. Driving four-on-the-floor techno, acid bass lines and rolling percussion. Rattling shakers, brassy synth bursts, rising filter resonance, euphoric high speed release.",
+      "lyrics": null,
+      "why": "Track 15 of Slinger, the soundtrack of our web-swinging game Webslinger (acid techno). Rendered on ember with ACE-Step 1.5 turbo, take 15-3, seed 22147388; picked by measurement (loudness, pulse, a vocal-stem check), then the owner heard the album in the game and named it: Cold Rivet is the title track, the old title tune is cut, the rest ship.",
+      "rejected": [],
+      "takes": [
+        22147388
+      ],
+      "numbers": {
+        "tempo_bpm": 133.1,
+        "lufs": -14.31,
+        "peak_dbfs": -1.11
+      },
+      "checks": {
+        "tempo": null,
+        "loudness": true,
+        "peak": true,
+        "silence": true,
+        "brightness": null,
+        "boominess": null,
+        "onsets": null,
+        "seam": null,
+        "words": null
+      },
+      "segments": {
+        "album": "Slinger",
+        "submitter": "the owner",
+        "tags": [
+          "game",
+          "webslinger"
+        ],
+        "track_no": 15
+      },
+      "lineage": null,
+      "licence": "generated locally from a text prompt with ACE-Step 1.5, no samples or reference audio, no third-party rights claimed",
+      "files": {
+        "mp3": "slinger-redline-semaphore/slinger-redline-semaphore.mp3",
+        "notes": "slinger-redline-semaphore/notes.md",
+        "recipe": "slinger-redline-semaphore/recipe.json"
+      },
+      "extra": {
+        "tier_model": "ACE-Step 1.5 acestep-v15-turbo (8 steps, planner 1.7B)",
+        "take": "15-3",
+        "decoded_lufs": -14.31,
+        "source_master": "48 kHz 24-bit WAV, -14 LUFS, mastered on ember"
+      }
+    },
+    {
+      "slug": "slinger-the-foundry-breathes",
+      "title": "The Foundry Breathes",
+      "project": "webslinger",
+      "idea": "Industrial metal",
+      "request": "Instrumental. Dark industrial metal, heavy distorted guitars drenched in reverb, pounding industrial percussion, menacing. Slow downtuned doom riffs, steam hiss, colossal piston stomps, suffocating dread.",
+      "mood": "industrial metal",
+      "bpm": 78,
+      "key": "D minor",
+      "seed": 22131657,
+      "model": "turbo",
+      "duration": 189.49,
+      "date": "2026-12-22",
+      "rendered_at": "2026-12-22T20:15:28-05:00",
+      "voice": false,
+      "prompt": "Instrumental. Dark industrial metal, heavy distorted guitars drenched in reverb, pounding industrial percussion, menacing. Slow downtuned doom riffs, steam hiss, colossal piston stomps, suffocating dread.",
+      "lyrics": null,
+      "why": "Track 16 of Slinger, the soundtrack of our web-swinging game Webslinger (industrial metal). Rendered on ember with ACE-Step 1.5 turbo, take 16-1, seed 22131657; picked by measurement (loudness, pulse, a vocal-stem check), then the owner heard the album in the game and named it: Cold Rivet is the title track, the old title tune is cut, the rest ship.",
+      "rejected": [],
+      "takes": [
+        22131657
+      ],
+      "numbers": {
+        "tempo_bpm": 78.2,
+        "lufs": -14.88,
+        "peak_dbfs": -1.34
+      },
+      "checks": {
+        "tempo": null,
+        "loudness": true,
+        "peak": true,
+        "silence": true,
+        "brightness": null,
+        "boominess": null,
+        "onsets": null,
+        "seam": null,
+        "words": null
+      },
+      "segments": {
+        "album": "Slinger",
+        "submitter": "the owner",
+        "tags": [
+          "game",
+          "webslinger"
+        ],
+        "track_no": 16
+      },
+      "lineage": null,
+      "licence": "generated locally from a text prompt with ACE-Step 1.5, no samples or reference audio, no third-party rights claimed",
+      "files": {
+        "mp3": "slinger-the-foundry-breathes/slinger-the-foundry-breathes.mp3",
+        "notes": "slinger-the-foundry-breathes/notes.md",
+        "recipe": "slinger-the-foundry-breathes/recipe.json"
+      },
+      "extra": {
+        "tier_model": "ACE-Step 1.5 acestep-v15-turbo (8 steps, planner 1.7B)",
+        "take": "16-1",
+        "decoded_lufs": -14.88,
+        "source_master": "48 kHz 24-bit WAV, -14 LUFS, mastered on ember"
+      }
+    },
+    {
+      "slug": "slinger-bolts-in-the-static",
+      "title": "Bolts in the Static",
+      "project": "webslinger",
+      "idea": "Industrial metal",
+      "request": "Instrumental. Dark industrial metal, heavy distorted guitars drenched in reverb, pounding industrial percussion, menacing. Palm muted guitar gallop, serrated synth bass, steel chain rattles, fierce and mechanical.",
+      "mood": "industrial metal",
+      "bpm": 94,
+      "key": "E minor",
+      "seed": 22147602,
+      "model": "turbo",
+      "duration": 169.62,
+      "date": "2026-12-22",
+      "rendered_at": "2026-12-22T20:15:27-05:00",
+      "voice": false,
+      "prompt": "Instrumental. Dark industrial metal, heavy distorted guitars drenched in reverb, pounding industrial percussion, menacing. Palm muted guitar gallop, serrated synth bass, steel chain rattles, fierce and mechanical.",
+      "lyrics": null,
+      "why": "Track 17 of Slinger, the soundtrack of our web-swinging game Webslinger (industrial metal). Rendered on ember with ACE-Step 1.5 turbo, take 17-3, seed 22147602; picked by measurement (loudness, pulse, a vocal-stem check), then the owner heard the album in the game and named it: Cold Rivet is the title track, the old title tune is cut, the rest ship.",
+      "rejected": [],
+      "takes": [
+        22147602
+      ],
+      "numbers": {
+        "tempo_bpm": 95.0,
+        "lufs": -15.98,
+        "peak_dbfs": -1.82
+      },
+      "checks": {
+        "tempo": null,
+        "loudness": true,
+        "peak": true,
+        "silence": true,
+        "brightness": null,
+        "boominess": null,
+        "onsets": null,
+        "seam": null,
+        "words": null
+      },
+      "segments": {
+        "album": "Slinger",
+        "submitter": "the owner",
+        "tags": [
+          "game",
+          "webslinger"
+        ],
+        "track_no": 17
+      },
+      "lineage": null,
+      "licence": "generated locally from a text prompt with ACE-Step 1.5, no samples or reference audio, no third-party rights claimed",
+      "files": {
+        "mp3": "slinger-bolts-in-the-static/slinger-bolts-in-the-static.mp3",
+        "notes": "slinger-bolts-in-the-static/notes.md",
+        "recipe": "slinger-bolts-in-the-static/recipe.json"
+      },
+      "extra": {
+        "tier_model": "ACE-Step 1.5 acestep-v15-turbo (8 steps, planner 1.7B)",
+        "take": "17-3",
+        "decoded_lufs": -15.98,
+        "source_master": "48 kHz 24-bit WAV, -14 LUFS, mastered on ember"
+      }
+    },
+    {
+      "slug": "slinger-shear-load",
+      "title": "Shear Load",
+      "project": "webslinger",
+      "idea": "Industrial metal",
+      "request": "Instrumental. Dark industrial metal, heavy distorted guitars drenched in reverb, pounding industrial percussion, menacing. Tight syncopated chugs, double kick volleys, hydraulic snare snaps, seething aggression.",
+      "mood": "industrial metal",
+      "bpm": 104,
+      "key": "C minor",
+      "seed": 22139897,
+      "model": "turbo",
+      "duration": 162.86,
+      "date": "2026-12-22",
+      "rendered_at": "2026-12-22T20:15:26-05:00",
+      "voice": false,
+      "prompt": "Instrumental. Dark industrial metal, heavy distorted guitars drenched in reverb, pounding industrial percussion, menacing. Tight syncopated chugs, double kick volleys, hydraulic snare snaps, seething aggression.",
+      "lyrics": null,
+      "why": "Track 18 of Slinger, the soundtrack of our web-swinging game Webslinger (industrial metal). Rendered on ember with ACE-Step 1.5 turbo, take 19-2, seed 22139897; picked by measurement (loudness, pulse, a vocal-stem check), then the owner heard the album in the game and named it: Cold Rivet is the title track, the old title tune is cut, the rest ship.",
+      "rejected": [],
+      "takes": [
+        22139897
+      ],
+      "numbers": {
+        "tempo_bpm": 104.0,
+        "lufs": -15.69,
+        "peak_dbfs": -1.46
+      },
+      "checks": {
+        "tempo": null,
+        "loudness": true,
+        "peak": true,
+        "silence": true,
+        "brightness": null,
+        "boominess": null,
+        "onsets": null,
+        "seam": null,
+        "words": null
+      },
+      "segments": {
+        "album": "Slinger",
+        "submitter": "the owner",
+        "tags": [
+          "game",
+          "webslinger"
+        ],
+        "track_no": 18
+      },
+      "lineage": null,
+      "licence": "generated locally from a text prompt with ACE-Step 1.5, no samples or reference audio, no third-party rights claimed",
+      "files": {
+        "mp3": "slinger-shear-load/slinger-shear-load.mp3",
+        "notes": "slinger-shear-load/notes.md",
+        "recipe": "slinger-shear-load/recipe.json"
+      },
+      "extra": {
+        "tier_model": "ACE-Step 1.5 acestep-v15-turbo (8 steps, planner 1.7B)",
+        "take": "19-2",
+        "decoded_lufs": -15.69,
+        "source_master": "48 kHz 24-bit WAV, -14 LUFS, mastered on ember"
+      }
+    },
+    {
+      "slug": "slinger-ash-beneath-the-bridge",
+      "title": "Ash Beneath the Bridge",
+      "project": "webslinger",
+      "idea": "Industrial metal",
+      "request": "Instrumental industrial metal, heavy distorted rhythm guitars in cavernous reverb, mechanical drums, menacing low palm muted riffs, hydraulic stomps, slow relentless tension.",
+      "mood": "industrial metal",
+      "bpm": 82,
+      "key": "F minor",
+      "seed": 22155842,
+      "model": "turbo",
+      "duration": 162.1,
+      "date": "2026-12-22",
+      "rendered_at": "2026-12-22T20:15:25-05:00",
+      "voice": false,
+      "prompt": "Instrumental industrial metal, heavy distorted rhythm guitars in cavernous reverb, mechanical drums, menacing low palm muted riffs, hydraulic stomps, slow relentless tension.",
+      "lyrics": null,
+      "why": "Track 19 of Slinger, the soundtrack of our web-swinging game Webslinger (industrial metal). Rendered on ember with ACE-Step 1.5 turbo, take 20-4, seed 22155842; picked by measurement (loudness, pulse, a vocal-stem check), then the owner heard the album in the game and named it: Cold Rivet is the title track, the old title tune is cut, the rest ship.",
+      "rejected": [],
+      "takes": [
+        22155842
+      ],
+      "numbers": {
+        "tempo_bpm": 83.0,
+        "lufs": -15.33,
+        "peak_dbfs": -1.59
+      },
+      "checks": {
+        "tempo": null,
+        "loudness": true,
+        "peak": true,
+        "silence": true,
+        "brightness": null,
+        "boominess": null,
+        "onsets": null,
+        "seam": null,
+        "words": null
+      },
+      "segments": {
+        "album": "Slinger",
+        "submitter": "the owner",
+        "tags": [
+          "game",
+          "webslinger"
+        ],
+        "track_no": 19
+      },
+      "lineage": null,
+      "licence": "generated locally from a text prompt with ACE-Step 1.5, no samples or reference audio, no third-party rights claimed",
+      "files": {
+        "mp3": "slinger-ash-beneath-the-bridge/slinger-ash-beneath-the-bridge.mp3",
+        "notes": "slinger-ash-beneath-the-bridge/notes.md",
+        "recipe": "slinger-ash-beneath-the-bridge/recipe.json"
+      },
+      "extra": {
+        "tier_model": "ACE-Step 1.5 acestep-v15-turbo (8 steps, planner 1.7B)",
+        "take": "20-4",
+        "decoded_lufs": -15.33,
+        "source_master": "48 kHz 24-bit WAV, -14 LUFS, mastered on ember"
+      }
+    },
     {
       "slug": "mirage-signal",
       "title": "Mirage Signal",
@@ -49583,6 +50742,51 @@ window.NOBODY_INDEX = {
         }
       ],
       "licence": "Made with ACE Music (acemusic.ai). Music generated locally from text prompts, no samples or reference audio."
+    },
+    {
+      "slug": "slinger",
+      "title": "Slinger",
+      "project": "webslinger",
+      "collection": null,
+      "cover_400": "albums/slinger/cover-400.webp",
+      "cover_1400": "albums/slinger/cover-1400.webp",
+      "tracks": [
+        "slinger-cold-rivet",
+        "slinger-elastic-recoil",
+        "slinger-glass-jaw-skyline",
+        "slinger-counterweight",
+        "slinger-voltage-arcade",
+        "slinger-sink-the-lift",
+        "slinger-underpass-bloom",
+        "slinger-rain-in-the-transformer",
+        "slinger-antenna-drift",
+        "slinger-afterimage-canal",
+        "slinger-signal-priority",
+        "slinger-third-rail-relay",
+        "slinger-switchback-circuit",
+        "slinger-magnetic-right-of-way",
+        "slinger-redline-semaphore",
+        "slinger-the-foundry-breathes",
+        "slinger-bolts-in-the-static",
+        "slinger-shear-load",
+        "slinger-ash-beneath-the-bridge"
+      ],
+      "description": "The soundtrack of Webslinger, our web-swinging game: nineteen instrumentals from industrial metal through dubstep, deep dub techno and acid techno. Cold Rivet is the title track.",
+      "credits": [
+        {
+          "role": "asked by",
+          "name": "the owner"
+        },
+        {
+          "role": "made by",
+          "name": "the fleet: ACE-Step 1.5 rendering locally on ember"
+        },
+        {
+          "role": "cover",
+          "name": "cover art generated by the fleet's art agent; no artist or brand"
+        }
+      ],
+      "licence": "music generated locally from text prompts, no samples or reference audio, no third-party rights claimed"
     }
   ]
 };

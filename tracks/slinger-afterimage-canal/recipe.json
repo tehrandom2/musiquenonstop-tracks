@@ -1,0 +1,28 @@
+{
+  "format": "musiquenonstop-recipe/1",
+  "reproducible": false,
+  "reproducible_why": "rendered by the webslinger soundtrack runner on ember (ACE-Step 1.5 turbo), not the station's pipeline",
+  "slug": "slinger-afterimage-canal",
+  "title": "Afterimage Canal",
+  "date": "2026-12-22",
+  "rendered_at": "2026-12-22T20:15:34-05:00",
+  "model": {
+    "name": "ACE-Step 1.5 acestep-v15-turbo",
+    "steps": 8,
+    "planner": "1.7B"
+  },
+  "caption": "Instrumental. Spacious deep dub techno, echo chambers, delay throws and warm sub bass. Deep pulsing kick, rippling minor chord stabs, distant conga slaps, reflective dawn haze.",
+  "lyrics": "[Instrumental]",
+  "instrumental": true,
+  "bpm": 128,
+  "keyscale": "F minor",
+  "meter": "4/4",
+  "duration": 174,
+  "seed": 22146853,
+  "expected": {
+    "duration_s": 172.1,
+    "peak_dbfs": -1.45,
+    "lufs": -14.8
+  },
+  "licence": "generated locally from a text prompt with ACE-Step 1.5, no samples or reference audio, no third-party rights claimed"
+}

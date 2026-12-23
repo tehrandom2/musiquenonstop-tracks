@@ -1,0 +1,28 @@
+{
+  "format": "musiquenonstop-recipe/1",
+  "reproducible": false,
+  "reproducible_why": "rendered by the webslinger soundtrack runner on ember (ACE-Step 1.5 turbo), not the station's pipeline",
+  "slug": "slinger-signal-priority",
+  "title": "Signal Priority",
+  "date": "2026-12-22",
+  "rendered_at": "2026-12-22T20:15:33-05:00",
+  "model": {
+    "name": "ACE-Step 1.5 acestep-v15-turbo",
+    "steps": 8,
+    "planner": "1.7B"
+  },
+  "caption": "Instrumental. Driving four-on-the-floor techno, acid bass lines and rolling percussion. Clipped open hats, tight offbeat bass, sharp handclaps, urgent and lean.",
+  "lyrics": "[Instrumental]",
+  "instrumental": true,
+  "bpm": 128,
+  "keyscale": "D minor",
+  "meter": "4/4",
+  "duration": 180,
+  "seed": 22146960,
+  "expected": {
+    "duration_s": 176.78,
+    "peak_dbfs": -1.45,
+    "lufs": -14.82
+  },
+  "licence": "generated locally from a text prompt with ACE-Step 1.5, no samples or reference audio, no third-party rights claimed"
+}

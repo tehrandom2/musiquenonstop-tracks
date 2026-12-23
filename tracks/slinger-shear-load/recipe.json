@@ -1,0 +1,28 @@
+{
+  "format": "musiquenonstop-recipe/1",
+  "reproducible": false,
+  "reproducible_why": "rendered by the webslinger soundtrack runner on ember (ACE-Step 1.5 turbo), not the station's pipeline",
+  "slug": "slinger-shear-load",
+  "title": "Shear Load",
+  "date": "2026-12-22",
+  "rendered_at": "2026-12-22T20:15:26-05:00",
+  "model": {
+    "name": "ACE-Step 1.5 acestep-v15-turbo",
+    "steps": 8,
+    "planner": "1.7B"
+  },
+  "caption": "Instrumental. Dark industrial metal, heavy distorted guitars drenched in reverb, pounding industrial percussion, menacing. Tight syncopated chugs, double kick volleys, hydraulic snare snaps, seething aggression.",
+  "lyrics": "[Instrumental]",
+  "instrumental": true,
+  "bpm": 104,
+  "keyscale": "C minor",
+  "meter": "4/4",
+  "duration": 168,
+  "seed": 22139897,
+  "expected": {
+    "duration_s": 162.86,
+    "peak_dbfs": -1.46,
+    "lufs": -15.69
+  },
+  "licence": "generated locally from a text prompt with ACE-Step 1.5, no samples or reference audio, no third-party rights claimed"
+}
